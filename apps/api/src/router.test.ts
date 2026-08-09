@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { appRouter } from "./router.js";
 
-const caller = appRouter.createCaller({});
+const caller = appRouter.createCaller({ session: null });
 
 describe("appRouter", () => {
   it("health returns ok", async () => {

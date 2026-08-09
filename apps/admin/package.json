@@ -3,10 +3,9 @@
   "version": "0.0.0",
   "private": true,
   "scripts": {
-    "seed:admin": "node --env-file=../../.env ./scripts/seed-admin.mjs",
-    "dev": "pnpm seed:admin && node --env-file=../../.env ./node_modules/next/dist/bin/next dev --port 3000",
+    "dev": "node --env-file=../../.env ./node_modules/next/dist/bin/next dev --port 3000",
     "build": "node --env-file=../../.env ./node_modules/next/dist/bin/next build",
-    "start": "pnpm seed:admin && node --env-file=../../.env ./node_modules/next/dist/bin/next start --port 3000",
+    "start": "node --env-file=../../.env ./node_modules/next/dist/bin/next start --port 3000",
     "lint": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
@@ -19,7 +18,6 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "lucide-react": "^1.31.0",
-    "mongodb": "^7.5.0",
     "next": "^15.1.2",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",

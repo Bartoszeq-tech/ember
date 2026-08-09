@@ -2,6 +2,8 @@ import Fastify from "fastify";
 import cors from "@fastify/cors";
 import { fastifyTRPCPlugin } from "@trpc/server/adapters/fastify";
 import { connectDb } from "@anymatch/db";
+import { authMongoClient } from "./auth.js";
+import { registerAuthRoutes } from "./auth-routes.js";
 import { createContext } from "./context.js";
 import { appRouter } from "./router.js";
 
@@ -11,7 +13,7 @@ const mongoUri = process.env.MONGODB_URI ?? "mongodb://localhost:27017/anymatch"
 const corsOrigin = process.env.CORS_ORIGIN ?? "http://localhost:3000";
 
 async function main() {
-  await connectDb(mongoUri);
+  await Promise.all([connectDb(mongoUri), authMongoClient.connect()]);
 
   const server = Fastify({
     logger: true,
@@ -22,7 +24,12 @@ async function main() {
 
   await server.register(cors, {
     origin: corsOrigin,
+    credentials: true,
+    methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization", "X-Requested-With"],
   });
+
+  await registerAuthRoutes(server);
 
   await server.register(fastifyTRPCPlugin, {
     prefix: "/trpc",

@@ -14,9 +14,10 @@
     }
   },
   "scripts": {
-    "dev": "tsx watch --env-file=../../.env src/index.ts",
+    "seed:admin": "node --env-file=../../.env ./scripts/seed-admin.mjs",
+    "dev": "pnpm seed:admin && tsx watch --env-file=../../.env src/index.ts",
     "build": "tsc -p tsconfig.json",
-    "start": "node --env-file=../../.env dist/index.js",
+    "start": "pnpm seed:admin && node --env-file=../../.env dist/index.js",
     "lint": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run"
   },
@@ -24,7 +25,9 @@
     "@anymatch/db": "workspace:*",
     "@fastify/cors": "^10.0.1",
     "@trpc/server": "^11.0.0",
+    "better-auth": "^1.6.26",
     "fastify": "^5.2.0",
+    "mongodb": "^7.5.0",
     "zod": "^3.24.1"
   },
   "devDependencies": {
