@@ -27,4 +27,4 @@ pnpm test   # unit tests (Vitest)
 pnpm build  # build all packages
 ```
 
-CI runs lint then test on pushes and pull requests (see `.github/workflows/ci.yml`).
+CI runs lint → test → build on pushes and pull requests (see `.github/workflows/ci.yml`).
