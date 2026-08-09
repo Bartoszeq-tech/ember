@@ -7,6 +7,8 @@ node_modules
 .turbo
 .next
 dist
+*.tsbuildinfo
+coverage
 
 # Env
 .env

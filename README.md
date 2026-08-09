@@ -18,3 +18,13 @@ pnpm dev            # API :4000 + admin :3000
 - Redis: `localhost:6379`
 
 Stop infra with `pnpm docker:down`.
+
+## Scripts
+
+```bash
+pnpm lint   # typecheck all packages
+pnpm test   # unit tests (Vitest)
+pnpm build  # build all packages
+```
+
+CI runs lint then test on pushes and pull requests (see `.github/workflows/ci.yml`).
