@@ -15,8 +15,12 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={cn("font-sans", inter.variable, geistHeading.variable)}>
-      <body className="min-h-screen antialiased">
+    <html
+      lang="en"
+      className={cn("dark font-sans", inter.variable, geistHeading.variable)}
+      style={{ colorScheme: "dark" }}
+    >
+      <body className="min-h-screen bg-background text-foreground antialiased">
         <TRPCProvider>{children}</TRPCProvider>
       </body>
     </html>

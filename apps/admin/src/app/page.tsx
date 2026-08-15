@@ -15,14 +15,14 @@ export default async function HomePage() {
       <div className="flex items-start justify-between gap-4">
         <div>
           <h1 className="text-3xl font-semibold tracking-tight">AnyMatch</h1>
-          <p className="mt-2 text-zinc-600">Minimal admin ↔ API boilerplate</p>
+          <p className="mt-2 text-muted-foreground">Minimal admin ↔ API boilerplate</p>
         </div>
         <SignOutButton />
       </div>
 
-      <p className="mt-4 text-sm text-zinc-600">
+      <p className="mt-4 text-sm text-muted-foreground">
         Signed in as{" "}
-        <span className="font-medium text-zinc-900">{session.user.email}</span>
+        <span className="font-medium text-foreground">{session.user.email}</span>
       </p>
 
       <OrgDemo />

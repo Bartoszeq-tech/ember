@@ -47,7 +47,7 @@ function LoginForm() {
   return (
     <>
       {(error || oauthError) && (
-        <p className="mt-4 text-sm text-red-600">
+        <p className="mt-4 text-sm text-destructive">
           {error ??
             (oauthError === "signup_disabled"
               ? "No matching account. Discord login is only allowed for existing admins with a verified matching email."
@@ -57,7 +57,7 @@ function LoginForm() {
 
       <form className="mt-8 flex flex-col gap-3" onSubmit={onSubmit}>
         <input
-          className="border border-zinc-300 px-3 py-2"
+          className="border border-input bg-background px-3 py-2"
           type="email"
           placeholder="Email"
           autoComplete="email"
@@ -66,7 +66,7 @@ function LoginForm() {
           required
         />
         <input
-          className="border border-zinc-300 px-3 py-2"
+          className="border border-input bg-background px-3 py-2"
           type="password"
           placeholder="Password"
           autoComplete="current-password"
@@ -76,23 +76,23 @@ function LoginForm() {
         />
         <button
           type="submit"
-          className="bg-zinc-900 px-3 py-2 text-white disabled:opacity-50"
+          className="bg-primary px-3 py-2 text-primary-foreground disabled:opacity-50"
           disabled={pending}
         >
           {pending ? "Signing in…" : "Sign in"}
         </button>
       </form>
 
-      <div className="my-6 flex items-center gap-3 text-xs uppercase tracking-wide text-zinc-400">
-        <div className="h-px flex-1 bg-zinc-200" />
+      <div className="my-6 flex items-center gap-3 text-xs uppercase tracking-wide text-muted-foreground">
+        <div className="h-px flex-1 bg-border" />
         or
-        <div className="h-px flex-1 bg-zinc-200" />
+        <div className="h-px flex-1 bg-border" />
       </div>
 
       <button
         type="button"
         onClick={onDiscord}
-        className="border border-zinc-300 px-3 py-2"
+        className="border border-border px-3 py-2"
       >
         Continue with Discord
       </button>
@@ -104,8 +104,8 @@ export default function LoginPage() {
   return (
     <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center px-6 py-16">
       <h1 className="text-2xl font-semibold tracking-tight">AnyMatch Admin</h1>
-      <p className="mt-2 text-sm text-zinc-600">Sign in to continue</p>
-      <Suspense fallback={<p className="mt-8 text-sm text-zinc-500">Loading…</p>}>
+      <p className="mt-2 text-sm text-muted-foreground">Sign in to continue</p>
+      <Suspense fallback={<p className="mt-8 text-sm text-muted-foreground">Loading…</p>}>
         <LoginForm />
       </Suspense>
     </main>

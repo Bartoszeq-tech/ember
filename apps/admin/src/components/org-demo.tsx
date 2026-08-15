@@ -16,7 +16,7 @@ export function OrgDemo() {
   return (
     <>
       <section className="mt-10">
-        <h2 className="text-sm font-medium uppercase tracking-wide text-zinc-500">
+        <h2 className="text-sm font-medium uppercase tracking-wide text-muted-foreground">
           tRPC hello
         </h2>
         <p className="mt-2">
@@ -27,7 +27,7 @@ export function OrgDemo() {
       </section>
 
       <section className="mt-10">
-        <h2 className="text-sm font-medium uppercase tracking-wide text-zinc-500">
+        <h2 className="text-sm font-medium uppercase tracking-wide text-muted-foreground">
           Organizations
         </h2>
 
@@ -41,14 +41,14 @@ export function OrgDemo() {
           }}
         >
           <input
-            className="border border-zinc-300 px-3 py-2"
+            className="border border-input bg-background px-3 py-2"
             placeholder="Name"
             value={name}
             onChange={(e) => setName(e.target.value)}
             required
           />
           <input
-            className="border border-zinc-300 px-3 py-2"
+            className="border border-input bg-background px-3 py-2"
             placeholder="slug-example"
             value={slug}
             onChange={(e) => setSlug(e.target.value)}
@@ -56,13 +56,13 @@ export function OrgDemo() {
           />
           <button
             type="submit"
-            className="bg-zinc-900 px-3 py-2 text-white disabled:opacity-50"
+            className="bg-primary px-3 py-2 text-primary-foreground disabled:opacity-50"
             disabled={createOrg.isPending}
           >
             {createOrg.isPending ? "Creating…" : "Create organization"}
           </button>
           {createOrg.error && (
-            <p className="text-sm text-red-600">{createOrg.error.message}</p>
+            <p className="text-sm text-destructive">{createOrg.error.message}</p>
           )}
         </form>
 
@@ -70,13 +70,13 @@ export function OrgDemo() {
           {orgs.isLoading && <li>Loading…</li>}
           {orgs.error && <li>Error: {orgs.error.message}</li>}
           {orgs.data?.map((org) => (
-            <li key={org.id} className="border-b border-zinc-200 py-2">
+            <li key={org.id} className="border-b border-border py-2">
               <span className="font-medium">{org.name}</span>{" "}
-              <span className="text-zinc-500">/{org.slug}</span>
+              <span className="text-muted-foreground">/{org.slug}</span>
             </li>
           ))}
           {orgs.data?.length === 0 && (
-            <li className="text-zinc-500">No organizations yet</li>
+            <li className="text-muted-foreground">No organizations yet</li>
           )}
         </ul>
       </section>
