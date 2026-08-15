@@ -4,7 +4,7 @@ import { useState } from "react";
 import { trpc } from "@/trpc/client";
 
 export function OrgDemo() {
-  const hello = trpc.hello.useQuery({ name: "AnyMatch" });
+  const hello = trpc.hello.useQuery();
   const orgs = trpc.organizations.list.useQuery();
   const createOrg = trpc.organizations.create.useMutation({
     onSuccess: () => orgs.refetch(),

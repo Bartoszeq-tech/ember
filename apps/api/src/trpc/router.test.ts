@@ -1,25 +1,35 @@
 import { describe, expect, it } from "vitest";
+import type { Context } from "./context.js";
 import { appRouter } from "./router.js";
 
-const caller = appRouter.createCaller({ session: null });
+const publicCaller = appRouter.createCaller({ session: null });
+
+function callerWithUsername(username: string) {
+  return appRouter.createCaller({
+    session: {
+      user: { username },
+      session: {},
+    } as Context["session"],
+  });
+}
 
 describe("appRouter", () => {
   it("health returns ok", async () => {
-    await expect(caller.health()).resolves.toEqual({
+    await expect(publicCaller.health()).resolves.toEqual({
       ok: true,
       service: "anymatch-api",
     });
   });
 
-  it("hello greets by name", async () => {
-    await expect(caller.hello({ name: "AnyMatch" })).resolves.toEqual({
-      message: "Hello, AnyMatch",
+  it("hello greets by username", async () => {
+    await expect(callerWithUsername("admin").hello()).resolves.toEqual({
+      message: "hello admin",
     });
   });
 
-  it("hello defaults to world", async () => {
-    await expect(caller.hello()).resolves.toEqual({
-      message: "Hello, world",
+  it("hello falls back without a session", async () => {
+    await expect(publicCaller.hello()).resolves.toEqual({
+      message: "hello",
     });
   });
 });

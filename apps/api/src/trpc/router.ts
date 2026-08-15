@@ -1,4 +1,3 @@
-import { z } from "zod";
 import { publicProcedure, router } from "./trpc.js";
 import { organizationsRouter } from "./routers/organizations.js";
 
@@ -8,11 +7,12 @@ export const appRouter = router({
     service: "anymatch-api",
   })),
 
-  hello: publicProcedure
-    .input(z.object({ name: z.string().min(1) }).default({ name: "world" }))
-    .query(({ input }) => ({
-      message: `Hello, ${input.name}`,
-    })),
+  hello: publicProcedure.query(({ ctx }) => {
+    const username = ctx.session?.user.username ?? "";
+    return {
+      message: `hello ${username}`.trim(),
+    };
+  }),
 
   organizations: organizationsRouter,
 });
