@@ -2,16 +2,14 @@ import { betterAuth } from "better-auth";
 import { mongodbAdapter } from "better-auth/adapters/mongodb";
 import { username } from "better-auth/plugins";
 import { MongoClient } from "mongodb";
+import { config } from "../config.js";
 
-const mongoUri = process.env.MONGODB_URI ?? "mongodb://localhost:27017/anymatch";
-const corsOrigin = process.env.CORS_ORIGIN ?? "http://localhost:3000";
-
-export const authMongoClient = new MongoClient(mongoUri);
+export const authMongoClient = new MongoClient(config.mongoUri);
 const db = authMongoClient.db();
 
 export const auth = betterAuth({
-  baseURL: process.env.BETTER_AUTH_URL,
-  trustedOrigins: [corsOrigin],
+  baseURL: config.betterAuthUrl,
+  trustedOrigins: [config.corsOrigin],
   database: mongodbAdapter(db, {
     client: authMongoClient,
     transaction: false,
@@ -22,8 +20,8 @@ export const auth = betterAuth({
   },
   socialProviders: {
     discord: {
-      clientId: process.env.DISCORD_CLIENT_ID as string,
-      clientSecret: process.env.DISCORD_CLIENT_SECRET as string,
+      clientId: config.discordClientId,
+      clientSecret: config.discordClientSecret,
       disableSignUp: true,
     },
   },

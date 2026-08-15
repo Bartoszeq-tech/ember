@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import { fromNodeHeaders } from "better-auth/node";
-import { auth } from "./auth.js";
+import { config } from "../config.js";
+import { auth } from "./index.js";
 
 export async function registerAuthRoutes(server: FastifyInstance) {
   server.route({
@@ -8,8 +9,7 @@ export async function registerAuthRoutes(server: FastifyInstance) {
     url: "/api/auth/*",
     async handler(request, reply) {
       try {
-        const baseURL =
-          process.env.BETTER_AUTH_URL ?? `http://${request.headers.host}`;
+        const baseURL = config.betterAuthUrl ?? `http://${request.headers.host}`;
         const url = new URL(request.url, baseURL);
         const headers = fromNodeHeaders(request.headers);
 
