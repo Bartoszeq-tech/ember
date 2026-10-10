@@ -16,9 +16,10 @@ export const auth = betterAuth({
     enabled: true,
     disableSignUp: true,
   },
-  socialProviders: env.DISCORD_CLIENT_ID && env.DISCORD_CLIENT_SECRET
-    ? { discord: { clientId: env.DISCORD_CLIENT_ID, clientSecret: env.DISCORD_CLIENT_SECRET, disableSignUp: true } }
-    : {},
+  socialProviders: {
+    discord: { clientId: env.DISCORD_CLIENT_ID, clientSecret: env.DISCORD_CLIENT_SECRET, disableSignUp: true },
+    twitch: { clientId: env.TWITCH_CLIENT_ID, clientSecret: env.TWITCH_CLIENT_SECRET, disableSignUp: true },
+  },
   account: {
     accountLinking: {
       enabled: true,

@@ -47,8 +47,11 @@ const envSchema = z.object({
     .url()
     .optional(),
 
-  DISCORD_CLIENT_ID: z.string().optional(),
-  DISCORD_CLIENT_SECRET: z.string().optional(),
+  DISCORD_CLIENT_ID: z.string(),
+  DISCORD_CLIENT_SECRET: z.string(),
+
+  TWITCH_CLIENT_ID: z.string(),
+  TWITCH_CLIENT_SECRET: z.string(),
 
   // Only consumed by the admin seed script, which skips seeding when unset
   DEFAULT_ADMIN_EMAIL: z.string().email().optional(),

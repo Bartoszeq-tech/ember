@@ -44,6 +44,15 @@ function LoginForm() {
     });
   }
 
+  async function onTwitch() {
+    setError(null);
+    await authClient.signIn.social({
+      provider: "twitch",
+      callbackURL: "/",
+      errorCallbackURL: "/auth/login",
+    });
+  }
+
   return (
     <>
       {(error || oauthError) && (
@@ -95,6 +104,13 @@ function LoginForm() {
         className="border border-border px-3 py-2"
       >
         Continue with Discord
+      </button>
+      <button
+        type="button"
+        onClick={onTwitch}
+        className="border border-border px-3 py-2"
+      >
+        Continue with Twitch
       </button>
     </>
   );
