@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/get-session";
-import { OrgDemo } from "@/components/org-demo";
+import { TournamentDemo } from "@/components/tournament-demo";
 import { SignOutButton } from "@/components/sign-out-button";
 
 export default async function HomePage() {
@@ -25,7 +25,7 @@ export default async function HomePage() {
         <span className="font-medium text-foreground">{session.user.email}</span>
       </p>
 
-      <OrgDemo />
+      <TournamentDemo />
     </main>
   );
 }

@@ -1,0 +1,100 @@
+import { z } from "zod";
+
+const envSchema = z.object({
+  // **************************************************
+  // * Core Environment Variables
+  // **************************************************
+  NODE_ENV: z
+    .enum(["development", "test", "production"])
+    .default("development"),
+
+  // **************************************************
+  // * Server Configuration
+  // **************************************************
+  API_PORT: z.coerce
+    .number()
+    .int()
+    .positive()
+    .default(4000),
+
+  API_HOST: z.string().default("0.0.0.0"),
+
+  CORS_ORIGIN: z.string().url().default("http://localhost:3000"),
+
+  // **************************************************
+  // * Database Configuration
+  // **************************************************
+  MONGODB_URI: z
+    .string()
+    .url()
+    .default("mongodb://localhost:27017/anymatch"),
+
+  REDIS_URL: z
+    .string()
+    .url()
+    .optional(),
+
+  // **************************************************
+  // * Authentication Configuration
+  // **************************************************
+  BETTER_AUTH_SECRET: z
+    .string()
+    .min(32)
+    .optional(),
+
+  BETTER_AUTH_URL: z
+    .string()
+    .url()
+    .optional(),
+
+  DISCORD_CLIENT_ID: z.string().optional(),
+  DISCORD_CLIENT_SECRET: z.string().optional(),
+
+  // Only consumed by the admin seed script, which skips seeding when unset
+  DEFAULT_ADMIN_EMAIL: z.string().email().optional(),
+  DEFAULT_ADMIN_USERNAME: z.string().min(3).optional(),
+});
+
+export type Env = z.infer<typeof envSchema>;
+type RawEnv = Record<string, string>;
+
+export class EnvError extends Error {
+  constructor(readonly issues: string[]) {
+    super(`Invalid environment variables:\n${issues.map((issue) => `  - ${issue}`).join("\n")}`);
+    this.name = "EnvError";
+  }
+}
+
+export function parseEnv(source: Record<string, string | undefined>): Env {
+  // Treat blank entries in .env (e.g. `DISCORD_CLIENT_ID=`) as unset, and trim stray whitespace
+  const raw: RawEnv = {};
+  for (const [key, value] of Object.entries(source)) {
+    const trimmed = value?.trim();
+    if (trimmed) raw[key] = trimmed;
+  }
+
+  const result = envSchema.safeParse(raw);
+  const issues = [
+    ...(result.success ? [] : result.error.issues.map((issue) => `${issue.path.join(".")}: ${issue.message}`)),
+  ];
+
+  if (!result.success || issues.length > 0) {
+    throw new EnvError(issues);
+  }
+
+  return Object.freeze(result.data);
+}
+
+function loadEnv(): Env {
+  try {
+    return parseEnv(process.env);
+  } catch (error) {
+    if (error instanceof EnvError) {
+      console.error(`❌ ${error.message}`);
+      process.exit(1);
+    }
+    throw error;
+  }
+}
+
+export const env = loadEnv();

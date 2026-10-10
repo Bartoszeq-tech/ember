@@ -1,6 +1,6 @@
 import { Schema, model, type InferSchemaType } from "mongoose";
 
-const organizationSchema = new Schema(
+const tournamentSchema = new Schema(
   {
     name: { type: String, required: true },
     slug: { type: String, required: true, unique: true },
@@ -8,5 +8,5 @@ const organizationSchema = new Schema(
   { timestamps: true },
 );
 
-export type Organization = InferSchemaType<typeof organizationSchema>;
-export const OrganizationModel = model("Organization", organizationSchema);
+export type Tournament = InferSchemaType<typeof tournamentSchema>;
+export const TournamentModel = model("Tournament", tournamentSchema);

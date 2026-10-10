@@ -1,6 +1,5 @@
 import type { NextConfig } from "next";
-
-const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
+import { apiUrl } from "./src/lib/env";
 
 const nextConfig: NextConfig = {
   transpilePackages: ["@anymatch/api", "@anymatch/db"],

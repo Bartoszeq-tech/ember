@@ -1,6 +1,5 @@
 import { headers } from "next/headers";
-
-const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
+import { apiUrl } from "@/lib/env";
 
 export async function getSession() {
   const headerStore = await headers();

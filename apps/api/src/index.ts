@@ -1,13 +1,13 @@
 import { connectDb } from "@anymatch/db";
 import { buildApp } from "./app.js";
 import { authMongoClient } from "./auth/index.js";
-import { config } from "./config.js";
+import { env } from "./config/env.js";
 
 async function main() {
-  await Promise.all([connectDb(config.mongoUri), authMongoClient.connect()]);
+  await Promise.all([connectDb(env.MONGODB_URI), authMongoClient.connect()]);
 
   const server = await buildApp();
-  await server.listen({ port: config.port, host: config.host });
+  await server.listen({ port: env.API_PORT, host: env.API_HOST });
 }
 
 main().catch((err) => {

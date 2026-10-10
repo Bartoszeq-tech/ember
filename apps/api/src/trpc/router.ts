@@ -1,5 +1,5 @@
 import { publicProcedure, router } from "./trpc.js";
-import { organizationsRouter } from "./routers/organizations.js";
+import { tournamentsRouter } from "./routers/tournaments.js";
 
 export const appRouter = router({
   health: publicProcedure.query(() => ({
@@ -14,7 +14,7 @@ export const appRouter = router({
     };
   }),
 
-  organizations: organizationsRouter,
+  tournaments: tournamentsRouter,
 });
 
 export type AppRouter = typeof appRouter;

@@ -1,2 +1,2 @@
 export { connectDb, disconnectDb } from "./connection.js";
-export { OrganizationModel, type Organization } from "./models/organization.js";
+export { TournamentModel, type Tournament } from "./models/tournament.js";

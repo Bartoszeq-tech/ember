@@ -2,14 +2,14 @@ import Fastify from "fastify";
 import cors from "@fastify/cors";
 import { fastifyTRPCPlugin } from "@trpc/server/adapters/fastify";
 import { registerAuthRoutes } from "./auth/routes.js";
-import { config } from "./config.js";
+import { env } from "./config/env.js";
 import { createContext } from "./trpc/context.js";
 import { appRouter } from "./trpc/router.js";
 
 export async function buildApp() {
   const server = Fastify({
     logger: {
-      transport: config.isDev
+      transport: env.NODE_ENV === "development"
         ? { target: "pino-pretty", options: { colorize: true } }
         : undefined,
     },
@@ -19,7 +19,7 @@ export async function buildApp() {
   });
 
   await server.register(cors, {
-    origin: config.corsOrigin,
+    origin: env.CORS_ORIGIN,
     credentials: true,
     methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization", "X-Requested-With"],
