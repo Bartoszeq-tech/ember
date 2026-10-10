@@ -1,0 +1,31 @@
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { AppHeader } from "@/components/layout/app-header";
+import { AppSidebar } from "@/components/layout/app-sidebar";
+import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
+import { authRoutes } from "@/lib/auth/routes";
+import { getSession } from "@/lib/auth/session";
+
+// Written by the shadcn sidebar when it is toggled
+const SIDEBAR_COOKIE = "sidebar_state";
+
+export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
+  const session = await getSession();
+
+  if (!session) {
+    redirect(authRoutes.login);
+  }
+
+  const cookieStore = await cookies();
+  const sidebarOpen = cookieStore.get(SIDEBAR_COOKIE)?.value !== "false";
+
+  return (
+    <SidebarProvider defaultOpen={sidebarOpen}>
+      <AppSidebar user={session.user} />
+      <SidebarInset>
+        <AppHeader />
+        <div className="flex flex-1 flex-col gap-6 p-4 md:p-6 lg:p-8">{children}</div>
+      </SidebarInset>
+    </SidebarProvider>
+  );
+}

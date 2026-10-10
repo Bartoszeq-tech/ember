@@ -19,6 +19,16 @@ export const tournamentsRouter = router({
     return tournaments.map(toTournamentDto);
   }),
 
+  bySlug: protectedProcedure
+    .input(z.object({ slug: z.string().min(1) }))
+    .query(async ({ input }) => {
+      const tournament = await TournamentModel.findOne({ slug: input.slug }).lean();
+      if (!tournament) {
+        throw new TRPCError({ code: "NOT_FOUND", message: "Tournament not found" });
+      }
+      return toTournamentDto(tournament);
+    }),
+
   create: permissionProcedure("tournaments.create")
     .input(
       z.object({

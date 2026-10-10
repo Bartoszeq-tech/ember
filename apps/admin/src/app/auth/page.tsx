@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
+import { authRoutes } from "@/lib/auth/routes";
 
 export default function AuthIndexPage() {
-  redirect("/auth/login");
+  redirect(authRoutes.login);
 }

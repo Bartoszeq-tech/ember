@@ -1,27 +1,32 @@
 import "./globals.css";
 import type { Metadata } from "next";
-import { TRPCProvider } from "@/trpc/provider";
-import { Inter, Geist } from "next/font/google";
+import { Chakra_Petch, Inter } from "next/font/google";
+import { Providers } from "@/components/providers";
+import { siteConfig } from "@/config/site";
 import { cn } from "@/lib/utils";
 
-const geistHeading = Geist({subsets:['latin'],variable:'--font-heading'});
-
-const inter = Inter({subsets:['latin'],variable:'--font-sans'});
+const inter = Inter({ subsets: ["latin"], variable: "--font-sans" });
+// Angular display face for headings, buttons and labels
+const chakraPetch = Chakra_Petch({
+  subsets: ["latin"],
+  weight: ["500", "600", "700"],
+  variable: "--font-heading",
+});
 
 export const metadata: Metadata = {
-  title: "AnyMatch Admin",
-  description: "AnyMatch tournament platform admin",
+  title: {
+    default: `${siteConfig.name} Admin`,
+    template: `%s · ${siteConfig.name} Admin`,
+  },
+  description: siteConfig.description,
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html
-      lang="en"
-      className={cn("dark font-sans", inter.variable, geistHeading.variable)}
-      style={{ colorScheme: "dark" }}
-    >
-      <body className="min-h-screen bg-background text-foreground antialiased">
-        <TRPCProvider>{children}</TRPCProvider>
+    // next-themes sets the theme class before hydration
+    <html lang="en" className={cn(inter.variable, chakraPetch.variable)} suppressHydrationWarning>
+      <body className="min-h-svh bg-background font-sans text-foreground antialiased">
+        <Providers>{children}</Providers>
       </body>
     </html>
   );

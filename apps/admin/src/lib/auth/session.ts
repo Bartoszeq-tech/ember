@@ -1,7 +1,22 @@
+import { cache } from "react";
 import { headers } from "next/headers";
 import { apiUrl } from "@/lib/env";
 
-export async function getSession() {
+export type SessionUser = {
+  id: string;
+  email: string;
+  name: string;
+  image?: string | null;
+  username?: string | null;
+};
+
+export type Session = {
+  user: SessionUser;
+  session: { id: string };
+};
+
+// Cached per request so layouts and pages can share one lookup
+export const getSession = cache(async (): Promise<Session | null> => {
   const headerStore = await headers();
   const cookie = headerStore.get("cookie") ?? "";
 
@@ -14,14 +29,11 @@ export async function getSession() {
     return null;
   }
 
-  const session = (await response.json()) as {
-    user: { id: string; email: string; name: string };
-    session: { id: string };
-  } | null;
+  const session = (await response.json()) as Session | null;
 
   if (!session?.user) {
     return null;
   }
 
   return session;
-}
+});
