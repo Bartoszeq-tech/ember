@@ -7,6 +7,7 @@ async function main() {
   await connectDb(mongoClient);
 
   const server = await buildApp();
+
   await server.listen({ port: env.API_PORT, host: env.API_HOST });
 }
 

@@ -2,11 +2,14 @@
 
 import { useState } from "react";
 import { trpc } from "@/trpc/client";
+import { Section } from "./section";
 
 export function TournamentDemo() {
-  const hello = trpc.hello.useQuery();
   const tournaments = trpc.tournaments.list.useQuery();
   const createTournament = trpc.tournaments.create.useMutation({
+    onSuccess: () => tournaments.refetch(),
+  });
+  const deleteTournament = trpc.tournaments.delete.useMutation({
     onSuccess: () => tournaments.refetch(),
   });
 
@@ -15,22 +18,7 @@ export function TournamentDemo() {
 
   return (
     <>
-      <section className="mt-10">
-        <h2 className="text-sm font-medium uppercase tracking-wide text-muted-foreground">
-          tRPC hello
-        </h2>
-        <p className="mt-2">
-          {hello.isLoading && "Loading…"}
-          {hello.error && `Error: ${hello.error.message}`}
-          {hello.data && hello.data.message}
-        </p>
-      </section>
-
-      <section className="mt-10">
-        <h2 className="text-sm font-medium uppercase tracking-wide text-muted-foreground">
-          Tournaments
-        </h2>
-
+      <Section title="Tournaments">
         <form
           className="mt-4 flex flex-col gap-3"
           onSubmit={(e) => {
@@ -70,16 +58,27 @@ export function TournamentDemo() {
           {tournaments.isLoading && <li>Loading…</li>}
           {tournaments.error && <li>Error: {tournaments.error.message}</li>}
           {tournaments.data?.map((tournament) => (
-            <li key={tournament.id} className="border-b border-border py-2">
-              <span className="font-medium">{tournament.name}</span>{" "}
-              <span className="text-muted-foreground">/{tournament.slug}</span>
+            <li key={tournament.id} className="flex items-center gap-2 border-b border-border py-2">
+              <span className="font-medium">{tournament.name}</span>
+              <span className="flex-1 text-muted-foreground">/{tournament.slug}</span>
+              <button
+                type="button"
+                className="border border-border px-2 py-0.5 text-sm disabled:opacity-50"
+                disabled={deleteTournament.isPending}
+                onClick={() => deleteTournament.mutate({ id: tournament.id })}
+              >
+                Delete
+              </button>
             </li>
           ))}
           {tournaments.data?.length === 0 && (
             <li className="text-muted-foreground">No tournaments yet</li>
           )}
         </ul>
-      </section>
+        {deleteTournament.error && (
+          <p className="mt-2 text-sm text-destructive">{deleteTournament.error.message}</p>
+        )}
+      </Section>
     </>
   );
 }

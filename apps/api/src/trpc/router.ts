@@ -1,21 +1,14 @@
 import { router } from "./init.js";
-import { publicProcedure } from "./procedures.js";
+import { meRouter } from "./routers/me.js";
+import { rolesRouter } from "./routers/roles.js";
 import { tournamentsRouter } from "./routers/tournaments.js";
+import { usersRouter } from "./routers/users.js";
 
 export const appRouter = router({
-  health: publicProcedure.query(() => ({
-    ok: true,
-    service: "anymatch-api",
-  })),
-
-  hello: publicProcedure.query(({ ctx }) => {
-    const username = ctx.session?.user.username ?? "";
-    return {
-      message: `hello ${username}`.trim(),
-    };
-  }),
-
+  me: meRouter,
+  roles: rolesRouter,
   tournaments: tournamentsRouter,
+  users: usersRouter,
 });
 
 export type AppRouter = typeof appRouter;

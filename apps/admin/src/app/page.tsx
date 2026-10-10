@@ -2,6 +2,9 @@ import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth/session";
 import { TournamentDemo } from "@/components/tournament-demo";
 import { SignOutButton } from "@/components/sign-out-button";
+import { PermissionCheck } from "@/components/rbac/permission-check";
+import { RolesList } from "@/components/rbac/roles-list";
+import { UsersList } from "@/components/rbac/users-list";
 
 export default async function HomePage() {
   const session = await getSession();
@@ -26,6 +29,9 @@ export default async function HomePage() {
       </p>
 
       <TournamentDemo />
+      <PermissionCheck />
+      <UsersList />
+      <RolesList />
     </main>
   );
 }
