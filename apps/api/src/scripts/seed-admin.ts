@@ -1,6 +1,8 @@
 import { randomBytes } from "node:crypto";
-import { auth, authMongoClient } from "../auth/index.js";
+import { connectDb, disconnectDb } from "@anymatch/db";
+import { auth } from "../auth/index.js";
 import { env } from "../config/env.js";
+import { mongoClient } from "../db/client.js";
 
 const email = env.DEFAULT_ADMIN_EMAIL;
 const usernameValue = env.DEFAULT_ADMIN_USERNAME;
@@ -12,7 +14,7 @@ if (!email || !usernameValue) {
   process.exit(0);
 }
 
-await authMongoClient.connect();
+await connectDb(mongoClient);
 
 try {
   const ctx = await auth.$context;
@@ -45,5 +47,5 @@ try {
     console.log("========================================");
   }
 } finally {
-  await authMongoClient.close();
+  await disconnectDb();
 }

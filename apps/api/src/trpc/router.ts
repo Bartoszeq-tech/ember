@@ -1,4 +1,5 @@
-import { publicProcedure, router } from "./trpc.js";
+import { router } from "./init.js";
+import { publicProcedure } from "./procedures.js";
 import { tournamentsRouter } from "./routers/tournaments.js";
 
 export const appRouter = router({

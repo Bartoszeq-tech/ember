@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { TournamentModel } from "@anymatch/db";
-import { publicProcedure, router } from "../trpc.js";
+import { router } from "../init.js";
+import { protectedProcedure, publicProcedure } from "../procedures.js";
 
 export const tournamentsRouter = router({
   list: publicProcedure.query(async () => {
@@ -12,7 +13,7 @@ export const tournamentsRouter = router({
     }));
   }),
 
-  create: publicProcedure
+  create: protectedProcedure
     .input(
       z.object({
         name: z.string().min(1),

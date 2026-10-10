@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { getSession } from "@/lib/get-session";
+import { getSession } from "@/lib/auth/session";
 import { TournamentDemo } from "@/components/tournament-demo";
 import { SignOutButton } from "@/components/sign-out-button";
 

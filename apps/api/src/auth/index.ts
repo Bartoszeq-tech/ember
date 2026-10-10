@@ -1,18 +1,15 @@
 import { betterAuth } from "better-auth";
 import { mongodbAdapter } from "better-auth/adapters/mongodb";
 import { username } from "better-auth/plugins";
-import { MongoClient } from "mongodb";
 import { env } from "../config/env.js";
-
-export const authMongoClient = new MongoClient(env.MONGODB_URI);
-const db = authMongoClient.db();
+import { mongoClient } from "../db/client.js";
 
 export const auth = betterAuth({
   baseURL: env.BETTER_AUTH_URL,
   secret: env.BETTER_AUTH_SECRET,
   trustedOrigins: [env.CORS_ORIGIN],
-  database: mongodbAdapter(db, {
-    client: authMongoClient,
+  database: mongodbAdapter(mongoClient.db(), {
+    client: mongoClient,
     transaction: false,
   }),
   emailAndPassword: {

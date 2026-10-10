@@ -1,8 +1,15 @@
 import mongoose from "mongoose";
 
-export async function connectDb(uri: string) {
+export type MongoClient = mongoose.mongo.MongoClient;
+
+export function createMongoClient(uri: string): MongoClient {
+  return new mongoose.mongo.MongoClient(uri);
+}
+
+export async function connectDb(client: MongoClient) {
+  await client.connect();
   mongoose.set("strictQuery", true);
-  await mongoose.connect(uri);
+  mongoose.connection.setClient(client);
   return mongoose.connection;
 }
 

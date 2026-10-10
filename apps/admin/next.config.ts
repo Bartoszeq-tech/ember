@@ -2,7 +2,7 @@ import type { NextConfig } from "next";
 import { apiUrl } from "./src/lib/env";
 
 const nextConfig: NextConfig = {
-  transpilePackages: ["@anymatch/api", "@anymatch/db"],
+  transpilePackages: ["@anymatch/api"],
   async rewrites() {
     return [
       {

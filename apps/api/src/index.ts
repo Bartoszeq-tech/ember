@@ -1,10 +1,10 @@
 import { connectDb } from "@anymatch/db";
 import { buildApp } from "./app.js";
-import { authMongoClient } from "./auth/index.js";
 import { env } from "./config/env.js";
+import { mongoClient } from "./db/client.js";
 
 async function main() {
-  await Promise.all([connectDb(env.MONGODB_URI), authMongoClient.connect()]);
+  await connectDb(mongoClient);
 
   const server = await buildApp();
   await server.listen({ port: env.API_PORT, host: env.API_HOST });

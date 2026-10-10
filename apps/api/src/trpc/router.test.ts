@@ -32,4 +32,10 @@ describe("appRouter", () => {
       message: "hello",
     });
   });
+
+  it("rejects creating a tournament without a session", async () => {
+    await expect(
+      publicCaller.tournaments.create({ name: "Cup", slug: "cup" }),
+    ).rejects.toMatchObject({ code: "UNAUTHORIZED" });
+  });
 });
