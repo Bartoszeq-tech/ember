@@ -59,7 +59,8 @@ export function AppSidebar({ user, ...props }: AppSidebarProps) {
 
   return (
     <Sidebar collapsible="icon" {...props}>
-      <SidebarHeader>
+      {/* Same height as AppHeader so the bottom borders form one line */}
+      <SidebarHeader className="h-14 justify-center border-b border-sidebar-border py-0">
         <TournamentSwitcher />
       </SidebarHeader>
       <SidebarContent>

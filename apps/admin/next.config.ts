@@ -3,6 +3,10 @@ import { apiUrl } from "./src/lib/env";
 
 const nextConfig: NextConfig = {
   transpilePackages: ["@anymatch/api"],
+  images: {
+    // Placeholder tournament banners
+    remotePatterns: [{ protocol: "https", hostname: "media.valorant-api.com" }],
+  },
   async rewrites() {
     return [
       {
