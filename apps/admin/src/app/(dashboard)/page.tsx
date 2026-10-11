@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { PageHeader } from "@/components/layout/page-header";
 import { UserAvatar } from "@/components/shared/user-avatar";
+import { UserBadge } from "@/components/shared/user-badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { RecentTournamentsCard } from "@/features/tournaments/components/recent-tournaments-card";
 import { getSession } from "@/lib/auth/session";
@@ -36,6 +37,23 @@ export default async function OverviewPage() {
           </CardContent>
         </Card>
       </div>
+
+      {/* Development preview for shared components */}
+      <Card>
+        <CardHeader>
+          <CardTitle>User badge</CardTitle>
+          <CardDescription>Hover the badge to see the profile card</CardDescription>
+        </CardHeader>
+        <CardContent className="grid gap-3 text-sm">
+          <div>
+            <UserBadge user={user} />
+          </div>
+          <p className="text-muted-foreground">
+            <UserBadge user={user} className="align-middle" /> updated the bracket for Spring Cup · 2
+            minutes ago
+          </p>
+        </CardContent>
+      </Card>
     </>
   );
 }

@@ -19,7 +19,7 @@ type UserAvatarProps = {
 export function UserAvatar({ user, className, fallbackClassName }: UserAvatarProps) {
   return (
     <Avatar className={cn("rounded-2xl after:rounded-2xl", className)}>
-      {user.image && <AvatarImage src={user.image} alt={user.name} className="rounded-2xl" />}
+      {user.image && <AvatarImage src={user.image} alt={user.name} className="rounded-[inherit]" />}
       <AvatarFallback className={cn("rounded-2xl", fallbackClassName)}>{getInitials(user.name) || "?"}</AvatarFallback>
     </Avatar>
   );
