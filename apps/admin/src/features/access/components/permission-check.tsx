@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { CircleCheckIcon, CircleXIcon } from "lucide-react";
+import { CircleAlertIcon, CircleCheckIcon, CircleXIcon } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import {
@@ -30,7 +30,11 @@ function CheckResult({ permission, tournamentId }: { permission: string; tournam
   }
 
   if (result.error) {
-    return <p className="text-sm text-destructive">{getErrorMessage(result.error)}</p>;
+    return (
+      <p className="flex items-center gap-2 text-sm text-destructive">
+        <CircleAlertIcon className="size-4 shrink-0" /> {getErrorMessage(result.error)}
+      </p>
+    );
   }
 
   return result.data ? (

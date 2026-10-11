@@ -41,7 +41,7 @@ export function FormInput<TValues extends FieldValues>({
             {labelAddon}
           </div>
           <Input {...inputProps} {...field} id={inputId} aria-invalid={fieldState.invalid} />
-          {description && <FieldDescription>{description}</FieldDescription>}
+          {description && <FieldDescription className="text-xs text-muted-foreground/80">{description}</FieldDescription>}
           {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
         </Field>
       )}

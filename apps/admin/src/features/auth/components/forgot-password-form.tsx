@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ArrowLeftIcon, MailCheckIcon } from "lucide-react";
+import { ArrowLeftIcon, KeyRoundIcon, MailCheckIcon } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { ErrorAlert } from "@/components/shared/error-alert";
 import { FormInput } from "@/components/shared/form-input";
@@ -50,7 +50,6 @@ export function ForgotPasswordForm() {
   }
 
   if (sentTo) {
-    // Same message whether or not the account exists, so emails can't be probed
     return (
       <div className="flex flex-col gap-6">
         <AuthHeading
@@ -58,8 +57,8 @@ export function ForgotPasswordForm() {
           title="Check your email"
           description={
             <>
-              If an account exists for <span className="font-medium text-foreground">{sentTo}</span>,
-              you&apos;ll receive a link to reset your password shortly.
+              If an account exists for <span className="font-medium text-foreground">{sentTo}</span>, you&apos;ll
+              receive a link to reset your password shortly.
             </>
           }
         />
@@ -77,7 +76,11 @@ export function ForgotPasswordForm() {
 
   return (
     <div className="flex flex-col gap-6">
-      <AuthHeading title="Forgot password?" description="Enter your email and we'll send you a reset link." />
+      <AuthHeading
+        icon={<KeyRoundIcon />}
+        title="Forgot password?"
+        description="Enter your email and we'll send you a reset link."
+      />
 
       <form onSubmit={form.handleSubmit(onSubmit)} noValidate>
         <FieldGroup>
@@ -91,11 +94,13 @@ export function ForgotPasswordForm() {
             placeholder="admin@example.com"
             autoFocus
           />
-          <Button type="submit" size="lg" className="w-full" disabled={isSubmitting}>
-            {isSubmitting && <Spinner />}
-            Send reset link
-          </Button>
-          <BackToLogin />
+          <div className="mt-5 flex flex-col gap-2">
+            <Button type="submit" size="lg" className="w-full" disabled={isSubmitting}>
+              {isSubmitting && <Spinner />}
+              {isSubmitting ? "Sending…" : "Send reset link"}
+            </Button>
+            <BackToLogin />
+          </div>
         </FieldGroup>
       </form>
     </div>

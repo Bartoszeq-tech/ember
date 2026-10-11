@@ -30,7 +30,6 @@ export function SocialSignIn({ disabled, onError }: SocialSignInProps) {
       errorCallbackURL: authRoutes.login,
     });
 
-    // On success the browser is already navigating to the provider
     if (error) {
       setPendingProvider(null);
       onError(error.message ?? "Sign in failed");

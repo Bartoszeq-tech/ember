@@ -94,3 +94,43 @@ export function useSendSetPasswordLink() {
       unwrap(authClient.requestPasswordReset({ email, redirectTo })),
   });
 }
+
+const twoFactorKeys = {
+  status: ["account", "two-factor"] as const,
+};
+
+export function useTwoFactorEnabled() {
+  return useQuery({
+    queryKey: twoFactorKeys.status,
+    queryFn: async () => !!(await unwrap(authClient.getSession()))?.user.twoFactorEnabled,
+  });
+}
+
+// Generates a new secret and backup codes; 2FA only turns on once a code from the app is verified
+export function useEnableTwoFactor() {
+  return useMutation({
+    mutationFn: (password?: string) => unwrap(authClient.twoFactor.enable({ password })),
+  });
+}
+
+export function useConfirmTwoFactor() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (code: string) => unwrap(authClient.twoFactor.verifyTotp({ code })),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["account"] }),
+  });
+}
+
+export function useDisableTwoFactor() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (password?: string) => unwrap(authClient.twoFactor.disable({ password })),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["account"] }),
+  });
+}
+
+export function useRegenerateBackupCodes() {
+  return useMutation({
+    mutationFn: (password?: string) => unwrap(authClient.twoFactor.generateBackupCodes({ password })),
+  });
+}

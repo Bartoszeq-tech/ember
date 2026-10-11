@@ -9,6 +9,7 @@ export type SessionUser = {
   image?: string | null;
   username?: string | null;
   emailVerified?: boolean;
+  twoFactorEnabled?: boolean | null;
   createdAt?: string;
 };
 

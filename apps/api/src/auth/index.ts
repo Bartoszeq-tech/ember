@@ -1,10 +1,11 @@
 import { betterAuth } from "better-auth";
 import { mongodbAdapter } from "better-auth/adapters/mongodb";
-import { username } from "better-auth/plugins";
+import { twoFactor, username } from "better-auth/plugins";
 import { env } from "../config/env.js";
 import { mongoClient } from "../db/client.js";
-import { sendPasswordResetEmail } from "./email.js";
+import { oauthTwoFactor } from "./oauth-two-factor.js";
 import { syncProviderAvatar } from "./provider-avatar.js";
+import { sendEmail } from "../email/index.js";
 
 export const auth = betterAuth({
   baseURL: env.BETTER_AUTH_URL,
@@ -18,11 +19,8 @@ export const auth = betterAuth({
     enabled: true,
     disableSignUp: true,
     revokeSessionsOnPasswordReset: true,
-    // Not awaited so response timing doesn't reveal whether the email exists
     sendResetPassword: async ({ user, url }) => {
-      sendPasswordResetEmail({ to: user.email, url }).catch((error) => {
-        console.error("[auth] Failed to send password reset email", error);
-      });
+      sendEmail({ to: user.email, template: "password-reset", props: { name: user.name, url } });
     },
   },
   socialProviders: {
@@ -39,5 +37,12 @@ export const auth = betterAuth({
   hooks: {
     after: syncProviderAvatar,
   },
-  plugins: [username()],
+  plugins: [
+    username(),
+    twoFactor({
+      issuer: "AnyMatch",
+      allowPasswordless: true,
+    }),
+    oauthTwoFactor({ twoFactorPage: "/auth/two-factor" }),
+  ],
 });

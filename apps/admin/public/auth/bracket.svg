@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="440" height="188" viewBox="-4 -4 440 188" fill="none">
+  <!-- Decorative semifinal → final → champion bracket for the auth screens. Drawn for a dark background. -->
+  <defs>
+    <filter id="glow" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="3"/></filter>
+    <linearGradient id="champ" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#9865ff" stop-opacity=".35"/>
+      <stop offset="1" stop-color="#9865ff" stop-opacity=".06"/>
+    </linearGradient>
+  </defs>
+  <style>
+    path, line { vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+    .icon path { vector-effect: none; }
+    text { font-family: ui-sans-serif, system-ui, sans-serif; dominant-baseline: central; }
+    .seed { font-size: 9px; font-weight: 600; fill: #fff; fill-opacity: .35; text-anchor: middle; }
+    .seed.win { fill-opacity: .6; }
+    .score { font-size: 11px; font-weight: 700; text-anchor: middle; }
+    .label { font-size: 8px; font-weight: 700; letter-spacing: 1.6px; fill: #9865ff; }
+  </style>
+  <!-- Connectors: the champion's route is violet, only the final step glows -->
+  <path d="M128 135H144V101H160" stroke="#fff" stroke-opacity=".16"/>
+  <path d="M128 45H144V79H160" stroke="#9865ff" stroke-opacity=".55"/>
+  <path d="M288 90H304V90H320" stroke="#9865ff" stroke-width="6" stroke-opacity=".5" filter="url(#glow)"/>
+  <path d="M288 90H304V90H320" stroke="#9865ff" stroke-width="1.5"/>
+  <!-- Matches -->
+  <clipPath id="semi0"><path d="M0 23H122L128 29V67H6L0 61Z"/></clipPath>
+  <path d="M0 23H122L128 29V67H6L0 61Z" fill="#fff" fill-opacity=".035"/>
+  <g clip-path="url(#semi0)">
+  <rect x="0" y="23" width="128" height="22" fill="#9865ff" fill-opacity=".12"/>
+  <text x="12" y="34" class="seed win">1</text>
+  <rect x="24" y="31" width="56" height="6" rx="3" fill="#9865ff"/>
+  <text x="115" y="34" class="score" fill="#9865ff">2</text>
+  <text x="12" y="56" class="seed">4</text>
+  <rect x="24" y="53" width="40" height="6" rx="3" fill="#fff" fill-opacity=".18"/>
+  <text x="115" y="56" class="score" fill="#fff" fill-opacity=".35">0</text>
+  </g>
+  <line x1="0" x2="128" y1="45" y2="45" stroke="#fff" stroke-opacity=".08"/>
+  <path d="M0 23H122L128 29V67H6L0 61Z" stroke="#9865ff" stroke-opacity=".7"/>
+  <clipPath id="semi1"><path d="M0 113H122L128 119V157H6L0 151Z"/></clipPath>
+  <path d="M0 113H122L128 119V157H6L0 151Z" fill="#fff" fill-opacity=".035"/>
+  <g clip-path="url(#semi1)">
+  <text x="12" y="124" class="seed">2</text>
+  <rect x="24" y="121" width="48" height="6" rx="3" fill="#fff" fill-opacity=".18"/>
+  <text x="115" y="124" class="score" fill="#fff" fill-opacity=".35">1</text>
+  <text x="12" y="146" class="seed win">3</text>
+  <rect x="24" y="143" width="36" height="6" rx="3" fill="#fff" fill-opacity=".6"/>
+  <text x="115" y="146" class="score" fill="#fff">2</text>
+  </g>
+  <line x1="0" x2="128" y1="135" y2="135" stroke="#fff" stroke-opacity=".08"/>
+  <path d="M0 113H122L128 119V157H6L0 151Z" stroke="#fff" stroke-opacity=".14"/>
+  <clipPath id="final"><path d="M160 68H282L288 74V112H166L160 106Z"/></clipPath>
+  <path d="M160 68H282L288 74V112H166L160 106Z" fill="#fff" fill-opacity=".035"/>
+  <g clip-path="url(#final)">
+  <rect x="160" y="68" width="128" height="22" fill="#9865ff" fill-opacity=".12"/>
+  <text x="172" y="79" class="seed win">1</text>
+  <rect x="184" y="76" width="56" height="6" rx="3" fill="#9865ff"/>
+  <text x="275" y="79" class="score" fill="#9865ff">3</text>
+  <text x="172" y="101" class="seed">3</text>
+  <rect x="184" y="98" width="36" height="6" rx="3" fill="#fff" fill-opacity=".18"/>
+  <text x="275" y="101" class="score" fill="#fff" fill-opacity=".35">1</text>
+  </g>
+  <line x1="160" x2="288" y1="90" y2="90" stroke="#fff" stroke-opacity=".08"/>
+  <path d="M160 68H282L288 74V112H166L160 106Z" stroke="#9865ff" stroke-opacity=".7"/>
+  <!-- Champion -->
+  <path d="M320 62H424L432 70V118H328L320 110Z" fill="url(#champ)" stroke="#9865ff"/>
+  <g class="icon" transform="translate(332 81) scale(.75)" stroke="#9865ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" fill="#9865ff" fill-opacity=".25"/></g>
+  <text x="360" y="83" class="label">CHAMPION</text>
+  <rect x="360" y="94" width="56" height="6" rx="3" fill="#fff" fill-opacity=".85"/>
+</svg>

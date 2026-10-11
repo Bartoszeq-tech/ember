@@ -7,12 +7,10 @@ type AuthHeadingProps = {
 export function AuthHeading({ title, description, icon }: AuthHeadingProps) {
   return (
     <div className="space-y-2">
-      {icon && (
-        <div className="flex size-9 items-center justify-center bg-primary/10 text-primary clip-notch [&_svg]:size-4">
-          {icon}
-        </div>
-      )}
-      <h1 className="font-heading text-2xl leading-tight font-bold tracking-wide uppercase">{title}</h1>
+      <h1 className="flex items-center gap-2.5 font-heading text-2xl leading-tight font-bold tracking-wide uppercase">
+        <span className="text-primary [&_svg]:size-6">{icon}</span>
+        {title}
+      </h1>
       <p className="text-sm text-muted-foreground">{description}</p>
     </div>
   );

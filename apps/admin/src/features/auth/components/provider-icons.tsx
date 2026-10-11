@@ -1,5 +1,3 @@
-// Brand marks from Simple Icons (lucide doesn't ship brand icons)
-
 export function DiscordIcon(props: React.ComponentProps<"svg">) {
   return (
     <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" {...props}>

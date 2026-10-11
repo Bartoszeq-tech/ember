@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { LinkIcon } from "lucide-react";
+import { ArrowLeftIcon, LinkIcon, LockKeyholeIcon } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { ErrorAlert } from "@/components/shared/error-alert";
@@ -19,17 +19,18 @@ import { AuthHeading } from "./auth-heading";
 
 function InvalidLink() {
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-1 flex-col justify-between gap-10">
       <AuthHeading
         icon={<LinkIcon />}
         title="Link expired"
-        description="This password reset link is invalid or has expired. Request a new one to continue."
+        description="This password reset link is invalid or has already been used. Request a new one to continue."
       />
       <div className="flex flex-col gap-2">
         <Button size="lg" className="w-full" nativeButton={false} render={<Link href={authRoutes.forgotPassword} />}>
           Request a new link
         </Button>
         <Button variant="ghost" className="w-full" nativeButton={false} render={<Link href={authRoutes.login} />}>
+          <ArrowLeftIcon />
           Back to sign in
         </Button>
       </div>
@@ -38,7 +39,6 @@ function InvalidLink() {
 }
 
 type ResetPasswordFormProps = {
-  // Both come from the link in the reset email; better-auth sets `error` when the token is bad
   token?: string;
   error?: string;
 };
@@ -75,6 +75,7 @@ export function ResetPasswordForm({ token, error: linkError }: ResetPasswordForm
   return (
     <div className="flex flex-col gap-6">
       <AuthHeading
+        icon={<LockKeyholeIcon />}
         title="New password"
         description="Choose a new password. You'll be signed out of all other devices."
       />

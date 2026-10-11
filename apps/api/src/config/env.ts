@@ -53,6 +53,13 @@ const envSchema = z.object({
   TWITCH_CLIENT_ID: z.string(),
   TWITCH_CLIENT_SECRET: z.string(),
 
+  // **************************************************
+  // * Email Configuration
+  // **************************************************
+  EMAIL_TRANSPORT: z.enum(["console", "resend"]).default("console"),
+  RESEND_API_KEY: z.string().startsWith("re_").optional(),
+  EMAIL_FROM: z.string().default("AnyMatch <onboarding@resend.dev>"),
+
   // Only consumed by the admin seed script, which skips seeding when unset
   DEFAULT_ADMIN_EMAIL: z.string().email().optional(),
   DEFAULT_ADMIN_USERNAME: z.string().min(3).optional(),
@@ -79,6 +86,9 @@ export function parseEnv(source: Record<string, string | undefined>): Env {
   const result = envSchema.safeParse(raw);
   const issues = [
     ...(result.success ? [] : result.error.issues.map((issue) => `${issue.path.join(".")}: ${issue.message}`)),
+    ...(result.success && result.data.EMAIL_TRANSPORT === "resend" && !result.data.RESEND_API_KEY
+      ? ["RESEND_API_KEY: Required when EMAIL_TRANSPORT is \"resend\""]
+      : []),
   ];
 
   if (!result.success || issues.length > 0) {

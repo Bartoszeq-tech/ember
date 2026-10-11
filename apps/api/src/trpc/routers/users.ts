@@ -25,6 +25,7 @@ export const usersRouter = router({
       id: user.id,
       name: user.name,
       email: user.email,
+      image: user.image ?? null,
       roles: assignments
         .filter((assignment) => assignment.userId === user.id && assignment.role)
         .map((assignment) => ({
