@@ -1,4 +1,4 @@
-import { AtSignIcon, BadgeCheckIcon, CalendarIcon, MailIcon } from "lucide-react";
+import { AtSignIcon, CalendarIcon, MailIcon } from "lucide-react";
 import { UserAvatar } from "@/components/shared/user-avatar";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -16,17 +16,10 @@ function DetailRow({ label, children }: { label: string; children: React.ReactNo
 }
 
 function EmailStatus({ verified }: { verified?: boolean }) {
-  if (verified === undefined) {
+  if (verified !== false) {
     return null;
   }
-  return verified ? (
-    <Badge variant="secondary">
-      <BadgeCheckIcon />
-      Verified
-    </Badge>
-  ) : (
-    <Badge variant="destructive">Unverified</Badge>
-  );
+  return <Badge variant="destructive">Unverified</Badge>;
 }
 
 function ProfileHero({ user }: { user: SessionUser }) {

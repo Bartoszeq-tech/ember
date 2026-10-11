@@ -1,9 +1,9 @@
 import {
   CircleUserRoundIcon,
-  FingerprintIcon,
   LayoutDashboardIcon,
   type LucideIcon,
   LockKeyholeIcon,
+  MonitorSmartphoneIcon,
   SettingsIcon,
   ShieldCheckIcon,
   SquareKanbanIcon,
@@ -76,15 +76,15 @@ export const accountNavigation: AccountNavItem[] = [
   },
   {
     title: "Security",
-    description: "Password and active sessions",
+    description: "Password and two-factor authentication",
     href: `${accountPath}/security`,
     icon: LockKeyholeIcon,
   },
   {
-    title: "Authentication",
-    description: "Two-factor authentication and passkeys",
-    href: `${accountPath}/authentication`,
-    icon: FingerprintIcon,
+    title: "Sessions",
+    description: "Devices signed in to your account",
+    href: `${accountPath}/sessions`,
+    icon: MonitorSmartphoneIcon,
   },
 ];
 
@@ -95,7 +95,7 @@ export const segmentLabels: Record<string, string> = {
   roles: "Roles",
   account: "Account",
   security: "Security",
-  authentication: "Authentication",
+  sessions: "Sessions",
 };
 
 export function isNavItemActive(pathname: string, item: NavItem) {
