@@ -1,10 +1,12 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   ChevronsUpDownIcon,
+  CircleUserRoundIcon,
   LogOutIcon,
   MonitorIcon,
   MoonIcon,
@@ -33,6 +35,7 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar";
+import { accountPath } from "@/config/navigation";
 import { authClient } from "@/lib/auth/client";
 import { authRoutes } from "@/lib/auth/routes";
 import type { SessionUser } from "@/lib/auth/session";
@@ -58,7 +61,7 @@ function UserSummary({ user }: { user: SessionUser }) {
 export function NavUser({ user }: { user: SessionUser }) {
   const router = useRouter();
   const queryClient = useQueryClient();
-  const { isMobile } = useSidebar();
+  const { isMobile, setOpenMobile } = useSidebar();
   const { theme, setTheme } = useTheme();
 
   async function signOut() {
@@ -102,6 +105,10 @@ export function NavUser({ user }: { user: SessionUser }) {
               </DropdownMenuLabel>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
+            <DropdownMenuItem render={<Link href={accountPath} />} onClick={() => isMobile && setOpenMobile(false)}>
+              <CircleUserRoundIcon />
+              Account
+            </DropdownMenuItem>
             <DropdownMenuSub>
               <DropdownMenuSubTrigger>
                 <PaletteIcon />

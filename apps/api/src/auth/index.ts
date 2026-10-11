@@ -4,6 +4,7 @@ import { username } from "better-auth/plugins";
 import { env } from "../config/env.js";
 import { mongoClient } from "../db/client.js";
 import { sendPasswordResetEmail } from "./email.js";
+import { syncProviderAvatar } from "./provider-avatar.js";
 
 export const auth = betterAuth({
   baseURL: env.BETTER_AUTH_URL,
@@ -35,5 +36,8 @@ export const auth = betterAuth({
     },
   },
   disabledPaths: ["/sign-up/email", "/is-username-available"],
+  hooks: {
+    after: syncProviderAvatar,
+  },
   plugins: [username()],
 });

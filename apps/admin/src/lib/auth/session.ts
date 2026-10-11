@@ -8,6 +8,8 @@ export type SessionUser = {
   name: string;
   image?: string | null;
   username?: string | null;
+  emailVerified?: boolean;
+  createdAt?: string;
 };
 
 export type Session = {
@@ -15,7 +17,6 @@ export type Session = {
   session: { id: string };
 };
 
-// Cached per request so layouts and pages can share one lookup
 export const getSession = cache(async (): Promise<Session | null> => {
   const headerStore = await headers();
   const cookie = headerStore.get("cookie") ?? "";

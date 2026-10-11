@@ -13,13 +13,14 @@ function getInitials(name: string) {
 type UserAvatarProps = {
   user: { name: string; image?: string | null };
   className?: string;
+  fallbackClassName?: string;
 };
 
-export function UserAvatar({ user, className }: UserAvatarProps) {
+export function UserAvatar({ user, className, fallbackClassName }: UserAvatarProps) {
   return (
-    <Avatar className={cn("rounded-lg after:rounded-lg", className)}>
-      {user.image && <AvatarImage src={user.image} alt={user.name} className="rounded-lg" />}
-      <AvatarFallback className="rounded-lg">{getInitials(user.name) || "?"}</AvatarFallback>
+    <Avatar className={cn("rounded-2xl after:rounded-2xl", className)}>
+      {user.image && <AvatarImage src={user.image} alt={user.name} className="rounded-2xl" />}
+      <AvatarFallback className={cn("rounded-2xl", fallbackClassName)}>{getInitials(user.name) || "?"}</AvatarFallback>
     </Avatar>
   );
 }
