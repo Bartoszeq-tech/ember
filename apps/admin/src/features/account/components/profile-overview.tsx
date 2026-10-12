@@ -3,6 +3,7 @@ import { UserAvatar } from "@/components/shared/user-avatar";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import type { SessionUser } from "@/lib/auth/session";
+import { cn } from "@/lib/utils";
 
 const memberSinceFormat = new Intl.DateTimeFormat("en", { month: "long", year: "numeric" });
 
@@ -40,19 +41,21 @@ function ProfileHero({ user }: { user: SessionUser }) {
         />
         <div className="grid min-w-0 gap-1.5 sm:pb-1">
           <h2 className="truncate text-xl font-semibold leading-tight">{user.name}</h2>
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
+          {/* One line tall: anything that doesn't fit wraps onto a hidden second line instead of squeezing */}
+          <div className="flex h-5 flex-wrap items-center gap-x-4 overflow-hidden text-sm text-muted-foreground">
             {user.username && (
               <span className="flex min-w-0 items-center gap-1.5">
                 <AtSignIcon className="size-3.5 shrink-0" />
                 <span className="truncate">{user.username}</span>
               </span>
             )}
-            <span className="flex min-w-0 items-center gap-1.5">
+            {/* Leading the line it truncates; after the username it would rather wrap out of sight */}
+            <span className={cn("flex items-center gap-1.5", user.username ? "shrink-0" : "min-w-0")}>
               <MailIcon className="size-3.5 shrink-0" />
               <span className="truncate">{user.email}</span>
             </span>
             {memberSince && (
-              <span className="flex items-center gap-1.5">
+              <span className="flex shrink-0 items-center gap-1.5">
                 <CalendarIcon className="size-3.5 shrink-0" />
                 Joined {memberSince}
               </span>
