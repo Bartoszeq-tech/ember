@@ -5,7 +5,6 @@ import { getErrorMessage, hasErrorCode } from "@/trpc/errors";
 
 type ErrorAlertProps = {
   title?: string;
-  // Either a raw error (e.g. from a tRPC query) or a ready-made message
   error?: unknown;
   message?: string;
   className?: string;

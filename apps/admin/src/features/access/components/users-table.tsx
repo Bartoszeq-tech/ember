@@ -5,7 +5,7 @@ import type { ColumnDef } from "@tanstack/react-table";
 import { DataTable, DataTableSortHeader } from "@/components/shared/data-table";
 import { ErrorAlert } from "@/components/shared/error-alert";
 import { UserAvatar } from "@/components/shared/user-avatar";
-import { Badge } from "@/components/ui/badge";
+import { RoleBadge } from "@/features/access/components/role-badge";
 import { UserSheet, type UserRow } from "@/features/access/components/user-sheet";
 import { trpc } from "@/trpc/client";
 
@@ -40,10 +40,7 @@ const columns: ColumnDef<UserRow>[] = [
         <div className="flex flex-wrap gap-1.5">
           {roles.length === 0 && <span className="text-sm text-muted-foreground">No roles</span>}
           {roles.map((role) => (
-            <Badge key={role.assignmentId} variant={role.tournament ? "outline" : "secondary"}>
-              {role.name}
-              <span className="text-muted-foreground">· {role.tournament ? role.tournament.name : "Instance"}</span>
-            </Badge>
+            <RoleBadge key={role.assignmentId} role={role} scope={role.tournament?.name ?? "Instance"} />
           ))}
         </div>
       );

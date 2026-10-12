@@ -1,9 +1,15 @@
 import { z } from "zod";
-import { RoleAssignmentModel, RoleModel, TournamentModel } from "@anymatch/db";
+import {
+  DEFAULT_ROLE_COLOR,
+  ROLE_COLORS,
+  RoleAssignmentModel,
+  RoleModel,
+  TournamentModel,
+  type RoleColor,
+} from "@anymatch/db";
 import { TRPCError } from "@trpc/server";
 import { auth } from "../../auth/index.js";
-import { ALL_PERMISSIONS, listPermissions } from "../../rbac/permissions.js";
-import { ADMIN_ROLE_KEY } from "../../rbac/roles.js";
+import { ALL_PERMISSIONS, listPermissionGroups } from "../../rbac/permissions.js";
 import { router } from "../init.js";
 import { permissionProcedure, protectedProcedure } from "../procedures.js";
 import { objectId, permissionKey } from "../validators.js";
@@ -11,8 +17,9 @@ import { objectId, permissionKey } from "../validators.js";
 const manageProcedure = permissionProcedure("roles.manage");
 
 const roleFields = z.object({
-  name: z.string().min(1),
-  description: z.string().default(""),
+  name: z.string().trim().min(1).max(50),
+  description: z.string().trim().max(200).default(""),
+  color: z.enum(ROLE_COLORS).default(DEFAULT_ROLE_COLOR),
   permissions: z.array(z.union([z.literal(ALL_PERMISSIONS), permissionKey])),
 });
 
@@ -27,38 +34,60 @@ async function findEditableRole(id: string) {
   return role;
 }
 
+type RoleDocument = {
+  _id: unknown;
+  name: string;
+  description: string;
+  color?: RoleColor | null;
+  permissions: string[];
+  system?: boolean | null;
+};
+
+function toRole(role: RoleDocument, memberCount: number) {
+  return {
+    id: String(role._id),
+    name: role.name,
+    description: role.description,
+    color: role.color ?? DEFAULT_ROLE_COLOR,
+    permissions: role.permissions,
+    system: role.system ?? false,
+    memberCount,
+  };
+}
+
 function isDuplicateKeyError(error: unknown) {
   return (error as { code?: number }).code === 11000;
 }
 
 export const rolesRouter = router({
   list: protectedProcedure.query(async () => {
-    const roles = await RoleModel.find().sort({ system: -1, name: 1 }).lean();
-    return roles.map((role) => ({
-      id: String(role._id),
-      key: role.key,
-      name: role.name,
-      description: role.description,
-      permissions: role.permissions,
-      system: role.system,
-    }));
+    const [roles, counts] = await Promise.all([
+      RoleModel.find().sort({ system: -1, name: 1 }).lean(),
+      RoleAssignmentModel.aggregate<{ _id: unknown; users: string[] }>([
+        { $group: { _id: "$role", users: { $addToSet: "$userId" } } },
+      ]),
+    ]);
+    // Distinct users, so someone holding a role in several tournaments counts once
+    const memberCounts = new Map(counts.map((count) => [String(count._id), count.users.length]));
+
+    return roles.map((role) => toRole(role, memberCounts.get(String(role._id)) ?? 0));
   }),
 
-  permissions: protectedProcedure.query(() => listPermissions()),
+  byId: protectedProcedure.input(z.object({ id: objectId })).query(async ({ input }) => {
+    const role = await RoleModel.findById(input.id).lean();
+    if (!role) {
+      throw new TRPCError({ code: "NOT_FOUND", message: "Role not found" });
+    }
+    const users = await RoleAssignmentModel.distinct("userId", { role: role._id });
+    return toRole(role, users.length);
+  }),
 
-  create: manageProcedure
-    .input(roleFields.extend({ key: z.string().regex(/^[a-z0-9-]+$/, "key must be lowercase alphanumeric with hyphens") }))
-    .mutation(async ({ input }) => {
-      try {
-        const role = await RoleModel.create(input);
-        return { id: String(role._id) };
-      } catch (error) {
-        if (isDuplicateKeyError(error)) {
-          throw new TRPCError({ code: "CONFLICT", message: `Role "${input.key}" already exists` });
-        }
-        throw error;
-      }
-    }),
+  permissionGroups: protectedProcedure.query(() => listPermissionGroups()),
+
+  create: manageProcedure.input(roleFields).mutation(async ({ input }) => {
+    const role = await RoleModel.create(input);
+    return { id: String(role._id) };
+  }),
 
   update: manageProcedure
     .input(roleFields.extend({ id: objectId }))
@@ -108,15 +137,16 @@ export const rolesRouter = router({
     .input(z.object({ assignmentId: objectId }))
     .mutation(async ({ input }) => {
       const assignment = await RoleAssignmentModel.findById(input.assignmentId).populate<{
-        role: { key: string } | null;
-      }>("role", "key");
+        role: { _id: unknown; system?: boolean | null } | null;
+      }>("role", "system");
       if (!assignment) {
         throw new TRPCError({ code: "NOT_FOUND" });
       }
 
-      const isInstanceAdmin = assignment.role?.key === ADMIN_ROLE_KEY && assignment.tournament === null;
+      // Administrator is the only built-in role
+      const isInstanceAdmin = assignment.role?.system === true && assignment.tournament === null;
       if (isInstanceAdmin) {
-        const adminCount = await RoleAssignmentModel.countDocuments({ role: assignment.role, tournament: null });
+        const adminCount = await RoleAssignmentModel.countDocuments({ role: assignment.role!._id, tournament: null });
         if (adminCount <= 1) {
           throw new TRPCError({ code: "BAD_REQUEST", message: "Cannot remove the last administrator" });
         }

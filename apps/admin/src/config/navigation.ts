@@ -93,6 +93,7 @@ export const segmentLabels: Record<string, string> = {
   settings: "Settings",
   users: "Users",
   roles: "Roles",
+  new: "New",
   account: "Account",
   security: "Security",
   sessions: "Sessions",

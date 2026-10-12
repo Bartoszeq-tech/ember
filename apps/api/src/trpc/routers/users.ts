@@ -1,4 +1,4 @@
-import { RoleAssignmentModel } from "@anymatch/db";
+import { DEFAULT_ROLE_COLOR, RoleAssignmentModel, type RoleColor } from "@anymatch/db";
 import { auth } from "../../auth/index.js";
 import { router } from "../init.js";
 import { permissionProcedure } from "../procedures.js";
@@ -6,7 +6,7 @@ import { permissionProcedure } from "../procedures.js";
 type PopulatedAssignment = {
   _id: unknown;
   userId: string;
-  role: { _id: unknown; key: string; name: string } | null;
+  role: { _id: unknown; name: string; color?: RoleColor } | null;
   tournament: { _id: unknown; name: string } | null;
 };
 
@@ -16,7 +16,7 @@ export const usersRouter = router({
     const [users, assignments] = await Promise.all([
       ctx.internalAdapter.listUsers(undefined, undefined, { field: "createdAt", direction: "asc" }),
       RoleAssignmentModel.find()
-        .populate("role", "key name")
+        .populate("role", "name color")
         .populate("tournament", "name")
         .lean<PopulatedAssignment[]>(),
     ]);
@@ -30,8 +30,8 @@ export const usersRouter = router({
         .filter((assignment) => assignment.userId === user.id && assignment.role)
         .map((assignment) => ({
           assignmentId: String(assignment._id),
-          key: assignment.role!.key,
           name: assignment.role!.name,
+          color: assignment.role!.color ?? DEFAULT_ROLE_COLOR,
           tournament: assignment.tournament
             ? { id: String(assignment.tournament._id), name: assignment.tournament.name }
             : null,

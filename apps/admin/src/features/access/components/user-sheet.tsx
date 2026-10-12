@@ -4,6 +4,7 @@ import { UserAvatar } from "@/components/shared/user-avatar";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { RoleBadge } from "./role-badge";
 import type { RouterOutputs } from "@/trpc/types";
 
 export type UserRow = RouterOutputs["users"]["list"][number];
@@ -47,7 +48,7 @@ export function UserSheet({ user, open, onOpenChange }: UserSheetProps) {
                   <ul className="space-y-2">
                     {user.roles.map((role) => (
                       <li key={role.assignmentId} className="flex items-center justify-between gap-3">
-                        <span className="font-medium">{role.name}</span>
+                        <RoleBadge role={role} />
                         <Badge variant={role.tournament ? "outline" : "secondary"}>
                           {role.tournament ? role.tournament.name : "Instance"}
                         </Badge>
