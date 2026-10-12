@@ -7,7 +7,6 @@ import type { ColumnDef } from "@tanstack/react-table";
 import { EyeIcon, LockIcon, MoreHorizontalIcon, PencilIcon, PlusIcon, Trash2Icon } from "lucide-react";
 import { DataTable, DataTableSortHeader } from "@/components/shared/data-table";
 import { ErrorAlert } from "@/components/shared/error-alert";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -24,21 +23,15 @@ import { DeleteRoleDialog } from "./delete-role-dialog";
 import { RoleBadge } from "./role-badge";
 import { rolePath, rolesPath, type RoleRow } from "./role-editor";
 
-// How many of each group's permissions the role grants, skipping groups it doesn't touch
+// Which scopes the role's granted permissions apply to
 function summarize(role: RoleRow, groups: PermissionGroup[]) {
   const granted = new Set(role.permissions);
   const fullAccess = granted.has(ALL_PERMISSIONS);
-
-  const perGroup = groups.flatMap((group) => {
-    const permissions = group.permissions.filter((permission) => fullAccess || granted.has(permission.key));
-    return permissions.length ? [{ group, permissions }] : [];
-  });
-  const permissions = perGroup.flatMap((entry) => entry.permissions);
+  const permissions = groups
+    .flatMap((group) => group.permissions)
+    .filter((permission) => fullAccess || granted.has(permission.key));
 
   return {
-    fullAccess,
-    perGroup,
-    count: permissions.length,
     hasInstance: permissions.some((permission) => !permission.tournamentScoped),
     hasTournament: permissions.some((permission) => permission.tournamentScoped),
   };
@@ -131,44 +124,6 @@ function buildColumns(
       ),
     },
     {
-      id: "permissions",
-      accessorFn: (role) => summarize(role, groups).perGroup.map((entry) => entry.group.label).join(" "),
-      sortingFn: (a, b) => {
-        const count = (role: RoleRow) => {
-          const summary = summarize(role, groups);
-          return summary.fullAccess ? Infinity : summary.count;
-        };
-        return count(a.original) - count(b.original);
-      },
-      header: ({ column }) => <DataTableSortHeader column={column} title="Permissions" />,
-      meta: { className: "whitespace-normal" },
-      cell: ({ row }) => {
-        const summary = summarize(row.original, groups);
-        if (summary.fullAccess) {
-          return <Badge>Full access</Badge>;
-        }
-        if (summary.perGroup.length === 0) {
-          return <span className="text-sm text-muted-foreground">None</span>;
-        }
-        return (
-          <div className="flex flex-wrap gap-1.5">
-            {summary.perGroup.map(({ group, permissions }) => (
-              <Badge
-                key={group.key}
-                variant="secondary"
-                title={permissions.map((permission) => permission.key).join(", ")}
-              >
-                {group.label}
-                <span className="text-muted-foreground tabular-nums">
-                  {permissions.length}/{group.permissions.length}
-                </span>
-              </Badge>
-            ))}
-          </div>
-        );
-      },
-    },
-    {
       id: "scope",
       header: "Applies to",
       enableSorting: false,
@@ -243,7 +198,7 @@ export function RolesTable() {
         columns={columns}
         data={groups.data ? roles.data : undefined}
         isLoading={roles.isPending || groups.isPending}
-        searchPlaceholder="Search by name or module…"
+        searchPlaceholder="Search by name…"
         onRowClick={(role) => router.push(rolePath(role.id))}
       />
       <DeleteRoleDialog role={deleting} open={deleteOpen} onOpenChange={setDeleteOpen} />

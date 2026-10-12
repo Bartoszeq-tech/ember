@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { notFound, useRouter } from "next/navigation";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CheckIcon, LockIcon, SearchIcon, Trash2Icon, UsersIcon } from "lucide-react";
 import { Controller, useForm, useWatch } from "react-hook-form";
@@ -21,6 +21,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { usePermission } from "@/features/access/hooks/use-permission";
 import { cn } from "@/lib/utils";
 import { trpc } from "@/trpc/client";
+import { hasErrorCode } from "@/trpc/errors";
 import type { RouterOutputs } from "@/trpc/types";
 import { roleColorKeys, roleColors, type RoleColor } from "../role-colors";
 import { roleSchema, type RoleValues } from "../schemas";
@@ -61,6 +62,9 @@ export function RoleEditor({ roleId }: { roleId?: string }) {
   }
 
   if (role.error) {
+    if (hasErrorCode(role.error, "NOT_FOUND")) {
+      notFound();
+    }
     return (
       <>
         <PageHeader title="Edit role" />
