@@ -1,5 +1,6 @@
 import {
   CircleUserRoundIcon,
+  HistoryIcon,
   LayoutDashboardIcon,
   type LucideIcon,
   LockKeyholeIcon,
@@ -60,10 +61,13 @@ export function getTournamentNavigation(slug: string): NavSection[] {
 
 export const accountPath = "/account";
 
-export type AccountNavItem = NavItem & {
-  description: string;
+export type SubNavItem = NavItem & {
   // Shown in the nav but not linked until the page exists
   comingSoon?: boolean;
+};
+
+export type AccountNavItem = SubNavItem & {
+  description: string;
 };
 
 export const accountNavigation: AccountNavItem[] = [
@@ -88,6 +92,22 @@ export const accountNavigation: AccountNavItem[] = [
   },
 ];
 
+export const usersPath = "/users";
+
+export function userPath(id: string) {
+  return `${usersPath}/${id}`;
+}
+
+export function getUserNavigation(id: string): SubNavItem[] {
+  const base = userPath(id);
+  return [
+    { title: "Overview", href: base, icon: CircleUserRoundIcon, exact: true },
+    { title: "Roles", href: `${base}/roles`, icon: ShieldCheckIcon },
+    { title: "Activity", href: `${base}/activity`, icon: HistoryIcon, comingSoon: true },
+    { title: "Sessions", href: `${base}/sessions`, icon: MonitorSmartphoneIcon, comingSoon: true },
+  ];
+}
+
 export const segmentLabels: Record<string, string> = {
   tournaments: "Tournaments",
   settings: "Settings",
@@ -97,6 +117,7 @@ export const segmentLabels: Record<string, string> = {
   account: "Account",
   security: "Security",
   sessions: "Sessions",
+  activity: "Activity",
 };
 
 export function isNavItemActive(pathname: string, item: NavItem) {

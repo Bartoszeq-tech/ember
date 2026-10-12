@@ -3,20 +3,20 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
-import { accountNavigation, isNavItemActive } from "@/config/navigation";
+import { isNavItemActive, type SubNavItem } from "@/config/navigation";
 import { cn } from "@/lib/utils";
 
 const itemClassName =
   "flex shrink-0 items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50 [&_svg]:size-4 [&_svg]:shrink-0";
 
-// Horizontal tab strip on small screens, vertical sub-sidebar from lg up
-export function AccountNav() {
+// Section navigation (account, a user's pages): horizontal tab strip on small screens, vertical sub-sidebar from lg up
+export function SubNav({ label, items }: { label: string; items: SubNavItem[] }) {
   const pathname = usePathname();
 
   return (
-    <nav aria-label="Account" className="-mx-1 overflow-x-auto px-1 lg:mx-0 lg:overflow-visible lg:px-0">
+    <nav aria-label={label} className="-mx-1 overflow-x-auto px-1 lg:mx-0 lg:overflow-visible lg:px-0">
       <ul className="flex gap-1 border-b pb-2 lg:flex-col lg:border-b-0 lg:pb-0">
-        {accountNavigation.map((item) => {
+        {items.map((item) => {
           if (item.comingSoon) {
             return (
               <li key={item.href}>

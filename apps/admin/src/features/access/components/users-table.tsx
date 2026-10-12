@@ -1,13 +1,16 @@
 "use client";
 
-import { useState } from "react";
+import { useRouter } from "next/navigation";
 import type { ColumnDef } from "@tanstack/react-table";
 import { DataTable, DataTableSortHeader } from "@/components/shared/data-table";
 import { ErrorAlert } from "@/components/shared/error-alert";
 import { UserAvatar } from "@/components/shared/user-avatar";
 import { RoleBadge } from "@/features/access/components/role-badge";
-import { UserSheet, type UserRow } from "@/features/access/components/user-sheet";
+import { userPath } from "@/config/navigation";
 import { trpc } from "@/trpc/client";
+import type { RouterOutputs } from "@/trpc/types";
+
+type UserRow = RouterOutputs["users"]["list"][number];
 
 const columns: ColumnDef<UserRow>[] = [
   {
@@ -49,29 +52,20 @@ const columns: ColumnDef<UserRow>[] = [
 ];
 
 export function UsersTable() {
+  const router = useRouter();
   const users = trpc.users.list.useQuery();
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [sheetOpen, setSheetOpen] = useState(false);
-  // Looked up from the query so the sheet reflects refetched data
-  const selectedUser = users.data?.find((user) => user.id === selectedId) ?? null;
 
   if (users.error) {
     return <ErrorAlert error={users.error} />;
   }
 
   return (
-    <>
-      <DataTable
-        columns={columns}
-        data={users.data}
-        isLoading={users.isPending}
-        searchPlaceholder="Search by name, email or role…"
-        onRowClick={(user) => {
-          setSelectedId(user.id);
-          setSheetOpen(true);
-        }}
-      />
-      <UserSheet user={selectedUser} open={sheetOpen} onOpenChange={setSheetOpen} />
-    </>
+    <DataTable
+      columns={columns}
+      data={users.data}
+      isLoading={users.isPending}
+      searchPlaceholder="Search by name, email or role…"
+      onRowClick={(user) => router.push(userPath(user.id))}
+    />
   );
 }

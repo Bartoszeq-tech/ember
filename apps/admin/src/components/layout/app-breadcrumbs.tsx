@@ -26,11 +26,19 @@ function useRoleName(segments: string[]) {
   return roleId ? { id: roleId, name: role.data?.name ?? "Role" } : null;
 }
 
+// Same for user pages (shares the user layout's cached query)
+function useUserName(segments: string[]) {
+  const userId = segments[0] === "users" ? segments[1] : undefined;
+  const user = trpc.users.byId.useQuery({ id: userId ?? "" }, { enabled: userId !== undefined, retry: false });
+  return userId ? { id: userId, name: user.data?.name ?? "User" } : null;
+}
+
 function useBreadcrumbs(): Crumb[] {
   const pathname = usePathname();
   const { slug, tournament } = useCurrentTournament();
   const segments = pathname.split("/").filter(Boolean);
   const role = useRoleName(segments);
+  const user = useUserName(segments);
 
   if (segments.length === 0) {
     return [{ label: "Overview", href: "/" }];
@@ -42,7 +50,9 @@ function useBreadcrumbs(): Crumb[] {
         ? (tournament.data?.name ?? slug)
         : segment === role?.id
           ? role.name
-          : (segmentLabels[segment] ?? decodeURIComponent(segment)),
+          : index === 1 && segment === user?.id
+            ? user.name
+            : (segmentLabels[segment] ?? decodeURIComponent(segment)),
     href: `/${segments.slice(0, index + 1).join("/")}`,
   }));
 }
