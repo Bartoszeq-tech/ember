@@ -5,19 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { ColumnDef } from "@tanstack/react-table";
 import { EyeIcon, LockIcon, MoreHorizontalIcon, PencilIcon, PlusIcon, Trash2Icon } from "lucide-react";
-import { toast } from "sonner";
 import { DataTable, DataTableSortHeader } from "@/components/shared/data-table";
 import { ErrorAlert } from "@/components/shared/error-alert";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -27,12 +16,11 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Spinner } from "@/components/ui/spinner";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { usePermission } from "@/features/access/hooks/use-permission";
-import { getErrorMessage } from "@/trpc/errors";
 import { trpc } from "@/trpc/client";
 import { ALL_PERMISSIONS, ScopeBadge, type PermissionGroup } from "./permission-picker";
+import { DeleteRoleDialog } from "./delete-role-dialog";
 import { RoleBadge } from "./role-badge";
 import { rolePath, rolesPath, type RoleRow } from "./role-editor";
 
@@ -208,50 +196,6 @@ function buildColumns(
       cell: ({ row }) => <RoleActions role={row.original} canManage={canManage} onDelete={onDelete} />,
     },
   ];
-}
-
-type DeleteRoleDialogProps = {
-  role: RoleRow | null;
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-};
-
-function DeleteRoleDialog({ role, open, onOpenChange }: DeleteRoleDialogProps) {
-  const utils = trpc.useUtils();
-  const deleteRole = trpc.roles.delete.useMutation({
-    onSuccess: async () => {
-      await Promise.all([utils.roles.list.invalidate(), utils.users.list.invalidate()]);
-      toast.success(`Deleted “${role?.name}”`);
-      onOpenChange(false);
-    },
-    onError: (error) => toast.error(getErrorMessage(error, "Could not delete the role")),
-  });
-
-  return (
-    <AlertDialog open={open} onOpenChange={onOpenChange}>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>Delete “{role?.name}”?</AlertDialogTitle>
-          <AlertDialogDescription>
-            {role?.memberCount
-              ? `${role.memberCount} ${role.memberCount === 1 ? "user loses" : "users lose"} this role everywhere it was assigned. This can't be undone.`
-              : "Nobody holds this role. This can't be undone."}
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel>Cancel</AlertDialogCancel>
-          <AlertDialogAction
-            variant="destructive"
-            disabled={deleteRole.isPending}
-            onClick={() => role && deleteRole.mutate({ id: role.id })}
-          >
-            {deleteRole.isPending && <Spinner />}
-            Delete
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
-  );
 }
 
 export function CreateRoleButton() {

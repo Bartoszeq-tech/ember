@@ -101,8 +101,9 @@ export const rolesRouter = router({
     .input(z.object({ id: objectId }))
     .mutation(async ({ input }) => {
       const role = await findEditableRole(input.id);
-      await RoleAssignmentModel.deleteMany({ role: role._id });
+      // Role first: if stripping assignments fails, leftovers point at nothing and grant nothing
       await role.deleteOne();
+      await RoleAssignmentModel.deleteMany({ role: role._id });
     }),
 
   assign: manageProcedure

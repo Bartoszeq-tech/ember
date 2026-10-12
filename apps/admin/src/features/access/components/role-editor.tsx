@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { CheckIcon, LockIcon, SearchIcon, UsersIcon } from "lucide-react";
+import { CheckIcon, LockIcon, SearchIcon, Trash2Icon, UsersIcon } from "lucide-react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/layout/page-header";
@@ -24,6 +24,7 @@ import { trpc } from "@/trpc/client";
 import type { RouterOutputs } from "@/trpc/types";
 import { roleColorKeys, roleColors, type RoleColor } from "../role-colors";
 import { roleSchema, type RoleValues } from "../schemas";
+import { DeleteRoleDialog } from "./delete-role-dialog";
 import { ALL_PERMISSIONS, PermissionPicker, type PermissionScopeFilter } from "./permission-picker";
 import { RoleBadge } from "./role-badge";
 
@@ -148,61 +149,65 @@ function RoleForm({ role }: { role: RoleRow | null }) {
 
       <div className="grid items-start gap-6 lg:grid-cols-[22rem_minmax(0,1fr)]">
         {/* Sticky so Save stays in reach while scrolling a long permission list */}
-        <Card className="lg:sticky lg:top-20">
-          <CardHeader>
-            <CardTitle>Details</CardTitle>
-            <CardDescription>How the role appears across the admin panel.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <FieldGroup>
-              {mutation.error && <ErrorAlert error={mutation.error} />}
+        <div className="grid gap-6 lg:sticky lg:top-20">
+          <Card>
+            <CardHeader>
+              <CardTitle>Details</CardTitle>
+              <CardDescription>How the role appears across the admin panel.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <FieldGroup>
+                {mutation.error && <ErrorAlert error={mutation.error} />}
 
-              <div className="flex min-h-14 items-center justify-center rounded-lg border border-dashed bg-muted/30 p-3">
-                <RoleBadge role={{ name: name.trim() || "Role name", color }} />
-              </div>
+                <div className="flex min-h-14 items-center justify-center rounded-lg border border-dashed bg-muted/30 p-3">
+                  <RoleBadge role={{ name: name.trim() || "Role name", color }} />
+                </div>
 
-              <FormInput
-                control={form.control}
-                name="name"
-                label="Name"
-                placeholder="Referee"
-                autoComplete="off"
-                disabled={readOnly}
-              />
-              <FormInput
-                control={form.control}
-                name="description"
-                label="Description"
-                placeholder="Reports match results and resolves disputes"
-                autoComplete="off"
-                disabled={readOnly}
-              />
-              <Controller
-                control={form.control}
-                name="color"
-                render={({ field }) => <ColorPicker value={field.value} onChange={field.onChange} disabled={readOnly} />}
-              />
+                <FormInput
+                  control={form.control}
+                  name="name"
+                  label="Name"
+                  placeholder="Referee"
+                  autoComplete="off"
+                  disabled={readOnly}
+                />
+                <FormInput
+                  control={form.control}
+                  name="description"
+                  label="Description"
+                  placeholder="Reports match results and resolves disputes"
+                  autoComplete="off"
+                  disabled={readOnly}
+                />
+                <Controller
+                  control={form.control}
+                  name="color"
+                  render={({ field }) => <ColorPicker value={field.value} onChange={field.onChange} disabled={readOnly} />}
+                />
 
-              {isEditing && (
-                <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                  <UsersIcon className="size-3.5" />
-                  Held by {role.memberCount} {role.memberCount === 1 ? "user" : "users"}
-                </p>
-              )}
-            </FieldGroup>
-          </CardContent>
-          <CardFooter className="justify-end gap-2 border-t">
-            <Button variant="outline" nativeButton={false} render={<Link href={rolesPath} />}>
-              {readOnly ? "Back" : "Cancel"}
-            </Button>
-            {!readOnly && (
-              <Button type="submit" disabled={mutation.isPending || (isEditing && !form.formState.isDirty)}>
-                {mutation.isPending && <Spinner />}
-                {isEditing ? "Save changes" : "Create role"}
+                {isEditing && (
+                  <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                    <UsersIcon className="size-3.5" />
+                    Held by {role.memberCount} {role.memberCount === 1 ? "user" : "users"}
+                  </p>
+                )}
+              </FieldGroup>
+            </CardContent>
+            <CardFooter className="justify-end gap-2 border-t">
+              <Button variant="outline" nativeButton={false} render={<Link href={rolesPath} />}>
+                {readOnly ? "Back" : "Cancel"}
               </Button>
-            )}
-          </CardFooter>
-        </Card>
+              {!readOnly && (
+                <Button type="submit" disabled={mutation.isPending || (isEditing && !form.formState.isDirty)}>
+                  {mutation.isPending && <Spinner />}
+                  {isEditing ? "Save changes" : "Create role"}
+                </Button>
+              )}
+            </CardFooter>
+          </Card>
+
+          {isEditing && !readOnly && <DeleteRoleCard role={role} />}
+        </div>
 
         <Card>
           <CardHeader>
@@ -302,5 +307,28 @@ function ColorPicker({ value, onChange, disabled = false }: ColorPickerProps) {
         })}
       </div>
     </Field>
+  );
+}
+
+function DeleteRoleCard({ role }: { role: RoleRow }) {
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+
+  return (
+    <Card className="ring-destructive/30">
+      <CardHeader>
+        <CardTitle>Delete role</CardTitle>
+        <CardDescription>
+          Removes the role and takes it away from every user who holds it, in every tournament.
+        </CardDescription>
+      </CardHeader>
+      <CardFooter className="justify-end border-t">
+        <Button type="button" variant="destructive" onClick={() => setOpen(true)}>
+          <Trash2Icon />
+          Delete role
+        </Button>
+      </CardFooter>
+      <DeleteRoleDialog role={role} open={open} onOpenChange={setOpen} onDeleted={() => router.push(rolesPath)} />
+    </Card>
   );
 }
