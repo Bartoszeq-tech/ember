@@ -22,25 +22,11 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils";
 import { getErrorMessage } from "@/trpc/errors";
+import { formatRelative } from "../format";
 import { type AccountSession, useRevokeOtherSessions, useRevokeSession, useSessions } from "../hooks/use-security";
 import { type DeviceKind, describeUserAgent } from "../user-agent";
 
-const relativeTime = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
 const signedInFormat = new Intl.DateTimeFormat("en", { day: "numeric", month: "short", year: "numeric" });
-
-const timeUnits: [Intl.RelativeTimeFormatUnit, number][] = [
-  ["year", 365 * 24 * 60 * 60],
-  ["month", 30 * 24 * 60 * 60],
-  ["day", 24 * 60 * 60],
-  ["hour", 60 * 60],
-  ["minute", 60],
-];
-
-function formatRelative(date: Date) {
-  const seconds = (date.getTime() - Date.now()) / 1000;
-  const [unit, size] = timeUnits.find(([, size]) => Math.abs(seconds) >= size) ?? ["minute", 60];
-  return relativeTime.format(Math.round(seconds / size), unit);
-}
 
 const deviceIcons: Record<DeviceKind, typeof LaptopIcon> = {
   desktop: LaptopIcon,

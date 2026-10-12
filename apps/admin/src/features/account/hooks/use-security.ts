@@ -5,7 +5,6 @@ import { authClient } from "@/lib/auth/client";
 
 type AuthResult = { data: unknown; error: { message?: string } | null };
 
-// better-auth returns errors instead of throwing; React Query needs a throw to enter its error state
 async function unwrap<R extends AuthResult>(request: Promise<R>): Promise<Extract<R, { error: null }>["data"]> {
   const { data, error } = await request;
   if (error) {
@@ -33,7 +32,6 @@ export function useSessions() {
   return useQuery({
     queryKey: securityKeys.sessions,
     queryFn: async (): Promise<AccountSession[]> => {
-      // Fetched together so the current session is identified even after its token rotates
       const [sessions, current] = await Promise.all([
         unwrap(authClient.listSessions()),
         unwrap(authClient.getSession()),
@@ -70,21 +68,12 @@ export function useRevokeOtherSessions() {
   });
 }
 
-// Users who only ever signed in through Discord or Twitch have no password to change
-export function useHasPassword() {
-  return useQuery({
-    queryKey: securityKeys.accounts,
-    queryFn: () => unwrap(authClient.listAccounts()),
-    select: (accounts) => accounts.some((account) => account.providerId === "credential"),
-  });
-}
-
 export function useChangePassword() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (values: { currentPassword: string; newPassword: string }) =>
       unwrap(authClient.changePassword({ ...values, revokeOtherSessions: true })),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: securityKeys.sessions }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["account"] }),
   });
 }
 
@@ -106,7 +95,6 @@ export function useTwoFactorEnabled() {
   });
 }
 
-// Generates a new secret and backup codes; 2FA only turns on once a code from the app is verified
 export function useEnableTwoFactor() {
   return useMutation({
     mutationFn: (password?: string) => unwrap(authClient.twoFactor.enable({ password })),
