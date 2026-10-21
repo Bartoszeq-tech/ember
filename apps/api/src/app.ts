@@ -1,10 +1,10 @@
 import Fastify from "fastify";
 import cors from "@fastify/cors";
 import { fastifyTRPCPlugin } from "@trpc/server/adapters/fastify";
-import { registerAuthRoutes } from "@/auth/routes.js";
-import { env } from "@/config/env.js";
-import { createContext } from "@/trpc/context.js";
-import { appRouter } from "@/trpc/router.js";
+import { registerAuthRoutes } from "./core/auth/routes.js";
+import { env } from "./core/config/env.js";
+import { createContext } from "./core/trpc/context.js";
+import { appRouter } from "./router.js";
 
 export async function buildApp() {
   const server = Fastify({

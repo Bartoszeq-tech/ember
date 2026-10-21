@@ -6,10 +6,7 @@
     "types": ["node"],
     "jsx": "react-jsx",
     "declaration": false,
-    "declarationMap": false,
-    "paths": {
-      "@/*": ["./src/*"]
-    }
+    "declarationMap": false
   },
   "include": ["src"],
   "exclude": ["src/**/*.test.ts"]

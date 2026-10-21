@@ -1,7 +1,7 @@
 import { connectDb } from "@anymatch/db";
-import { buildApp } from "@/app.js";
-import { env } from "@/config/env.js";
-import { mongoClient } from "@/db/client.js";
+import { buildApp } from "./app.js";
+import { env } from "./core/config/env.js";
+import { mongoClient } from "./core/db/client.js";
 
 async function main() {
   await connectDb(mongoClient);
@@ -16,4 +16,4 @@ main().catch((err) => {
   process.exit(1);
 });
 
-export type { AppRouter } from "./trpc/router.js";
+export type { AppRouter } from "./router.js";

@@ -1,5 +1,6 @@
+import { ALL_PERMISSIONS } from "@anymatch/contracts";
 import { RoleAssignmentModel } from "@anymatch/db";
-import { ALL_PERMISSIONS, getPermission, type PermissionDefinition } from "./permissions.js";
+import { getPermission, type PermissionDefinition } from "./permissions.js";
 
 type Ref = string | { id: string };
 

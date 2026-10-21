@@ -1,9 +1,9 @@
 import { randomBytes } from "node:crypto";
 import { connectDb, disconnectDb, RoleAssignmentModel, RoleModel } from "@anymatch/db";
-import { auth } from "../auth/index.js";
-import { env } from "../config/env.js";
-import { mongoClient } from "../db/client.js";
-import { ALL_PERMISSIONS } from "../rbac/permissions.js";
+import { ALL_PERMISSIONS } from "@anymatch/contracts";
+import { auth } from "../core/auth/index.js";
+import { env } from "../core/config/env.js";
+import { mongoClient } from "../core/db/client.js";
 
 const email = env.DEFAULT_ADMIN_EMAIL;
 const usernameValue = env.DEFAULT_ADMIN_USERNAME;

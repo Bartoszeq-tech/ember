@@ -9,8 +9,8 @@
       "default": "./src/index.ts"
     },
     "./router": {
-      "types": "./src/trpc/router.ts",
-      "default": "./src/trpc/router.ts"
+      "types": "./src/router.ts",
+      "default": "./src/router.ts"
     }
   },
   "scripts": {
@@ -19,7 +19,7 @@
     "build": "tsc -p tsconfig.json",
     "start": "node --env-file-if-exists=../../.env dist/scripts/seed-admin.js && node --env-file-if-exists=../../.env dist/index.js",
     "lint": "tsc -p tsconfig.json --noEmit",
-    "email:dev": "email dev --dir src/email/templates --port 3001"
+    "email:dev": "email dev --dir src/core/email/templates --port 3001"
   },
   "dependencies": {
     "@anymatch/contracts": "workspace:*",
