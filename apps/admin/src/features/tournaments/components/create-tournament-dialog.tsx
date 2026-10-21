@@ -2,6 +2,7 @@
 
 import { useId, useState } from "react";
 import { useRouter } from "next/navigation";
+import { createTournamentInput, type CreateTournamentInput } from "@anymatch/contracts";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { PlusIcon } from "lucide-react";
 import { Controller, useForm } from "react-hook-form";
@@ -25,7 +26,6 @@ import { tournamentPath } from "@/config/navigation";
 import { usePermission } from "@/features/access/hooks/use-permission";
 import { GameSelect } from "@/features/games/components/game-select";
 import { trpc } from "@/trpc/client";
-import { createTournamentSchema, type CreateTournamentValues } from "../schemas";
 
 const FORM_ID = "create-tournament-form";
 
@@ -36,8 +36,8 @@ export function CreateTournamentDialog() {
   const [open, setOpen] = useState(false);
   const { allowed } = usePermission("tournaments.create");
 
-  const form = useForm<CreateTournamentValues>({
-    resolver: zodResolver(createTournamentSchema),
+  const form = useForm<CreateTournamentInput>({
+    resolver: zodResolver(createTournamentInput),
     defaultValues: { name: "", game: "" },
   });
 

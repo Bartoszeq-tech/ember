@@ -1,6 +1,6 @@
-import type { RouterOutputs } from "@/trpc/types";
+import type { RoleColor } from "@anymatch/contracts";
 
-export type RoleColor = RouterOutputs["roles"]["list"][number]["color"];
+export type { RoleColor };
 
 type RoleColorClasses = {
   label: string;
@@ -10,7 +10,7 @@ type RoleColorClasses = {
   swatch: string;
 };
 
-// Full class strings so Tailwind can see them; `satisfies` keeps this in sync with the API's palette
+// Full class strings so Tailwind can see them; `satisfies` keeps this in sync with the shared palette
 export const roleColors = {
   slate: {
     label: "Slate",

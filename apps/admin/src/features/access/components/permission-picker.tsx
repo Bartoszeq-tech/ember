@@ -1,5 +1,6 @@
 "use client";
 
+import { ALL_PERMISSIONS } from "@anymatch/contracts";
 import { GlobeIcon, ShieldCheckIcon, TrophyIcon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -8,8 +9,6 @@ import { cn } from "@/lib/utils";
 import type { RouterOutputs } from "@/trpc/types";
 
 export type PermissionGroup = RouterOutputs["roles"]["permissionGroups"][number];
-
-export const ALL_PERMISSIONS = "*";
 
 export type PermissionScopeFilter = "all" | "instance" | "tournament";
 

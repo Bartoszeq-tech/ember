@@ -1,12 +1,6 @@
 import { z } from "zod";
-import {
-  DEFAULT_ROLE_COLOR,
-  ROLE_COLORS,
-  RoleAssignmentModel,
-  RoleModel,
-  TournamentModel,
-  type RoleColor,
-} from "@anymatch/db";
+import { DEFAULT_ROLE_COLOR, roleInput, type RoleColor } from "@anymatch/contracts";
+import { RoleAssignmentModel, RoleModel, TournamentModel } from "@anymatch/db";
 import { TRPCError } from "@trpc/server";
 import { auth } from "../../auth/index.js";
 import { ALL_PERMISSIONS, listPermissionGroups } from "../../rbac/permissions.js";
@@ -16,10 +10,9 @@ import { objectId, permissionKey } from "../validators.js";
 
 const manageProcedure = permissionProcedure("roles.manage");
 
-const roleFields = z.object({
-  name: z.string().trim().min(1).max(50),
-  description: z.string().trim().max(200).default(""),
-  color: z.enum(ROLE_COLORS).default(DEFAULT_ROLE_COLOR),
+const roleFields = roleInput.extend({
+  description: roleInput.shape.description.default(""),
+  color: roleInput.shape.color.default(DEFAULT_ROLE_COLOR),
   permissions: z.array(z.union([z.literal(ALL_PERMISSIONS), permissionKey])),
 });
 

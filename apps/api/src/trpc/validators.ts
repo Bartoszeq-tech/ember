@@ -2,7 +2,7 @@ import { z } from "zod";
 import { getGameModule } from "../games/registry.js";
 import { getPermission } from "../rbac/permissions.js";
 
-export const objectId = z.string().regex(/^[a-f\d]{24}$/i, "Invalid id");
+export { objectId } from "@anymatch/contracts";
 
 export const permissionKey = z
   .string()

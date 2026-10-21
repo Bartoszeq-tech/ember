@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { createTournamentInput, updateTournamentInput } from "@anymatch/contracts";
 import { RoleAssignmentModel, TournamentModel } from "@anymatch/db";
 import { TRPCError } from "@trpc/server";
 import { router } from "../init.js";
@@ -29,14 +30,14 @@ export const tournamentsRouter = router({
   }),
 
   create: permissionProcedure("tournaments.create")
-    .input(z.object({ name: z.string().min(1), game: gameId }))
+    .input(createTournamentInput.extend({ game: gameId }))
     .mutation(async ({ input }) => {
       const tournament = await TournamentModel.create(input);
       return toTournamentDto(tournament);
     }),
 
   update: protectedProcedure
-    .input(z.object({ id: objectId, name: z.string().min(1) }))
+    .input(updateTournamentInput.extend({ id: objectId }))
     .mutation(async ({ ctx, input }) => {
       await assertCan(ctx.session.user, "tournaments.update", input.id);
 

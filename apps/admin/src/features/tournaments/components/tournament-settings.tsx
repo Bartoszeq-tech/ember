@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { updateTournamentInput, type UpdateTournamentInput } from "@anymatch/contracts";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -32,7 +33,6 @@ import { Spinner } from "@/components/ui/spinner";
 import { usePermission } from "@/features/access/hooks/use-permission";
 import { getErrorMessage } from "@/trpc/errors";
 import { trpc } from "@/trpc/client";
-import { updateTournamentSchema, type UpdateTournamentValues } from "../schemas";
 import { useTournament } from "./tournament-boundary";
 
 function GeneralSettingsCard() {
@@ -40,8 +40,8 @@ function GeneralSettingsCard() {
   const utils = trpc.useUtils();
   const { allowed, isLoading } = usePermission("tournaments.update", tournament.id);
 
-  const form = useForm<UpdateTournamentValues>({
-    resolver: zodResolver(updateTournamentSchema),
+  const form = useForm<UpdateTournamentInput>({
+    resolver: zodResolver(updateTournamentInput),
     values: { name: tournament.name },
   });
 

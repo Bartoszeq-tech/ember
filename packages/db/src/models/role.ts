@@ -1,23 +1,5 @@
+import { DEFAULT_ROLE_COLOR, ROLE_COLORS } from "@anymatch/contracts";
 import { Schema, model, type InferSchemaType } from "mongoose";
-
-export const ROLE_COLORS = [
-  "slate",
-  "red",
-  "orange",
-  "amber",
-  "lime",
-  "emerald",
-  "teal",
-  "sky",
-  "blue",
-  "indigo",
-  "violet",
-  "pink",
-] as const;
-
-export type RoleColor = (typeof ROLE_COLORS)[number];
-
-export const DEFAULT_ROLE_COLOR: RoleColor = "slate";
 
 const roleSchema = new Schema(
   {

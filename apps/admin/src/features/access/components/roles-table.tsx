@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { ALL_PERMISSIONS } from "@anymatch/contracts";
 import type { ColumnDef } from "@tanstack/react-table";
 import { EyeIcon, LockIcon, MoreHorizontalIcon, PencilIcon, PlusIcon, Trash2Icon } from "lucide-react";
 import { DataTable, DataTableSortHeader } from "@/components/shared/data-table";
@@ -18,7 +19,7 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { usePermission } from "@/features/access/hooks/use-permission";
 import { trpc } from "@/trpc/client";
-import { ALL_PERMISSIONS, ScopeBadge, type PermissionGroup } from "./permission-picker";
+import { ScopeBadge, type PermissionGroup } from "./permission-picker";
 import { DeleteRoleDialog } from "./delete-role-dialog";
 import { RoleBadge } from "./role-badge";
 import { rolePath, rolesPath, type RoleRow } from "./role-editor";

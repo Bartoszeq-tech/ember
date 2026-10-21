@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { ALL_PERMISSIONS } from "@anymatch/contracts";
 import { PlusIcon, TriangleAlertIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -18,7 +19,6 @@ import {
 import { Spinner } from "@/components/ui/spinner";
 import { getErrorMessage } from "@/trpc/errors";
 import { trpc } from "@/trpc/client";
-import { ALL_PERMISSIONS } from "./permission-picker";
 import { RoleBadge } from "./role-badge";
 import type { UserDetail } from "./user-boundary";
 

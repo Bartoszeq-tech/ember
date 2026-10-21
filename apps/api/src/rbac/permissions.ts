@@ -16,8 +16,7 @@ export type PermissionGroup = Omit<PermissionGroupDefinition, "permissions"> & {
   permissions: PermissionDefinition[];
 };
 
-// Granting this in a role grants every registered permission
-export const ALL_PERMISSIONS = "*";
+export { ALL_PERMISSIONS } from "@anymatch/contracts";
 
 const registry = new Map<string, PermissionDefinition>();
 const groups = new Map<string, PermissionGroup>();

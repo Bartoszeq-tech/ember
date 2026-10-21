@@ -20,6 +20,9 @@ importers:
       '@anymatch/api':
         specifier: workspace:*
         version: link:../api
+      '@anymatch/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
       '@base-ui/react':
         specifier: ^1.7.0
         version: 1.7.0(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
@@ -114,6 +117,9 @@ importers:
 
   apps/api:
     dependencies:
+      '@anymatch/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
       '@anymatch/db':
         specifier: workspace:*
         version: link:../../packages/db
@@ -173,8 +179,21 @@ importers:
         specifier: ^5.7.2
         version: 5.9.3
 
+  packages/contracts:
+    dependencies:
+      zod:
+        specifier: ^3.24.1
+        version: 3.25.76
+    devDependencies:
+      typescript:
+        specifier: ^5.7.2
+        version: 5.9.3
+
   packages/db:
     dependencies:
+      '@anymatch/contracts':
+        specifier: workspace:*
+        version: link:../contracts
       mongoose:
         specifier: ^8.9.0
         version: 8.24.2

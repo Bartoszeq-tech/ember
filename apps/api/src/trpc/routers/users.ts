@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { DEFAULT_ROLE_COLOR, RoleAssignmentModel, type RoleColor } from "@anymatch/db";
+import { DEFAULT_ROLE_COLOR, type RoleColor } from "@anymatch/contracts";
+import { RoleAssignmentModel } from "@anymatch/db";
 import { TRPCError } from "@trpc/server";
 import { auth } from "../../auth/index.js";
 import { router } from "../init.js";

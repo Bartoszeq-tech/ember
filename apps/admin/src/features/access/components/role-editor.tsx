@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { notFound, useRouter } from "next/navigation";
+import { ALL_PERMISSIONS, roleInput, type RoleInput } from "@anymatch/contracts";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CheckIcon, LockIcon, SearchIcon, Trash2Icon, UsersIcon } from "lucide-react";
 import { Controller, useForm, useWatch } from "react-hook-form";
@@ -24,9 +25,8 @@ import { trpc } from "@/trpc/client";
 import { hasErrorCode } from "@/trpc/errors";
 import type { RouterOutputs } from "@/trpc/types";
 import { roleColorKeys, roleColors, type RoleColor } from "../role-colors";
-import { roleSchema, type RoleValues } from "../schemas";
 import { DeleteRoleDialog } from "./delete-role-dialog";
-import { ALL_PERMISSIONS, PermissionPicker, type PermissionScopeFilter } from "./permission-picker";
+import { PermissionPicker, type PermissionScopeFilter } from "./permission-picker";
 import { RoleBadge } from "./role-badge";
 
 export type RoleRow = RouterOutputs["roles"]["list"][number];
@@ -39,7 +39,7 @@ export function rolePath(id: string) {
 
 const FORM_ID = "role-form";
 
-const emptyValues: RoleValues = { name: "", description: "", color: "slate", permissions: [] };
+const emptyValues: RoleInput = { name: "", description: "", color: "slate", permissions: [] };
 
 const scopeItems: { value: PermissionScopeFilter; label: string }[] = [
   { value: "all", label: "All scopes" },
@@ -47,7 +47,7 @@ const scopeItems: { value: PermissionScopeFilter; label: string }[] = [
   { value: "tournament", label: "Tournament" },
 ];
 
-function valuesFor(role: RoleRow | null): RoleValues {
+function valuesFor(role: RoleRow | null): RoleInput {
   return role
     ? { name: role.name, description: role.description, color: role.color, permissions: role.permissions }
     : emptyValues;
@@ -99,8 +99,8 @@ function RoleForm({ role }: { role: RoleRow | null }) {
   const [search, setSearch] = useState("");
   const [scope, setScope] = useState<PermissionScopeFilter>("all");
 
-  const form = useForm<RoleValues>({
-    resolver: zodResolver(roleSchema),
+  const form = useForm<RoleInput>({
+    resolver: zodResolver(roleInput),
     values: valuesFor(role),
   });
   const [name, color, permissions] = useWatch({ control: form.control, name: ["name", "color", "permissions"] });
@@ -123,7 +123,7 @@ function RoleForm({ role }: { role: RoleRow | null }) {
   });
   const mutation = isEditing ? updateRole : createRole;
 
-  function onSubmit(values: RoleValues) {
+  function onSubmit(values: RoleInput) {
     if (role) {
       updateRole.mutate({ id: role.id, ...values });
     } else {

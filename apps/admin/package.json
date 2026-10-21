@@ -9,6 +9,7 @@
     "lint": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
+    "@anymatch/contracts": "workspace:*",
     "@anymatch/api": "workspace:*",
     "@base-ui/react": "^1.7.0",
     "@hookform/resolvers": "^5.9.1",
