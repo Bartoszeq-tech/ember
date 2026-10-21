@@ -1,10 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useRouter } from "next/navigation";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { PlusIcon } from "lucide-react";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { ErrorAlert } from "@/components/shared/error-alert";
 import { FormInput } from "@/components/shared/form-input";
@@ -19,10 +19,11 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { FieldGroup } from "@/components/ui/field";
+import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Spinner } from "@/components/ui/spinner";
 import { tournamentPath } from "@/config/navigation";
 import { usePermission } from "@/features/access/hooks/use-permission";
+import { GameSelect } from "@/features/games/components/game-select";
 import { trpc } from "@/trpc/client";
 import { createTournamentSchema, type CreateTournamentValues } from "../schemas";
 
@@ -31,12 +32,13 @@ const FORM_ID = "create-tournament-form";
 export function CreateTournamentDialog() {
   const router = useRouter();
   const utils = trpc.useUtils();
+  const gameFieldId = useId();
   const [open, setOpen] = useState(false);
   const { allowed } = usePermission("tournaments.create");
 
   const form = useForm<CreateTournamentValues>({
     resolver: zodResolver(createTournamentSchema),
-    defaultValues: { name: "" },
+    defaultValues: { name: "", game: "" },
   });
 
   const createTournament = trpc.tournaments.create.useMutation({
@@ -80,6 +82,23 @@ export function CreateTournamentDialog() {
               label="Name"
               placeholder="Summer Cup 2026"
               autoComplete="off"
+            />
+            <Controller
+              control={form.control}
+              name="game"
+              render={({ field, fieldState }) => (
+                <Field data-invalid={fieldState.invalid}>
+                  <FieldLabel htmlFor={gameFieldId}>Game</FieldLabel>
+                  <GameSelect
+                    id={gameFieldId}
+                    value={field.value || null}
+                    onValueChange={(gameId) => field.onChange(gameId ?? "")}
+                    onBlur={field.onBlur}
+                    invalid={fieldState.invalid}
+                  />
+                  {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+                </Field>
+              )}
             />
           </FieldGroup>
         </form>

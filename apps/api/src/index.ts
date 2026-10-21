@@ -1,7 +1,7 @@
 import { connectDb } from "@anymatch/db";
-import { buildApp } from "./app.js";
-import { env } from "./config/env.js";
-import { mongoClient } from "./db/client.js";
+import { buildApp } from "@/app.js";
+import { env } from "@/config/env.js";
+import { mongoClient } from "@/db/client.js";
 
 async function main() {
   await connectDb(mongoClient);

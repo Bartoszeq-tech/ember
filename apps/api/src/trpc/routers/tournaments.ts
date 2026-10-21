@@ -3,12 +3,14 @@ import { RoleAssignmentModel, TournamentModel } from "@anymatch/db";
 import { TRPCError } from "@trpc/server";
 import { router } from "../init.js";
 import { assertCan, permissionProcedure, protectedProcedure, publicProcedure } from "../procedures.js";
-import { objectId } from "../validators.js";
+import { gameId, objectId } from "../validators.js";
 
-function toTournamentDto(tournament: { _id: unknown; name: string }) {
+function toTournamentDto(tournament: { _id: unknown; name: string; game?: string | null }) {
   return {
     id: String(tournament._id),
     name: tournament.name,
+    // Tournaments created before games existed have none
+    game: tournament.game ?? null,
   };
 }
 
@@ -27,7 +29,7 @@ export const tournamentsRouter = router({
   }),
 
   create: permissionProcedure("tournaments.create")
-    .input(z.object({ name: z.string().min(1) }))
+    .input(z.object({ name: z.string().min(1), game: gameId }))
     .mutation(async ({ input }) => {
       const tournament = await TournamentModel.create(input);
       return toTournamentDto(tournament);

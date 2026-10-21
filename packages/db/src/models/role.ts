@@ -1,6 +1,5 @@
 import { Schema, model, type InferSchemaType } from "mongoose";
 
-// Named palette entries rather than hex values, so the admin UI can pick shades per theme
 export const ROLE_COLORS = [
   "slate",
   "red",
