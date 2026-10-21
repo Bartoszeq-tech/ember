@@ -27,7 +27,7 @@ const envSchema = z.object({
   MONGODB_URI: z
     .string()
     .url()
-    .default("mongodb://localhost:27017/anymatch"),
+    .default("mongodb://localhost:27017/anymatch?replicaSet=rs0"),
 
   REDIS_URL: z
     .string()
