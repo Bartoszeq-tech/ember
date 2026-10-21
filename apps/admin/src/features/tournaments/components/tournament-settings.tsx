@@ -27,8 +27,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import { FieldGroup } from "@/components/ui/field";
 import { Spinner } from "@/components/ui/spinner";
 import { usePermission } from "@/features/access/hooks/use-permission";
 import { getErrorMessage } from "@/trpc/errors";
@@ -48,7 +47,7 @@ function GeneralSettingsCard() {
 
   const updateTournament = trpc.tournaments.update.useMutation({
     onSuccess: async (updated) => {
-      utils.tournaments.bySlug.setData({ slug: updated.slug }, updated);
+      utils.tournaments.byId.setData({ id: updated.id }, updated);
       await utils.tournaments.list.invalidate();
       toast.success("Tournament updated");
     },
@@ -71,11 +70,6 @@ function GeneralSettingsCard() {
           <FieldGroup>
             {updateTournament.error && <ErrorAlert error={updateTournament.error} />}
             <FormInput control={form.control} name="name" label="Name" disabled={!allowed} autoComplete="off" />
-            <Field data-disabled>
-              <FieldLabel htmlFor="tournament-slug">Slug</FieldLabel>
-              <Input id="tournament-slug" value={tournament.slug} disabled readOnly />
-              <FieldDescription>Slugs are permanent because they&apos;re used in links.</FieldDescription>
-            </Field>
           </FieldGroup>
         </CardContent>
         <CardFooter className="justify-end border-t">

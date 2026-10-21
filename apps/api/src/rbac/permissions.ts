@@ -2,7 +2,6 @@ export type PermissionDefinition = {
   key: string;
   description: string;
   tournamentScoped: boolean;
-  // Key of the group (module) that registered this permission
   group: string;
 };
 

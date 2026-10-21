@@ -25,9 +25,7 @@ const roleSchema = new Schema(
     name: { type: String, required: true },
     description: { type: String, default: "" },
     color: { type: String, enum: ROLE_COLORS, default: DEFAULT_ROLE_COLOR },
-    // Permission keys granted by this role; "*" grants every permission
     permissions: { type: [String], default: [] },
-    // Built-in roles are created on startup and cannot be edited or deleted
     system: { type: Boolean, default: false },
   },
   { timestamps: true },

@@ -1,5 +1,5 @@
 // Placeholder tournament details until the API exposes real ones.
-// Derived from the slug so every tournament renders the same data on each visit.
+// Derived from the id so every tournament renders the same data on each visit.
 
 export type TournamentStatus = "not_started" | "registration" | "running" | "completed" | "cancelled";
 
@@ -43,8 +43,8 @@ function pick<T>(items: T[], seed: number) {
   return items[seed % items.length];
 }
 
-export function getPlaceholderDetails(slug: string): TournamentDetails {
-  const seed = hash(slug);
+export function getPlaceholderDetails(id: string): TournamentDetails {
+  const seed = hash(id);
   const map = pick(MAPS, seed);
   const status = pick(STATUSES, seed >> 3);
   const maxTeams = pick(MAX_TEAMS, seed >> 5);

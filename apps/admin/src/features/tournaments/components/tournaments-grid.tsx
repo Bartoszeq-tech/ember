@@ -23,9 +23,9 @@ import { CreateTournamentDialog } from "./create-tournament-dialog";
 const ACCENTS = ["--chart-1", "--chart-2", "--chart-3", "--chart-4", "--chart-5"];
 
 // Stable per-tournament accent so a card keeps its color between visits
-function accentFor(slug: string) {
+function accentFor(id: string) {
   let hash = 0;
-  for (const char of slug) {
+  for (const char of id) {
     hash = (hash * 31 + char.charCodeAt(0)) | 0;
   }
   return `var(${ACCENTS[Math.abs(hash) % ACCENTS.length]})`;
@@ -69,13 +69,13 @@ function Stat({ label, value }: { label: string; value: string }) {
   );
 }
 
-function TournamentCard({ tournament }: { tournament: { name: string; slug: string } }) {
-  const details = getPlaceholderDetails(tournament.slug);
+function TournamentCard({ tournament }: { tournament: { id: string; name: string } }) {
+  const details = getPlaceholderDetails(tournament.id);
 
   return (
     <Link
-      href={tournamentPath(tournament.slug)}
-      style={{ "--accent-color": accentFor(tournament.slug) } as React.CSSProperties}
+      href={tournamentPath(tournament.id)}
+      style={{ "--accent-color": accentFor(tournament.id) } as React.CSSProperties}
       className="flex flex-col overflow-hidden rounded-xl border bg-card text-card-foreground transition-colors outline-none hover:border-(color:--accent-color)/60 focus-visible:ring-3 focus-visible:ring-ring/50"
     >
       <div className="relative h-32 border-b bg-muted">

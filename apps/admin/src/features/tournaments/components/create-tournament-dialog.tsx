@@ -24,7 +24,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { tournamentPath } from "@/config/navigation";
 import { usePermission } from "@/features/access/hooks/use-permission";
 import { trpc } from "@/trpc/client";
-import { createTournamentSchema, slugify, type CreateTournamentValues } from "../schemas";
+import { createTournamentSchema, type CreateTournamentValues } from "../schemas";
 
 const FORM_ID = "create-tournament-form";
 
@@ -36,7 +36,7 @@ export function CreateTournamentDialog() {
 
   const form = useForm<CreateTournamentValues>({
     resolver: zodResolver(createTournamentSchema),
-    defaultValues: { name: "", slug: "" },
+    defaultValues: { name: "" },
   });
 
   const createTournament = trpc.tournaments.create.useMutation({
@@ -44,7 +44,7 @@ export function CreateTournamentDialog() {
       await utils.tournaments.list.invalidate();
       toast.success(`Created “${tournament.name}”`);
       setOpen(false);
-      router.push(tournamentPath(tournament.slug));
+      router.push(tournamentPath(tournament.id));
     },
   });
 
@@ -53,13 +53,6 @@ export function CreateTournamentDialog() {
     if (!nextOpen) {
       form.reset();
       createTournament.reset();
-    }
-  }
-
-  // Keep the slug in sync with the name until the user edits the slug themselves
-  function syncSlug(name: string) {
-    if (!form.getFieldState("slug").isDirty) {
-      form.setValue("slug", slugify(name), { shouldValidate: form.formState.isSubmitted });
     }
   }
 
@@ -76,7 +69,7 @@ export function CreateTournamentDialog() {
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>New tournament</DialogTitle>
-          <DialogDescription>The slug is used in URLs and can&apos;t be changed later.</DialogDescription>
+          <DialogDescription>You can rename it later in the tournament&apos;s settings.</DialogDescription>
         </DialogHeader>
         <form id={FORM_ID} onSubmit={form.handleSubmit((values) => createTournament.mutate(values))} noValidate>
           <FieldGroup>
@@ -87,15 +80,6 @@ export function CreateTournamentDialog() {
               label="Name"
               placeholder="Summer Cup 2026"
               autoComplete="off"
-              onInput={(event) => syncSlug(event.currentTarget.value)}
-            />
-            <FormInput
-              control={form.control}
-              name="slug"
-              label="Slug"
-              placeholder="summer-cup-2026"
-              autoComplete="off"
-              description="Lowercase letters, numbers and hyphens."
             />
           </FieldGroup>
         </form>

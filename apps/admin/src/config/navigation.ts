@@ -1,5 +1,14 @@
 import {
   CircleUserRoundIcon,
+  ClipboardCheckIcon,
+  GitForkIcon,
+  ListOrderedIcon,
+  MegaphoneIcon,
+  RadioIcon,
+  ScrollTextIcon,
+  ShieldIcon,
+  SwordsIcon,
+  UserPlusIcon,
   HistoryIcon,
   LayoutDashboardIcon,
   type LucideIcon,
@@ -12,11 +21,26 @@ import {
   UsersIcon,
 } from "lucide-react";
 
+export type NavBadge = {
+  label: string | number;
+  // "attention" flags something waiting on staff, "new" highlights a fresh feature
+  tone?: "default" | "attention" | "new";
+};
+
 export type NavItem = {
   title: string;
   href: string;
   icon: LucideIcon;
   exact?: boolean;
+  badge?: NavBadge;
+  // Pulsing indicator for pages tracking something happening right now
+  live?: boolean;
+  // Highlighted with an animated gradient treatment; meant for at most one item per sidebar
+  special?: boolean;
+  // Shown in the nav but not linked until the page exists
+  comingSoon?: boolean;
+  // Nested pages, rendered as a collapsible list under the item
+  children?: Omit<NavItem, "children" | "icon">[];
 };
 
 export type NavSection = {
@@ -41,30 +65,84 @@ export const mainNavigation: NavSection[] = [
   },
 ];
 
-export function tournamentPath(slug: string) {
-  return `/tournaments/${slug}`;
+export function tournamentPath(id: string) {
+  return `/tournaments/${id}`;
 }
 
-export function getTournamentNavigation(slug: string): NavSection[] {
-  const base = tournamentPath(slug);
+// Badge counts are placeholders until the API exposes them
+export function getTournamentNavigation(id: string): NavSection[] {
+  const base = tournamentPath(id);
   return [
     {
       label: "Tournament",
-      items: [{ title: "Overview", href: base, icon: SquareKanbanIcon, exact: true }],
+      items: [
+        { title: "Overview", href: base, icon: SquareKanbanIcon, exact: true },
+        { title: "Live control", href: `${base}/live`, icon: RadioIcon, live: true, special: true },
+        { title: "Announcements", href: `${base}/announcements`, icon: MegaphoneIcon, badge: { label: 3 } },
+      ],
+    },
+    {
+      label: "Competition",
+      items: [
+        {
+          title: "Matches",
+          href: `${base}/matches`,
+          icon: SwordsIcon,
+          children: [
+            { title: "Schedule", href: `${base}/matches`, exact: true },
+            { title: "Results", href: `${base}/matches/results` },
+            { title: "Disputes", href: `${base}/matches/disputes`, badge: { label: 2, tone: "attention" } },
+          ],
+        },
+        {
+          title: "Brackets",
+          href: `${base}/brackets`,
+          icon: GitForkIcon,
+          children: [
+            { title: "Group stage", href: `${base}/brackets`, exact: true },
+            { title: "Playoffs", href: `${base}/brackets/playoffs` },
+          ],
+        },
+        { title: "Standings", href: `${base}/standings`, icon: ListOrderedIcon },
+      ],
+    },
+    {
+      label: "Participants",
+      items: [
+        { title: "Teams", href: `${base}/teams`, icon: UsersIcon, badge: { label: 16 } },
+        {
+          title: "Registrations",
+          href: `${base}/registrations`,
+          icon: UserPlusIcon,
+          badge: { label: 4, tone: "attention" },
+        },
+        { title: "Check-in", href: `${base}/check-in`, icon: ClipboardCheckIcon, badge: { label: "New", tone: "new" } },
+      ],
     },
     {
       label: "Configuration",
-      items: [{ title: "Settings", href: `${base}/settings`, icon: SettingsIcon }],
+      items: [
+        {
+          title: "Settings",
+          href: `${base}/settings`,
+          icon: SettingsIcon,
+          children: [
+            { title: "General", href: `${base}/settings`, exact: true },
+            { title: "Format & rules", href: `${base}/settings/format` },
+            { title: "Staff", href: `${base}/settings/staff` },
+            { title: "Integrations", href: `${base}/settings/integrations`, comingSoon: true },
+          ],
+        },
+        { title: "Moderation", href: `${base}/moderation`, icon: ShieldIcon, comingSoon: true },
+        { title: "Audit log", href: `${base}/audit-log`, icon: ScrollTextIcon, comingSoon: true },
+      ],
     },
   ];
 }
 
 export const accountPath = "/account";
 
-export type SubNavItem = NavItem & {
-  // Shown in the nav but not linked until the page exists
-  comingSoon?: boolean;
-};
+export type SubNavItem = NavItem;
 
 export type AccountNavItem = SubNavItem & {
   description: string;
@@ -118,9 +196,22 @@ export const segmentLabels: Record<string, string> = {
   security: "Security",
   sessions: "Sessions",
   activity: "Activity",
+  live: "Live control",
+  announcements: "Announcements",
+  matches: "Matches",
+  results: "Results",
+  disputes: "Disputes",
+  brackets: "Brackets",
+  playoffs: "Playoffs",
+  standings: "Standings",
+  teams: "Teams",
+  registrations: "Registrations",
+  "check-in": "Check-in",
+  format: "Format & rules",
+  staff: "Staff",
 };
 
-export function isNavItemActive(pathname: string, item: NavItem) {
+export function isNavItemActive(pathname: string, item: Pick<NavItem, "href" | "exact">) {
   if (item.exact) {
     return pathname === item.href;
   }

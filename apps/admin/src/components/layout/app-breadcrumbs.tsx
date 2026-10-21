@@ -35,7 +35,7 @@ function useUserName(segments: string[]) {
 
 function useBreadcrumbs(): Crumb[] {
   const pathname = usePathname();
-  const { slug, tournament } = useCurrentTournament();
+  const { id: tournamentId, tournament } = useCurrentTournament();
   const segments = pathname.split("/").filter(Boolean);
   const role = useRoleName(segments);
   const user = useUserName(segments);
@@ -46,8 +46,8 @@ function useBreadcrumbs(): Crumb[] {
 
   return segments.map((segment, index) => ({
     label:
-      segment === slug
-        ? (tournament.data?.name ?? slug)
+      index === 1 && segment === tournamentId
+        ? (tournament.data?.name ?? "Tournament")
         : segment === role?.id
           ? role.name
           : index === 1 && segment === user?.id

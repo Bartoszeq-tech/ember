@@ -27,11 +27,11 @@ import { trpc } from "@/trpc/client";
 export function TournamentSwitcher() {
   const router = useRouter();
   const { isMobile } = useSidebar();
-  const { slug, tournament } = useCurrentTournament();
+  const { id: tournamentId, tournament } = useCurrentTournament();
   const tournaments = trpc.tournaments.list.useQuery();
 
-  const title = slug ? (tournament.data?.name ?? slug) : `${siteConfig.name} Admin`;
-  const subtitle = slug ? "Tournament" : "No tournament selected";
+  const title = tournamentId ? (tournament.data?.name ?? "Tournament") : `${siteConfig.name} Admin`;
+  const subtitle = tournamentId ? "Tournament" : "No tournament selected";
 
   return (
     <SidebarMenu>
@@ -61,7 +61,7 @@ export function TournamentSwitcher() {
             <DropdownMenuGroup>
               <DropdownMenuLabel>Switch tournament</DropdownMenuLabel>
               {tournaments.data?.map((item) => (
-                <DropdownMenuItem key={item.id} onClick={() => router.push(tournamentPath(item.slug))}>
+                <DropdownMenuItem key={item.id} onClick={() => router.push(tournamentPath(item.id))}>
                   <TrophyIcon />
                   <span className="truncate">{item.name}</span>
                 </DropdownMenuItem>

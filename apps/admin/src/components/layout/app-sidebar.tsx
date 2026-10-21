@@ -1,6 +1,8 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { ChevronLeftIcon } from "lucide-react";
 import {
   Sidebar,
@@ -15,12 +17,33 @@ import {
   SidebarSeparator,
   useSidebar,
 } from "@/components/ui/sidebar";
-import { getTournamentNavigation, mainNavigation, type NavSection as NavSectionConfig } from "@/config/navigation";
+import {
+  getTournamentNavigation,
+  isNavItemActive,
+  mainNavigation,
+  type NavSection as NavSectionConfig,
+} from "@/config/navigation";
 import { useCurrentTournament } from "@/features/tournaments/hooks/use-current-tournament";
 import type { SessionUser } from "@/lib/auth/session";
-import { NavSection } from "./nav-section";
+import { NavSection, type NavGroupState } from "./nav-section";
 import { NavUser } from "./nav-user";
 import { TournamentSwitcher } from "./tournament-switcher";
+
+// The open group follows the current route; a manual toggle overrides it until the next navigation
+function useNavGroups(sections: NavSectionConfig[]): NavGroupState {
+  const pathname = usePathname();
+  const [toggled, setToggled] = useState<{ pathname: string; href: string | null }>();
+
+  const activeGroup =
+    sections
+      .flatMap((section) => section.items)
+      .find((item) => item.children?.length && isNavItemActive(pathname, item))?.href ?? null;
+
+  return {
+    openGroup: toggled?.pathname === pathname ? toggled.href : activeGroup,
+    setOpenGroup: (href) => setToggled({ pathname, href }),
+  };
+}
 
 function BackToTournaments() {
   const { isMobile, setOpenMobile } = useSidebar();
@@ -52,10 +75,11 @@ type AppSidebarProps = React.ComponentProps<typeof Sidebar> & {
 };
 
 export function AppSidebar({ user, ...props }: AppSidebarProps) {
-  const { slug } = useCurrentTournament();
+  const { id: tournamentId } = useCurrentTournament();
 
   // Inside a tournament the sidebar is dedicated to its pages; the rest of the app is one click back
-  const sections: NavSectionConfig[] = slug ? getTournamentNavigation(slug) : mainNavigation;
+  const sections: NavSectionConfig[] = tournamentId ? getTournamentNavigation(tournamentId) : mainNavigation;
+  const groups = useNavGroups(sections);
 
   return (
     <Sidebar collapsible="icon" {...props}>
@@ -64,9 +88,9 @@ export function AppSidebar({ user, ...props }: AppSidebarProps) {
         <TournamentSwitcher />
       </SidebarHeader>
       <SidebarContent>
-        {slug && <BackToTournaments />}
+        {tournamentId && <BackToTournaments />}
         {sections.map((section) => (
-          <NavSection key={section.label} label={section.label} items={section.items} />
+          <NavSection key={section.label} label={section.label} items={section.items} groups={groups} />
         ))}
       </SidebarContent>
       <SidebarFooter>

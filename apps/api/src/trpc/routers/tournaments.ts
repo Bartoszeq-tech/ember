@@ -5,11 +5,10 @@ import { router } from "../init.js";
 import { assertCan, permissionProcedure, protectedProcedure, publicProcedure } from "../procedures.js";
 import { objectId } from "../validators.js";
 
-function toTournamentDto(tournament: { _id: unknown; name: string; slug: string }) {
+function toTournamentDto(tournament: { _id: unknown; name: string }) {
   return {
     id: String(tournament._id),
     name: tournament.name,
-    slug: tournament.slug,
   };
 }
 
@@ -19,26 +18,16 @@ export const tournamentsRouter = router({
     return tournaments.map(toTournamentDto);
   }),
 
-  bySlug: protectedProcedure
-    .input(z.object({ slug: z.string().min(1) }))
-    .query(async ({ input }) => {
-      const tournament = await TournamentModel.findOne({ slug: input.slug }).lean();
-      if (!tournament) {
-        throw new TRPCError({ code: "NOT_FOUND", message: "Tournament not found" });
-      }
-      return toTournamentDto(tournament);
-    }),
+  byId: protectedProcedure.input(z.object({ id: objectId })).query(async ({ input }) => {
+    const tournament = await TournamentModel.findById(input.id).lean();
+    if (!tournament) {
+      throw new TRPCError({ code: "NOT_FOUND", message: "Tournament not found" });
+    }
+    return toTournamentDto(tournament);
+  }),
 
   create: permissionProcedure("tournaments.create")
-    .input(
-      z.object({
-        name: z.string().min(1),
-        slug: z
-          .string()
-          .min(1)
-          .regex(/^[a-z0-9-]+$/, "slug must be lowercase alphanumeric with hyphens"),
-      }),
-    )
+    .input(z.object({ name: z.string().min(1) }))
     .mutation(async ({ input }) => {
       const tournament = await TournamentModel.create(input);
       return toTournamentDto(tournament);

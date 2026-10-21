@@ -49,16 +49,13 @@ export function RecentTournamentsCard() {
           {recent?.map((tournament) => (
             <li key={tournament.id}>
               <Link
-                href={tournamentPath(tournament.slug)}
+                href={tournamentPath(tournament.id)}
                 className="flex items-center gap-3 rounded-lg px-2 py-2 transition-colors hover:bg-muted"
               >
                 <div className="flex size-8 items-center justify-center rounded-md bg-muted text-muted-foreground">
                   <TrophyIcon className="size-4" />
                 </div>
-                <div className="grid flex-1 leading-tight">
-                  <span className="text-sm font-medium">{tournament.name}</span>
-                  <span className="font-mono text-xs text-muted-foreground">{tournament.slug}</span>
-                </div>
+                <span className="flex-1 text-sm font-medium">{tournament.name}</span>
                 <ChevronRightIcon className="size-4 text-muted-foreground" />
               </Link>
             </li>

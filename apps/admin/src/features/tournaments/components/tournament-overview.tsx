@@ -20,9 +20,9 @@ function DetailRow({ label, children }: { label: string; children: React.ReactNo
 export function TournamentOverview() {
   const tournament = useTournament();
   // Every tournament page except this one, as quick links
-  const sections = getTournamentNavigation(tournament.slug)
+  const sections = getTournamentNavigation(tournament.id)
     .flatMap((section) => section.items)
-    .filter((item) => item.href !== tournamentPath(tournament.slug));
+    .filter((item) => item.href !== tournamentPath(tournament.id));
 
   return (
     <>
@@ -37,9 +37,6 @@ export function TournamentOverview() {
           <CardContent>
             <dl className="divide-y">
               <DetailRow label="Name">{tournament.name}</DetailRow>
-              <DetailRow label="Slug">
-                <code className="font-mono text-xs">{tournament.slug}</code>
-              </DetailRow>
               <DetailRow label="ID">
                 <code className="font-mono text-xs text-muted-foreground">{tournament.id}</code>
               </DetailRow>

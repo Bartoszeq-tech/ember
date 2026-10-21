@@ -178,3 +178,82 @@
     @apply cursor-pointer;
   }
 }
+
+/* Special sidebar item: a faint primary ring with a slow travelling highlight, tinted like the "New" badge */
+@property --nav-special-angle {
+  syntax: "<angle>";
+  inherits: true;
+  initial-value: 0deg;
+}
+
+@keyframes nav-special-spin {
+  to {
+    --nav-special-angle: 360deg;
+  }
+}
+
+@layer components {
+  .nav-special {
+    --nav-special-tint: color-mix(in oklch, var(--sidebar-primary) 12%, transparent);
+    --nav-special-edge: color-mix(in oklch, var(--sidebar-primary) 18%, transparent);
+    isolation: isolate;
+    animation: nav-special-spin 8s linear infinite;
+  }
+
+  /* The ring is a masked gradient on the item, so the button keeps its own overflow clipping */
+  .nav-special::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    padding: 1px;
+    border-radius: var(--radius-md);
+    background: conic-gradient(
+      from var(--nav-special-angle),
+      var(--nav-special-edge) 0deg,
+      color-mix(in oklch, var(--sidebar-primary) 55%, transparent) 40deg,
+      var(--nav-special-edge) 90deg,
+      var(--nav-special-edge) 360deg
+    );
+    mask:
+      linear-gradient(#000 0 0) content-box exclude,
+      linear-gradient(#000 0 0);
+    pointer-events: none;
+  }
+
+  .nav-special-glow {
+    position: absolute;
+    inset: 3px;
+    z-index: -1;
+    border-radius: var(--radius-md);
+    background: var(--sidebar-primary);
+    filter: blur(8px);
+    opacity: 0;
+    transition: opacity 300ms ease-out;
+    pointer-events: none;
+  }
+
+  .nav-special:hover .nav-special-glow,
+  .nav-special:has([data-active]) .nav-special-glow {
+    opacity: 0.14;
+  }
+
+  .nav-special-button {
+    background-image: linear-gradient(90deg, var(--nav-special-tint), transparent 85%);
+  }
+
+  .nav-special-button > svg {
+    color: var(--sidebar-primary);
+  }
+
+  .nav-special-text {
+    font-weight: 500;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .nav-special {
+      animation: none;
+    }
+  }
+}
+

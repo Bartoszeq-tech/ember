@@ -1,16 +1,19 @@
 "use client";
 
-import { useParams } from "next/navigation";
+import { useParams, usePathname } from "next/navigation";
 import { trpc } from "@/trpc/client";
 
-// The tournament named by the `[slug]` route segment, if the user is inside one
+// The tournament named by the `[id]` route segment, if the user is inside one
 export function useCurrentTournament() {
-  const { slug } = useParams<{ slug?: string }>();
+  const { id } = useParams<{ id?: string }>();
+  const pathname = usePathname();
+  // `[id]` is also the role and user segment, so only treat it as a tournament under /tournaments
+  const tournamentId = pathname.startsWith("/tournaments/") ? id : undefined;
 
-  const tournament = trpc.tournaments.bySlug.useQuery(
-    { slug: slug ?? "" },
-    { enabled: Boolean(slug) },
+  const tournament = trpc.tournaments.byId.useQuery(
+    { id: tournamentId ?? "" },
+    { enabled: tournamentId !== undefined, retry: false },
   );
 
-  return { slug, tournament };
+  return { id: tournamentId, tournament };
 }

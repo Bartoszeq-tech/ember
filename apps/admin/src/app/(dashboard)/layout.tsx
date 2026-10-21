@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { AppFooter } from "@/components/layout/app-footer";
 import { AppHeader } from "@/components/layout/app-header";
 import { AppSidebar } from "@/components/layout/app-sidebar";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
@@ -25,6 +26,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
       <SidebarInset>
         <AppHeader />
         <div className="flex flex-1 flex-col gap-6 p-4 md:p-6 lg:p-8">{children}</div>
+        <AppFooter />
       </SidebarInset>
     </SidebarProvider>
   );

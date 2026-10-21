@@ -4,4 +4,4 @@ import type { AppRouter } from "@anymatch/api/router";
 export type RouterInputs = inferRouterInputs<AppRouter>;
 export type RouterOutputs = inferRouterOutputs<AppRouter>;
 
-export type Tournament = RouterOutputs["tournaments"]["bySlug"];
+export type Tournament = RouterOutputs["tournaments"]["byId"];

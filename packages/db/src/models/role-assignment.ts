@@ -2,10 +2,8 @@ import { Schema, model, type InferSchemaType } from "mongoose";
 
 const roleAssignmentSchema = new Schema(
   {
-    // better-auth user id
     userId: { type: String, required: true },
     role: { type: Schema.Types.ObjectId, ref: "Role", required: true },
-    // null = instance scope, otherwise the role only applies within this tournament
     tournament: { type: Schema.Types.ObjectId, ref: "Tournament", default: null },
   },
   { timestamps: true },
