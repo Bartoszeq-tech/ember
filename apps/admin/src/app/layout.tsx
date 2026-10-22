@@ -1,6 +1,8 @@
 import "./globals.css";
 import type { Metadata } from "next";
 import { Chakra_Petch, Inter } from "next/font/google";
+import { NextIntlClientProvider } from "next-intl";
+import { getLocale } from "next-intl/server";
 import { Providers } from "@/components/providers";
 import { discordEmbedJson } from "@/config/discord-embed";
 import { siteConfig } from "@/config/site";
@@ -26,9 +28,11 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const locale = await getLocale();
+
   return (
-    <html lang="en" className={cn(inter.variable, chakraPetch.variable)} suppressHydrationWarning>
+    <html lang={locale} className={cn(inter.variable, chakraPetch.variable)} suppressHydrationWarning>
       <head>
         <script
           id="discord:component-embed"
@@ -37,7 +41,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
       </head>
       <body className="min-h-svh bg-background font-sans text-foreground antialiased">
-        <Providers>{children}</Providers>
+        <NextIntlClientProvider>
+          <Providers>{children}</Providers>
+        </NextIntlClientProvider>
       </body>
     </html>
   );

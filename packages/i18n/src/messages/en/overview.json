@@ -1,0 +1,11 @@
+{
+  "i18nDemo": {
+    "title": "Language",
+    "description": "This card is translated. Change the language on your account page.",
+    "greeting": "Hi {name}, you're viewing AnyMatch in English.",
+    "tournaments": "{count, plural, =0 {No tournaments are running} one {# tournament is running} other {# tournaments are running}}",
+    "today": "Today is {date, date, long}.",
+    "prizePool": "Prize pool: {amount, number, ::currency/EUR}",
+    "fallback": "This line has no Polish translation yet, so it shows in English."
+  }
+}

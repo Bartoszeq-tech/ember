@@ -3,6 +3,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { UserAvatar } from "@/components/shared/user-avatar";
 import { UserBadge } from "@/components/shared/user-badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { I18nDemoCard } from "@/features/overview/components/i18n-demo-card";
 import { RecentTournamentsCard } from "@/features/tournaments/components/recent-tournaments-card";
 import { getSession } from "@/lib/auth/session";
 
@@ -37,6 +38,8 @@ export default async function OverviewPage() {
           </CardContent>
         </Card>
       </div>
+
+      <I18nDemoCard name={user.name} />
 
       {/* Development preview for shared components */}
       <Card>
