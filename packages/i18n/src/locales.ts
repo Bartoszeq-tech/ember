@@ -4,7 +4,6 @@ export type Locale = (typeof locales)[number];
 
 export const defaultLocale: Locale = "en";
 
-// Shown in the language picker, each in its own language
 export const localeNames: Record<Locale, string> = {
   en: "English",
   pl: "Polski",
@@ -16,7 +15,6 @@ export function isLocale(value: unknown): value is Locale {
   return typeof value === "string" && (locales as readonly string[]).includes(value);
 }
 
-// Picks the best supported locale from an Accept-Language header, e.g. "pl-PL,pl;q=0.9,en;q=0.8"
 export function negotiateLocale(acceptLanguage: string | null | undefined): Locale {
   const preferred = (acceptLanguage ?? "")
     .split(",")

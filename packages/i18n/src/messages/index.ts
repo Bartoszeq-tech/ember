@@ -2,8 +2,6 @@ import type { Locale } from "../locales.js";
 import enOverview from "./en/overview.json" with { type: "json" };
 import plOverview from "./pl/overview.json" with { type: "json" };
 
-// English is the source of truth: it defines the keys and fills any gaps in other locales.
-// Each namespace mirrors a feature folder in the admin app.
 const en = {
   overview: enOverview,
 };

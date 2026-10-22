@@ -3,8 +3,8 @@
 import { useOptimistic, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useLocale } from "next-intl";
-import { isLocale, localeNames, locales, type Locale } from "@anymatch/i18n";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { localeNames, locales, type Locale } from "@anymatch/i18n";
+import { IconSelect, type IconSelectItem } from "@/components/shared/icon-select";
 import { setLocale } from "@/i18n/actions";
 import { cn } from "@/lib/utils";
 
@@ -14,21 +14,14 @@ const localeFlags: Record<Locale, string> = {
   pl: "/flags/pl.svg",
 };
 
-const items = locales.map((locale) => ({ value: locale, label: localeNames[locale] }));
-
-function LocaleOption({ locale }: { locale: Locale }) {
-  return (
-    <span className="flex items-center gap-2">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src={localeFlags[locale]}
-        alt=""
-        className="h-3.5 w-5 shrink-0 rounded-[3px] object-cover ring-1 ring-border"
-      />
-      {localeNames[locale]}
-    </span>
-  );
-}
+const items: IconSelectItem<Locale>[] = locales.map((locale) => ({
+  value: locale,
+  label: localeNames[locale],
+  icon: (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={localeFlags[locale]} alt="" className="h-3.5 w-5 rounded-[3px] object-cover ring-1 ring-border" />
+  ),
+}));
 
 export function LanguageSelect({ id, className }: { id?: string; className?: string }) {
   const router = useRouter();
@@ -37,8 +30,8 @@ export function LanguageSelect({ id, className }: { id?: string; className?: str
   const [selected, setSelected] = useOptimistic(locale);
   const [, startTransition] = useTransition();
 
-  function changeLocale(value: unknown) {
-    if (!isLocale(value) || value === locale) return;
+  function changeLocale(value: Locale) {
+    if (value === locale) return;
     startTransition(async () => {
       setSelected(value);
       await setLocale(value);
@@ -47,18 +40,5 @@ export function LanguageSelect({ id, className }: { id?: string; className?: str
     });
   }
 
-  return (
-    <Select items={items} value={selected} onValueChange={changeLocale}>
-      <SelectTrigger id={id} className={cn("w-40", className)}>
-        <SelectValue>{(value: Locale) => <LocaleOption locale={value} />}</SelectValue>
-      </SelectTrigger>
-      <SelectContent>
-        {locales.map((option) => (
-          <SelectItem key={option} value={option}>
-            <LocaleOption locale={option} />
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
-  );
+  return <IconSelect id={id} items={items} value={selected} onValueChange={changeLocale} className={cn("w-44", className)} />;
 }

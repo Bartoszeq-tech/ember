@@ -1,11 +1,10 @@
-import { AtSignIcon, CalendarIcon, LanguagesIcon, MailIcon } from "lucide-react";
+import { AtSignIcon, CalendarIcon, MailIcon } from "lucide-react";
 import { UserAvatar } from "@/components/shared/user-avatar";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import type { SessionUser } from "@/lib/auth/session";
 import { cn } from "@/lib/utils";
-import { LanguageSelect } from "./language-select";
-import { SettingRow } from "./setting-row";
+import { PreferencesCard } from "./preferences-card";
 
 const memberSinceFormat = new Intl.DateTimeFormat("en", { month: "long", year: "numeric" });
 
@@ -102,20 +101,7 @@ export function ProfileOverview({ user }: { user: SessionUser }) {
         </CardContent>
       </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Preferences</CardTitle>
-          <CardDescription>How the admin panel looks and reads for you.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <SettingRow
-            icon={LanguagesIcon}
-            title="Language"
-            description="Used for the admin panel. Untranslated text shows in English."
-            action={<LanguageSelect />}
-          />
-        </CardContent>
-      </Card>
+      <PreferencesCard />
     </div>
   );
 }

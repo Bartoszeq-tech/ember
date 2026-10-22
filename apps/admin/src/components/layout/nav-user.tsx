@@ -8,10 +8,7 @@ import {
   ChevronsUpDownIcon,
   CircleUserRoundIcon,
   LogOutIcon,
-  MonitorIcon,
-  MoonIcon,
   PaletteIcon,
-  SunIcon,
 } from "lucide-react";
 import { toast } from "sonner";
 import { UserAvatar } from "@/components/shared/user-avatar";
@@ -36,15 +33,10 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import { accountPath } from "@/config/navigation";
+import { themes } from "@/config/themes";
 import { authClient } from "@/lib/auth/client";
 import { authRoutes } from "@/lib/auth/routes";
 import type { SessionUser } from "@/lib/auth/session";
-
-const themes = [
-  { value: "light", label: "Light", icon: SunIcon },
-  { value: "dark", label: "Dark", icon: MoonIcon },
-  { value: "system", label: "System", icon: MonitorIcon },
-];
 
 function UserSummary({ user }: { user: SessionUser }) {
   return (
