@@ -6,6 +6,9 @@ const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 
 const nextConfig: NextConfig = {
   transpilePackages: ["@anymatch/api"],
+  devIndicators: {
+    position: "top-right",
+  },
   async rewrites() {
     return [
       {
