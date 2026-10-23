@@ -1,5 +1,6 @@
 "use client";
 
+import { ConnectionBanner } from "@/components/shared/connection-banner";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { TRPCProvider } from "@/trpc/provider";
@@ -11,6 +12,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
       <TRPCProvider>
         <TooltipProvider>{children}</TooltipProvider>
         <Toaster position="top-right" richColors />
+        <ConnectionBanner />
       </TRPCProvider>
     </ThemeProvider>
   );

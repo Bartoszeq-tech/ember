@@ -1,8 +1,11 @@
 import type { Locale } from "../locales.js";
+import enConnection from "./en/connection.json" with { type: "json" };
 import enOverview from "./en/overview.json" with { type: "json" };
+import plConnection from "./pl/connection.json" with { type: "json" };
 import plOverview from "./pl/overview.json" with { type: "json" };
 
 const en = {
+  connection: enConnection,
   overview: enOverview,
 };
 
@@ -12,6 +15,7 @@ type DeepPartial<T> = { [K in keyof T]?: T[K] extends object ? DeepPartial<T[K]>
 
 const translations: Record<Exclude<Locale, "en">, DeepPartial<Messages>> = {
   pl: {
+    connection: plConnection,
     overview: plOverview,
   },
 };
