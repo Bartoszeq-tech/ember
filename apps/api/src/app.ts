@@ -1,10 +1,11 @@
+import { randomUUID } from "node:crypto";
 import Fastify from "fastify";
 import cors from "@fastify/cors";
-import { fastifyTRPCPlugin } from "@trpc/server/adapters/fastify";
+import { fastifyTRPCPlugin, type FastifyTRPCPluginOptions } from "@trpc/server/adapters/fastify";
 import { registerAuthRoutes } from "./core/auth/routes.js";
 import { env } from "./core/config/env.js";
 import { createContext } from "./core/trpc/context.js";
-import { appRouter } from "./router.js";
+import { appRouter, type AppRouter } from "./router.js";
 
 export async function buildApp() {
   const server = Fastify({
@@ -16,6 +17,11 @@ export async function buildApp() {
     routerOptions: {
       maxParamLength: 5000,
     },
+    genReqId: () => randomUUID(),
+  });
+
+  server.addHook("onRequest", async (req, reply) => {
+    reply.header("x-request-id", req.id);
   });
 
   await server.register(cors, {
@@ -32,7 +38,12 @@ export async function buildApp() {
     trpcOptions: {
       router: appRouter,
       createContext,
-    },
+      onError({ error, path, type, req }) {
+        if (error.code === "INTERNAL_SERVER_ERROR") {
+          req.log.error({ err: error.cause ?? error, path, type }, "tRPC procedure failed");
+        }
+      },
+    } satisfies FastifyTRPCPluginOptions<AppRouter>["trpcOptions"],
   });
 
   server.get("/health", async () => ({

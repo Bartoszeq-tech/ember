@@ -1,7 +1,7 @@
 import { DEFAULT_ROLE_COLOR, type RoleColor } from "@anymatch/contracts";
 import { RoleAssignmentModel } from "@anymatch/db";
-import { TRPCError } from "@trpc/server";
 import { auth } from "../../core/auth/index.js";
+import { NotFoundError } from "../../core/errors.js";
 
 type PopulatedAssignment = {
   _id: unknown;
@@ -64,7 +64,7 @@ export async function getUser(id: string) {
     findAssignments({ userId: id }),
   ]);
   if (!user) {
-    throw new TRPCError({ code: "NOT_FOUND", message: "User not found" });
+    throw new NotFoundError("User");
   }
   const { username, twoFactorEnabled } = user as typeof user & PluginFields;
 

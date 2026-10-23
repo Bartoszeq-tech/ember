@@ -1,7 +1,7 @@
 import { DEFAULT_ROLE_COLOR, type RoleColor, type RoleInput } from "@anymatch/contracts";
 import { RoleAssignmentModel, RoleModel, TournamentModel } from "@anymatch/db";
-import { TRPCError } from "@trpc/server";
 import { auth } from "../../core/auth/index.js";
+import { ConflictError, InvalidOperationError, NotFoundError } from "../../core/errors.js";
 
 type RoleDocument = {
   _id: unknown;
@@ -31,10 +31,10 @@ function isDuplicateKeyError(error: unknown) {
 async function findEditableRole(id: string) {
   const role = await RoleModel.findById(id);
   if (!role) {
-    throw new TRPCError({ code: "NOT_FOUND", message: "Role not found" });
+    throw new NotFoundError("Role");
   }
   if (role.system) {
-    throw new TRPCError({ code: "BAD_REQUEST", message: "Built-in roles cannot be changed" });
+    throw new InvalidOperationError("Built-in roles cannot be changed");
   }
   return role;
 }
@@ -55,7 +55,7 @@ export async function listRoles() {
 export async function getRole(id: string) {
   const role = await RoleModel.findById(id).lean();
   if (!role) {
-    throw new TRPCError({ code: "NOT_FOUND", message: "Role not found" });
+    throw new NotFoundError("Role");
   }
   const users = await RoleAssignmentModel.distinct("userId", { role: role._id });
   return toRole(role, users.length);
@@ -87,7 +87,7 @@ export async function assignRole(input: { userId: string; roleId: string; tourna
     input.tournamentId ? TournamentModel.exists({ _id: input.tournamentId }) : true,
   ]);
   if (!user || !role || !tournament) {
-    throw new TRPCError({ code: "NOT_FOUND", message: "User, role or tournament not found" });
+    throw new NotFoundError("User, role or tournament");
   }
 
   try {
@@ -99,7 +99,7 @@ export async function assignRole(input: { userId: string; roleId: string; tourna
     return { id: String(assignment._id) };
   } catch (error) {
     if (isDuplicateKeyError(error)) {
-      throw new TRPCError({ code: "CONFLICT", message: "User already has this role" });
+      throw new ConflictError("User already has this role");
     }
     throw error;
   }
@@ -110,7 +110,7 @@ export async function unassignRole(assignmentId: string) {
     role: { _id: unknown; system?: boolean | null } | null;
   }>("role", "system");
   if (!assignment) {
-    throw new TRPCError({ code: "NOT_FOUND" });
+    throw new NotFoundError("Role assignment");
   }
 
   // Administrator is the only built-in role
@@ -118,7 +118,7 @@ export async function unassignRole(assignmentId: string) {
   if (isInstanceAdmin) {
     const adminCount = await RoleAssignmentModel.countDocuments({ role: assignment.role!._id, tournament: null });
     if (adminCount <= 1) {
-      throw new TRPCError({ code: "BAD_REQUEST", message: "Cannot remove the last administrator" });
+      throw new InvalidOperationError("Cannot remove the last administrator");
     }
   }
 

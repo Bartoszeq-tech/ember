@@ -1,6 +1,6 @@
 import type { CreateTournamentInput, UpdateTournamentInput } from "@anymatch/contracts";
 import { RoleAssignmentModel, TournamentModel } from "@anymatch/db";
-import { TRPCError } from "@trpc/server";
+import { NotFoundError } from "../../core/errors.js";
 
 function toTournamentDto(tournament: { _id: unknown; name: string; game: string }) {
   return {
@@ -18,7 +18,7 @@ export async function listTournaments() {
 export async function getTournament(id: string) {
   const tournament = await TournamentModel.findById(id).lean();
   if (!tournament) {
-    throw new TRPCError({ code: "NOT_FOUND", message: "Tournament not found" });
+    throw new NotFoundError("Tournament");
   }
   return toTournamentDto(tournament);
 }
@@ -31,7 +31,7 @@ export async function createTournament(input: CreateTournamentInput) {
 export async function updateTournament(id: string, input: UpdateTournamentInput) {
   const tournament = await TournamentModel.findByIdAndUpdate(id, { name: input.name }, { new: true }).lean();
   if (!tournament) {
-    throw new TRPCError({ code: "NOT_FOUND" });
+    throw new NotFoundError("Tournament");
   }
   return toTournamentDto(tournament);
 }

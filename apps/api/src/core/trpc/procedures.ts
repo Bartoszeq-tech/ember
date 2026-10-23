@@ -1,12 +1,13 @@
-import { TRPCError } from "@trpc/server";
+import { ForbiddenError, UnauthorizedError } from "../errors.js";
 import { can } from "../rbac/can.js";
+import { domainErrors } from "./errors.js";
 import { t } from "./init.js";
 
-export const publicProcedure = t.procedure;
+export const publicProcedure = t.procedure.use(domainErrors);
 
-export const protectedProcedure = t.procedure.use(({ ctx, next }) => {
+export const protectedProcedure = publicProcedure.use(({ ctx, next }) => {
   if (!ctx.session) {
-    throw new TRPCError({ code: "UNAUTHORIZED" });
+    throw new UnauthorizedError();
   }
 
   return next({ ctx: { session: ctx.session } });
@@ -14,7 +15,7 @@ export const protectedProcedure = t.procedure.use(({ ctx, next }) => {
 
 export async function assertCan(user: { id: string }, permission: string, tournamentId?: string) {
   if (!(await can(user, permission, tournamentId))) {
-    throw new TRPCError({ code: "FORBIDDEN", message: `Missing permission: ${permission}` });
+    throw new ForbiddenError(`Missing permission: ${permission}`);
   }
 }
 
