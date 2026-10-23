@@ -6,10 +6,6 @@ const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 
 const nextConfig: NextConfig = {
   transpilePackages: ["@anymatch/api"],
-  images: {
-    // Placeholder tournament banners
-    remotePatterns: [{ protocol: "https", hostname: "media.valorant-api.com" }],
-  },
   async rewrites() {
     return [
       {
