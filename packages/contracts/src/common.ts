@@ -1,3 +1,5 @@
 import { z } from "zod";
 
-export const objectId = z.string().regex(/^[a-f\d]{24}$/i, "Invalid id");
+export const objectIdPattern = /^[a-f\d]{24}$/i;
+
+export const objectId = z.string().regex(objectIdPattern, "Invalid id");

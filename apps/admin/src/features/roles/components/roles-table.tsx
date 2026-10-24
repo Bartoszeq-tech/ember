@@ -17,15 +17,15 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { usePermission } from "@/features/access/hooks/use-permission";
+import { rolePath, rolesPath } from "@/config/navigation";
+import { usePermission } from "@/features/access/hooks/use-permissions";
 import { trpc } from "@/trpc/client";
-import { ScopeBadge, type PermissionGroup } from "./permission-picker";
+import type { PermissionGroup, Role } from "@/trpc/types";
 import { DeleteRoleDialog } from "./delete-role-dialog";
 import { RoleBadge } from "./role-badge";
-import { rolePath, rolesPath, type RoleRow } from "./role-editor";
+import { ScopeBadge } from "./scope-badge";
 
-// Which scopes the role's granted permissions apply to
-function summarize(role: RoleRow, groups: PermissionGroup[]) {
+function summarize(role: Role, groups: PermissionGroup[]) {
   const granted = new Set(role.permissions);
   const fullAccess = granted.has(ALL_PERMISSIONS);
   const permissions = groups
@@ -39,16 +39,15 @@ function summarize(role: RoleRow, groups: PermissionGroup[]) {
 }
 
 type RoleActionsProps = {
-  role: RoleRow;
+  role: Role;
   canManage: boolean;
-  onDelete: (role: RoleRow) => void;
+  onDelete: (role: Role) => void;
 };
 
 function RoleActions({ role, canManage, onDelete }: RoleActionsProps) {
   const editable = canManage && !role.system;
 
   return (
-    // Keeps clicks and Enter on the menu from also opening the row
     <div className="flex justify-end" onClick={(event) => event.stopPropagation()} onKeyDown={(event) => event.stopPropagation()}>
       <DropdownMenu>
         <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" aria-label={`Actions for ${role.name}`} />}>
@@ -83,8 +82,8 @@ function RoleActions({ role, canManage, onDelete }: RoleActionsProps) {
 function buildColumns(
   groups: PermissionGroup[],
   canManage: boolean,
-  onDelete: (role: RoleRow) => void,
-): ColumnDef<RoleRow>[] {
+  onDelete: (role: Role) => void,
+): ColumnDef<Role>[] {
   return [
     {
       id: "role",
@@ -102,7 +101,6 @@ function buildColumns(
                   render={<span tabIndex={0} />}
                   aria-label="Locked role"
                   className="rounded-sm text-muted-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-                  // Hovering or focusing the icon shouldn't also open the row
                   onClick={(event) => event.stopPropagation()}
                 >
                   <LockIcon className="size-3.5" />
@@ -175,8 +173,7 @@ export function RolesTable() {
   const groups = trpc.roles.permissionGroups.useQuery();
   const { allowed: canManage } = usePermission("roles.manage");
 
-  // The role is kept after closing so the dialog doesn't go blank mid-animation
-  const [deleting, setDeleting] = useState<RoleRow | null>(null);
+  const [deleting, setDeleting] = useState<Role | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
 
   const columns = useMemo(

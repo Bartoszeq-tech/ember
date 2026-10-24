@@ -30,7 +30,7 @@ import {
 } from "@/components/ui/card";
 import { FieldGroup } from "@/components/ui/field";
 import { Spinner } from "@/components/ui/spinner";
-import { usePermission } from "@/features/access/hooks/use-permission";
+import { usePermission } from "@/features/access/hooks/use-permissions";
 import { getErrorMessage } from "@/trpc/errors";
 import { trpc } from "@/trpc/client";
 import { useTournament } from "./tournament-boundary";

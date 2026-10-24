@@ -20,9 +20,9 @@ import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle }
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
+import { formatRelative } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { getErrorMessage } from "@/trpc/errors";
-import { formatRelative } from "../format";
 import { type AccountSession, useRevokeOtherSessions, useRevokeSession, useSessions } from "../hooks/use-security";
 import { type DeviceKind, describeUserAgent } from "../user-agent";
 

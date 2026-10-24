@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { PageHeader } from "@/components/layout/page-header";
-import { UsersTable } from "@/features/access/components/users-table";
+import { UsersTable } from "@/features/users/components/users-table";
 
 export const metadata: Metadata = { title: "Users" };
 

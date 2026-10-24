@@ -4,7 +4,6 @@ import { roleColors, type RoleColor } from "../role-colors";
 
 type RoleBadgeProps = {
   role: { name: string; color: RoleColor };
-  // Where the role applies, e.g. a tournament name; omitted when the context makes it obvious
   scope?: string;
   className?: string;
 };

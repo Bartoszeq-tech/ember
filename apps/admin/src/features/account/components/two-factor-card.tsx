@@ -15,6 +15,7 @@ import {
 import { QRCodeSVG } from "qrcode.react";
 import { toast } from "sonner";
 import { ErrorAlert } from "@/components/shared/error-alert";
+import { IconTile, SettingRow } from "@/components/shared/setting-row";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -50,7 +51,6 @@ import {
   useRegenerateBackupCodes,
   useTwoFactorEnabled,
 } from "../hooks/use-security";
-import { IconTile, SettingRow } from "./setting-row";
 
 const TOTP_LENGTH = 6;
 

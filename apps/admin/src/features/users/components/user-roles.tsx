@@ -5,19 +5,19 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Spinner } from "@/components/ui/spinner";
-import { formatRelative } from "@/features/account/format";
-import { usePermission } from "@/features/access/hooks/use-permission";
+import { usePermission } from "@/features/access/hooks/use-permissions";
+import { RoleBadge } from "@/features/roles/components/role-badge";
+import { formatRelative } from "@/lib/format";
 import { getErrorMessage } from "@/trpc/errors";
 import { trpc } from "@/trpc/client";
+import type { UserDetail } from "@/trpc/types";
 import { AssignRoleForm } from "./assign-role-form";
-import { RoleBadge } from "./role-badge";
-import { useUser, type UserDetail } from "./user-boundary";
+import { useUser } from "./user-boundary";
 
 type Assignment = UserDetail["roles"][number];
 
 type ScopeGroup = { key: string; label: string; tournament: boolean; roles: Assignment[] };
 
-// Instance-wide first, then one group per tournament in the order they were first assigned
 function groupByScope(roles: Assignment[]): ScopeGroup[] {
   const groups = new Map<string, ScopeGroup>();
   groups.set("instance", { key: "instance", label: "Instance-wide", tournament: false, roles: [] });
@@ -37,7 +37,11 @@ function AssignmentRow({ role, userName, canManage }: { role: Assignment; userNa
   const utils = trpc.useUtils();
   const unassign = trpc.roles.unassign.useMutation({
     onSuccess: async () => {
-      await Promise.all([utils.users.invalidate(), utils.roles.list.invalidate()]);
+      await Promise.all([
+        utils.users.invalidate(),
+        utils.roles.list.invalidate(),
+        utils.me.permissions.invalidate(),
+      ]);
       toast.success(`Removed “${role.name}” from ${userName}`);
     },
     onError: (error) => toast.error(getErrorMessage(error, "Could not remove the role")),

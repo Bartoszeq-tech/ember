@@ -19,8 +19,8 @@ import {
 import { Spinner } from "@/components/ui/spinner";
 import { getErrorMessage } from "@/trpc/errors";
 import { trpc } from "@/trpc/client";
-import { RoleBadge } from "./role-badge";
-import type { UserDetail } from "./user-boundary";
+import type { UserDetail } from "@/trpc/types";
+import { RoleBadge } from "@/features/roles/components/role-badge";
 
 // Select value for an instance-wide assignment; tournaments use their id
 const INSTANCE = "instance";
@@ -40,7 +40,11 @@ export function AssignRoleForm({ user }: { user: Pick<UserDetail, "id" | "name" 
 
   const assign = trpc.roles.assign.useMutation({
     onSuccess: async (_, input) => {
-      await Promise.all([utils.users.invalidate(), utils.roles.list.invalidate()]);
+      await Promise.all([
+        utils.users.invalidate(),
+        utils.roles.list.invalidate(),
+        utils.me.permissions.invalidate(),
+      ]);
       const role = roles.data?.find((candidate) => candidate.id === input.roleId);
       toast.success(`Gave ${user.name} “${role?.name}”`);
       setRoleId(null);

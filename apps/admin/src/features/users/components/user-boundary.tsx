@@ -12,9 +12,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { getUserNavigation, usersPath } from "@/config/navigation";
 import { hasErrorCode } from "@/trpc/errors";
 import { trpc } from "@/trpc/client";
-import type { RouterOutputs } from "@/trpc/types";
-
-export type UserDetail = RouterOutputs["users"]["byId"];
+import type { UserDetail } from "@/trpc/types";
 
 const UserContext = createContext<UserDetail | null>(null);
 

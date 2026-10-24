@@ -1,4 +1,4 @@
-import { UserBoundary } from "@/features/access/components/user-boundary";
+import { UserBoundary } from "@/features/users/components/user-boundary";
 
 export default async function UserLayout({
   children,

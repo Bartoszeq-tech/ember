@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { PageHeader } from "@/components/layout/page-header";
-import { CreateRoleButton, RolesTable } from "@/features/access/components/roles-table";
+import { CreateRoleButton, RolesTable } from "@/features/roles/components/roles-table";
 
 export const metadata: Metadata = { title: "Roles" };
 

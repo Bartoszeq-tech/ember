@@ -1,14 +1,12 @@
 "use client";
 
 import { ALL_PERMISSIONS } from "@anymatch/contracts";
-import { GlobeIcon, ShieldCheckIcon, TrophyIcon } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { ShieldCheckIcon } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
-import type { RouterOutputs } from "@/trpc/types";
-
-export type PermissionGroup = RouterOutputs["roles"]["permissionGroups"][number];
+import type { PermissionGroup } from "@/trpc/types";
+import { ScopeBadge } from "./scope-badge";
 
 export type PermissionScopeFilter = "all" | "instance" | "tournament";
 
@@ -17,7 +15,6 @@ type PermissionPickerProps = {
   value: string[];
   onChange: (value: string[]) => void;
   disabled?: boolean;
-  // Narrows the visible permissions; select-all on a group only affects what's visible
   search?: string;
   scope?: PermissionScopeFilter;
 };
@@ -30,19 +27,6 @@ function matches(permission: PermissionGroup["permissions"][number], group: Perm
   return haystack.includes(search);
 }
 
-export function ScopeBadge({ tournamentScoped }: { tournamentScoped: boolean }) {
-  return tournamentScoped ? (
-    <Badge variant="outline" className="text-muted-foreground">
-      <TrophyIcon /> Tournament
-    </Badge>
-  ) : (
-    <Badge variant="outline" className="text-muted-foreground">
-      <GlobeIcon /> Instance
-    </Badge>
-  );
-}
-
-// Permissions grouped by the module that registered them, with a select-all per group
 export function PermissionPicker({
   groups,
   value,

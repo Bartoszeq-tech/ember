@@ -1,4 +1,4 @@
-export { objectId } from "./common.js";
+export { objectId, objectIdPattern } from "./common.js";
 export {
   ADMIN_ROLE_KEY,
   ALL_PERMISSIONS,

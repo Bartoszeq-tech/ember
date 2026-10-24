@@ -14,13 +14,12 @@ import {
 import { Spinner } from "@/components/ui/spinner";
 import { getErrorMessage } from "@/trpc/errors";
 import { trpc } from "@/trpc/client";
-import type { RoleRow } from "./role-editor";
+import type { Role } from "@/trpc/types";
 
 type DeleteRoleDialogProps = {
-  role: RoleRow | null;
+  role: Role | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  // Runs after the role is gone, e.g. to leave its edit page
   onDeleted?: () => void;
 };
 
@@ -28,7 +27,11 @@ export function DeleteRoleDialog({ role, open, onOpenChange, onDeleted }: Delete
   const utils = trpc.useUtils();
   const deleteRole = trpc.roles.delete.useMutation({
     onSuccess: async () => {
-      await Promise.all([utils.roles.list.invalidate(), utils.users.list.invalidate()]);
+      await Promise.all([
+        utils.roles.list.invalidate(),
+        utils.users.list.invalidate(),
+        utils.me.permissions.invalidate(),
+      ]);
       toast.success(`Deleted “${role?.name}”`);
       onOpenChange(false);
       onDeleted?.();

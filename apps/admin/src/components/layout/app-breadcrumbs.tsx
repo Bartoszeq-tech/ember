@@ -3,6 +3,7 @@
 import { Fragment } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { objectIdPattern } from "@anymatch/contracts";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -17,11 +18,9 @@ import { trpc } from "@/trpc/client";
 
 type Crumb = { label: string; href: string };
 
-const OBJECT_ID = /^[a-f\d]{24}$/i;
-
 // Role pages are addressed by id, so show the role's name instead (shares the editor's cached query)
 function useRoleName(segments: string[]) {
-  const roleId = segments[0] === "roles" && OBJECT_ID.test(segments[1] ?? "") ? segments[1] : undefined;
+  const roleId = segments[0] === "roles" && objectIdPattern.test(segments[1] ?? "") ? segments[1] : undefined;
   const role = trpc.roles.byId.useQuery({ id: roleId ?? "" }, { enabled: roleId !== undefined, retry: false });
   return roleId ? { id: roleId, name: role.data?.name ?? "Role" } : null;
 }

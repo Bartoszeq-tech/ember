@@ -1,7 +1,7 @@
 import { LanguagesIcon, PaletteIcon } from "lucide-react";
+import { SettingRow } from "@/components/shared/setting-row";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { LanguageSelect } from "./language-select";
-import { SettingRow } from "./setting-row";
 import { ThemeSelect } from "./theme-select";
 
 export function PreferencesCard() {

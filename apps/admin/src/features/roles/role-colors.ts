@@ -4,13 +4,10 @@ export type { RoleColor };
 
 type RoleColorClasses = {
   label: string;
-  // Tinted badge: fill, border and text that stay readable in both themes
   badge: string;
-  // Solid swatch, used for dots and the color picker
   swatch: string;
 };
 
-// Full class strings so Tailwind can see them; `satisfies` keeps this in sync with the shared palette
 export const roleColors = {
   slate: {
     label: "Slate",

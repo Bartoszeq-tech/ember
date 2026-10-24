@@ -2,12 +2,12 @@
 
 import Link from "next/link";
 import { BanIcon, KeyRoundIcon, LogOutIcon, MailIcon, PencilIcon, Trash2Icon, type LucideIcon } from "lucide-react";
+import { SettingRow } from "@/components/shared/setting-row";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { userPath } from "@/config/navigation";
-import { SettingRow } from "@/features/account/components/setting-row";
-import { RoleBadge } from "./role-badge";
+import { RoleBadge } from "@/features/roles/components/role-badge";
 import { useUser } from "./user-boundary";
 
 const dateFormat = new Intl.DateTimeFormat("en", { dateStyle: "long" });

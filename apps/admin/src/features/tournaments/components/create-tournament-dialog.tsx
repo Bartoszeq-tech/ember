@@ -23,7 +23,7 @@ import {
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Spinner } from "@/components/ui/spinner";
 import { tournamentPath } from "@/config/navigation";
-import { usePermission } from "@/features/access/hooks/use-permission";
+import { usePermission } from "@/features/access/hooks/use-permissions";
 import { GameSelect } from "@/features/games/components/game-select";
 import { trpc } from "@/trpc/client";
 

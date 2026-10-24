@@ -1,6 +1,6 @@
 import { ALL_PERMISSIONS } from "@anymatch/contracts";
 import { RoleAssignmentModel } from "@anymatch/db";
-import { getPermission, type PermissionDefinition } from "./permissions.js";
+import { getPermission, listPermissions, type PermissionDefinition } from "./permissions.js";
 
 type Ref = string | { id: string };
 
@@ -25,10 +25,10 @@ export function grantsPermission(
   });
 }
 
-async function loadGrants(userId: string, tournamentId?: string): Promise<Grant[]> {
+async function loadGrants(userId: string, tournamentIds?: (string | null)[]): Promise<Grant[]> {
   const assignments = await RoleAssignmentModel.find({
     userId,
-    tournament: { $in: tournamentId ? [null, tournamentId] : [null] },
+    ...(tournamentIds && { tournament: { $in: tournamentIds } }),
   })
     .populate<{ role: { permissions: string[] } | null }>("role", "permissions")
     .lean();
@@ -55,6 +55,19 @@ export async function can(
   }
 
   const tournamentId = tournament ? toId(tournament) : undefined;
-  const grants = await loadGrants(toId(user), tournamentId);
+  const grants = await loadGrants(toId(user), tournamentId ? [null, tournamentId] : [null]);
   return grantsPermission(grants, definition, tournamentId);
+}
+
+export async function listGrantedPermissions(user: Ref) {
+  const grants = await loadGrants(toId(user));
+  const permissions = listPermissions();
+  const resolve = (tournamentId?: string) =>
+    permissions.filter((permission) => grantsPermission(grants, permission, tournamentId)).map(({ key }) => key);
+
+  const tournamentIds = new Set(grants.flatMap((grant) => (grant.tournamentId ? [grant.tournamentId] : [])));
+  return {
+    instance: resolve(),
+    tournaments: Object.fromEntries([...tournamentIds].map((id) => [id, resolve(id)])),
+  };
 }

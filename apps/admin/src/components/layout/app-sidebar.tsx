@@ -18,11 +18,13 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import {
+  filterNavigation,
   getTournamentNavigation,
   isNavItemActive,
   mainNavigation,
   type NavSection as NavSectionConfig,
 } from "@/config/navigation";
+import { usePermissions } from "@/features/access/hooks/use-permissions";
 import { useCurrentTournament } from "@/features/tournaments/hooks/use-current-tournament";
 import type { SessionUser } from "@/lib/auth/session";
 import { NavSection, type NavGroupState } from "./nav-section";
@@ -76,9 +78,13 @@ type AppSidebarProps = React.ComponentProps<typeof Sidebar> & {
 
 export function AppSidebar({ user, ...props }: AppSidebarProps) {
   const { id: tournamentId } = useCurrentTournament();
+  const { can } = usePermissions();
 
   // Inside a tournament the sidebar is dedicated to its pages; the rest of the app is one click back
-  const sections: NavSectionConfig[] = tournamentId ? getTournamentNavigation(tournamentId) : mainNavigation;
+  const sections = filterNavigation(
+    tournamentId ? getTournamentNavigation(tournamentId) : mainNavigation,
+    (permission) => can(permission, tournamentId),
+  );
   const groups = useNavGroups(sections);
 
   return (

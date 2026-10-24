@@ -24,7 +24,6 @@ type SettingRowProps = {
   className?: string;
 };
 
-// Icon, label and an action on the right; stacks the action under the text on narrow screens
 export function SettingRow({ icon, tone, title, description, action, className }: SettingRowProps) {
   return (
     <div className={cn("flex flex-col gap-3 py-4 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:gap-4", className)}>

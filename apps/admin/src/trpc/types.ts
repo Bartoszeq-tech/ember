@@ -6,3 +6,6 @@ export type RouterOutputs = inferRouterOutputs<AppRouter>;
 
 export type Tournament = RouterOutputs["tournaments"]["byId"];
 export type GameModule = RouterOutputs["games"]["list"][number];
+export type Role = RouterOutputs["roles"]["list"][number];
+export type PermissionGroup = RouterOutputs["roles"]["permissionGroups"][number];
+export type UserDetail = RouterOutputs["users"]["byId"];

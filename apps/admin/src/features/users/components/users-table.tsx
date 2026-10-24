@@ -5,8 +5,8 @@ import type { ColumnDef } from "@tanstack/react-table";
 import { DataTable, DataTableSortHeader } from "@/components/shared/data-table";
 import { ErrorAlert } from "@/components/shared/error-alert";
 import { UserAvatar } from "@/components/shared/user-avatar";
-import { RoleBadge } from "@/features/access/components/role-badge";
 import { userPath } from "@/config/navigation";
+import { RoleBadge } from "@/features/roles/components/role-badge";
 import { trpc } from "@/trpc/client";
 import type { RouterOutputs } from "@/trpc/types";
 

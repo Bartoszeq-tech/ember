@@ -39,6 +39,8 @@ export type NavItem = {
   special?: boolean;
   // Shown in the nav but not linked until the page exists
   comingSoon?: boolean;
+  // Hidden unless the user holds this permission. In a tournament it's checked within that tournament
+  permission?: string;
   // Nested pages, rendered as a collapsible list under the item
   children?: Omit<NavItem, "children" | "icon">[];
 };
@@ -50,17 +52,17 @@ export type NavSection = {
 
 export const mainNavigation: NavSection[] = [
   {
-    label: "Platform",
+    label: "General",
     items: [
       { title: "Overview", href: "/", icon: LayoutDashboardIcon, exact: true },
       { title: "Tournaments", href: "/tournaments", icon: TrophyIcon, exact: true },
     ],
   },
   {
-    label: "Access",
+    label: "Platform",
     items: [
-      { title: "Users", href: "/users", icon: UsersIcon },
-      { title: "Roles", href: "/roles", icon: ShieldCheckIcon },
+      { title: "Users", href: "/users", icon: UsersIcon, permission: "users.view" },
+      { title: "Roles", href: "/roles", icon: ShieldCheckIcon, permission: "roles.view" },
     ],
   },
 ];
@@ -186,6 +188,12 @@ export function getUserNavigation(id: string): SubNavItem[] {
   ];
 }
 
+export const rolesPath = "/roles";
+
+export function rolePath(id: string) {
+  return `${rolesPath}/${id}`;
+}
+
 export const segmentLabels: Record<string, string> = {
   tournaments: "Tournaments",
   settings: "Settings",
@@ -210,6 +218,25 @@ export const segmentLabels: Record<string, string> = {
   format: "Format & rules",
   staff: "Staff",
 };
+
+// Drops items the user can't access, and groups and sections left empty by that
+export function filterNavigation(sections: NavSection[], can: (permission: string) => boolean): NavSection[] {
+  const allowed = (item: { permission?: string }) => !item.permission || can(item.permission);
+
+  return sections.flatMap((section) => {
+    const items = section.items.flatMap((item) => {
+      if (!allowed(item)) {
+        return [];
+      }
+      if (!item.children) {
+        return [item];
+      }
+      const children = item.children.filter(allowed);
+      return children.length ? [{ ...item, children }] : [];
+    });
+    return items.length ? [{ ...section, items }] : [];
+  });
+}
 
 export function isNavItemActive(pathname: string, item: Pick<NavItem, "href" | "exact">) {
   if (item.exact) {

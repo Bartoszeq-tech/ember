@@ -19,26 +19,18 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
-import { usePermission } from "@/features/access/hooks/use-permission";
+import { rolesPath } from "@/config/navigation";
+import { usePermission } from "@/features/access/hooks/use-permissions";
 import { cn } from "@/lib/utils";
 import { trpc } from "@/trpc/client";
 import { hasErrorCode } from "@/trpc/errors";
-import type { RouterOutputs } from "@/trpc/types";
+import type { Role } from "@/trpc/types";
 import { roleColorKeys, roleColors, type RoleColor } from "../role-colors";
 import { DeleteRoleDialog } from "./delete-role-dialog";
 import { PermissionPicker, type PermissionScopeFilter } from "./permission-picker";
 import { RoleBadge } from "./role-badge";
 
-export type RoleRow = RouterOutputs["roles"]["list"][number];
-
-export const rolesPath = "/roles";
-
-export function rolePath(id: string) {
-  return `${rolesPath}/${id}`;
-}
-
 const FORM_ID = "role-form";
-
 const emptyValues: RoleInput = { name: "", description: "", color: "slate", permissions: [] };
 
 const scopeItems: { value: PermissionScopeFilter; label: string }[] = [
@@ -47,13 +39,12 @@ const scopeItems: { value: PermissionScopeFilter; label: string }[] = [
   { value: "tournament", label: "Tournament" },
 ];
 
-function valuesFor(role: RoleRow | null): RoleInput {
+function valuesFor(role: Role | null): RoleInput {
   return role
     ? { name: role.name, description: role.description, color: role.color, permissions: role.permissions }
     : emptyValues;
 }
 
-// Loads the role for the edit page; without an id it renders the create form
 export function RoleEditor({ roleId }: { roleId?: string }) {
   const role = trpc.roles.byId.useQuery({ id: roleId ?? "" }, { enabled: roleId !== undefined, retry: false });
 
@@ -88,7 +79,7 @@ export function RoleEditor({ roleId }: { roleId?: string }) {
   return <RoleForm role={role.data} />;
 }
 
-function RoleForm({ role }: { role: RoleRow | null }) {
+function RoleForm({ role }: { role: Role | null }) {
   const isEditing = role !== null;
   const router = useRouter();
   const utils = trpc.useUtils();
@@ -110,6 +101,7 @@ function RoleForm({ role }: { role: RoleRow | null }) {
       utils.roles.list.invalidate(),
       utils.roles.byId.invalidate({ id }),
       utils.users.list.invalidate(),
+      utils.me.permissions.invalidate(),
     ]);
     toast.success(message);
     router.push(rolesPath);
@@ -152,7 +144,6 @@ function RoleForm({ role }: { role: RoleRow | null }) {
       )}
 
       <div className="grid items-start gap-6 lg:grid-cols-[22rem_minmax(0,1fr)]">
-        {/* Sticky so Save stays in reach while scrolling a long permission list */}
         <div className="grid gap-6 lg:sticky lg:top-20">
           <Card>
             <CardHeader>
@@ -314,7 +305,7 @@ function ColorPicker({ value, onChange, disabled = false }: ColorPickerProps) {
   );
 }
 
-function DeleteRoleCard({ role }: { role: RoleRow }) {
+function DeleteRoleCard({ role }: { role: Role }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
 
