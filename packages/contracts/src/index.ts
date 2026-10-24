@@ -1,5 +1,6 @@
 export { objectId } from "./common.js";
 export {
+  ADMIN_ROLE_KEY,
   ALL_PERMISSIONS,
   DEFAULT_ROLE_COLOR,
   ROLE_COLORS,

@@ -14,14 +14,12 @@ export const ROLE_COLORS = [
   "violet",
   "pink",
 ] as const;
-
 export type RoleColor = (typeof ROLE_COLORS)[number];
 
 export const DEFAULT_ROLE_COLOR: RoleColor = "slate";
-
 export const ALL_PERMISSIONS = "*";
+export const ADMIN_ROLE_KEY = "admin";
 
-// Permission keys are checked against the registry on the API, which the client doesn't have
 export const roleInput = z.object({
   name: z.string().trim().min(1, "Name is required").max(50, "Keep the name under 50 characters"),
   description: z.string().trim().max(200, "Keep the description under 200 characters"),

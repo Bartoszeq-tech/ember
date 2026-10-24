@@ -1,35 +1,18 @@
-import { DEFAULT_ROLE_COLOR, type RoleColor, type RoleInput } from "@anymatch/contracts";
-import { RoleAssignmentModel, RoleModel, TournamentModel } from "@anymatch/db";
+import { ADMIN_ROLE_KEY, type RoleInput } from "@anymatch/contracts";
+import {
+  isDuplicateKeyError,
+  RoleAssignmentModel,
+  RoleModel,
+  TournamentModel,
+  withTransaction,
+  type ClientSession,
+} from "@anymatch/db";
 import { auth } from "../../core/auth/index.js";
 import { ConflictError, InvalidOperationError, NotFoundError } from "../../core/errors.js";
+import { toRoleDto } from "./roles.mappers.js";
 
-type RoleDocument = {
-  _id: unknown;
-  name: string;
-  description: string;
-  color?: RoleColor | null;
-  permissions: string[];
-  system?: boolean | null;
-};
-
-function toRole(role: RoleDocument, memberCount: number) {
-  return {
-    id: String(role._id),
-    name: role.name,
-    description: role.description,
-    color: role.color ?? DEFAULT_ROLE_COLOR,
-    permissions: role.permissions,
-    system: role.system ?? false,
-    memberCount,
-  };
-}
-
-function isDuplicateKeyError(error: unknown) {
-  return (error as { code?: number }).code === 11000;
-}
-
-async function findEditableRole(id: string) {
-  const role = await RoleModel.findById(id);
+async function findEditableRole(id: string, session?: ClientSession) {
+  const role = await RoleModel.findById(id).session(session ?? null);
   if (!role) {
     throw new NotFoundError("Role");
   }
@@ -46,10 +29,9 @@ export async function listRoles() {
       { $group: { _id: "$role", users: { $addToSet: "$userId" } } },
     ]),
   ]);
-  // Distinct users, so someone holding a role in several tournaments counts once
   const memberCounts = new Map(counts.map((count) => [String(count._id), count.users.length]));
 
-  return roles.map((role) => toRole(role, memberCounts.get(String(role._id)) ?? 0));
+  return roles.map((role) => toRoleDto(role, memberCounts.get(String(role._id)) ?? 0));
 }
 
 export async function getRole(id: string) {
@@ -58,7 +40,7 @@ export async function getRole(id: string) {
     throw new NotFoundError("Role");
   }
   const users = await RoleAssignmentModel.distinct("userId", { role: role._id });
-  return toRole(role, users.length);
+  return toRoleDto(role, users.length);
 }
 
 export async function createRole(input: RoleInput) {
@@ -73,10 +55,11 @@ export async function updateRole(id: string, input: RoleInput) {
 }
 
 export async function deleteRole(id: string) {
-  const role = await findEditableRole(id);
-  // Role first: if stripping assignments fails, leftovers point at nothing and grant nothing
-  await role.deleteOne();
-  await RoleAssignmentModel.deleteMany({ role: role._id });
+  await withTransaction(async (session) => {
+    const role = await findEditableRole(id, session);
+    await role.deleteOne();
+    await RoleAssignmentModel.deleteMany({ role: role._id }, { session });
+  });
 }
 
 export async function assignRole(input: { userId: string; roleId: string; tournamentId?: string }) {
@@ -106,21 +89,26 @@ export async function assignRole(input: { userId: string; roleId: string; tourna
 }
 
 export async function unassignRole(assignmentId: string) {
-  const assignment = await RoleAssignmentModel.findById(assignmentId).populate<{
-    role: { _id: unknown; system?: boolean | null } | null;
-  }>("role", "system");
-  if (!assignment) {
-    throw new NotFoundError("Role assignment");
-  }
-
-  // Administrator is the only built-in role
-  const isInstanceAdmin = assignment.role?.system === true && assignment.tournament === null;
-  if (isInstanceAdmin) {
-    const adminCount = await RoleAssignmentModel.countDocuments({ role: assignment.role!._id, tournament: null });
-    if (adminCount <= 1) {
-      throw new InvalidOperationError("Cannot remove the last administrator");
+  await withTransaction(async (session) => {
+    const assignment = await RoleAssignmentModel.findById(assignmentId)
+      .session(session)
+      .populate<{ role: { _id: unknown; key?: string | null } | null }>("role", "key");
+    if (!assignment) {
+      throw new NotFoundError("Role assignment");
     }
-  }
 
-  await assignment.deleteOne();
+    const isInstanceAdmin = assignment.role?.key === ADMIN_ROLE_KEY && assignment.tournament === null;
+    if (isInstanceAdmin) {
+      await RoleModel.updateOne({ _id: assignment.role!._id }, { $set: { updatedAt: new Date() } }, { session });
+      const adminCount = await RoleAssignmentModel.countDocuments({
+        role: assignment.role!._id,
+        tournament: null,
+      }).session(session);
+      if (adminCount <= 1) {
+        throw new InvalidOperationError("Cannot remove the last administrator");
+      }
+    }
+
+    await assignment.deleteOne();
+  });
 }

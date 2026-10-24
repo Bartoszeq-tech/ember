@@ -15,6 +15,7 @@ import {
   updateRole,
 } from "./roles.service.js";
 
+const viewProcedure = permissionProcedure("roles.view");
 const manageProcedure = permissionProcedure("roles.manage");
 
 const roleFields = roleInput.extend({
@@ -24,9 +25,9 @@ const roleFields = roleInput.extend({
 });
 
 export const rolesRouter = router({
-  list: protectedProcedure.query(() => listRoles()),
+  list: viewProcedure.query(() => listRoles()),
 
-  byId: protectedProcedure.input(z.object({ id: objectId })).query(({ input }) => getRole(input.id)),
+  byId: viewProcedure.input(z.object({ id: objectId })).query(({ input }) => getRole(input.id)),
 
   permissionGroups: protectedProcedure.query(() => listPermissionGroups()),
 

@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { connectDb, disconnectDb, RoleAssignmentModel, RoleModel } from "@anymatch/db";
-import { ALL_PERMISSIONS } from "@anymatch/contracts";
+import { ADMIN_ROLE_KEY, ALL_PERMISSIONS } from "@anymatch/contracts";
 import { auth } from "../core/auth/index.js";
 import { env } from "../core/config/env.js";
 import { mongoClient } from "../core/db/client.js";
@@ -9,6 +9,7 @@ const email = env.DEFAULT_ADMIN_EMAIL;
 const usernameValue = env.DEFAULT_ADMIN_USERNAME;
 
 const adminRoleDefinition = {
+  key: ADMIN_ROLE_KEY,
   name: "Administrator",
   description: "Full access to everything",
   color: "red" as const,
@@ -26,16 +27,8 @@ if (!email || !usernameValue) {
 await connectDb(mongoClient);
 
 try {
-  // Roles used to have a unique `key`; drop its index so roles without one don't collide on null
-  const indexes = await RoleModel.collection.indexes();
-  if (indexes.some((index) => index.name === "key_1")) {
-    await RoleModel.collection.dropIndex("key_1");
-    await RoleModel.collection.updateMany({}, { $unset: { key: "" } });
-  }
-
-  // Administrator is the only built-in role, so `system` identifies it
   const adminRole = await RoleModel.findOneAndUpdate(
-    { system: true },
+    { key: ADMIN_ROLE_KEY },
     { $set: adminRoleDefinition },
     { upsert: true, new: true },
   );

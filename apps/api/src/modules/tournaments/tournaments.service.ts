@@ -1,14 +1,7 @@
 import type { CreateTournamentInput, UpdateTournamentInput } from "@anymatch/contracts";
-import { RoleAssignmentModel, TournamentModel } from "@anymatch/db";
+import { RoleAssignmentModel, TournamentModel, withTransaction } from "@anymatch/db";
 import { NotFoundError } from "../../core/errors.js";
-
-function toTournamentDto(tournament: { _id: unknown; name: string; game: string }) {
-  return {
-    id: String(tournament._id),
-    name: tournament.name,
-    game: tournament.game,
-  };
-}
+import { toTournamentDto } from "./tournaments.mappers.js";
 
 export async function listTournaments() {
   const tournaments = await TournamentModel.find().sort({ createdAt: -1 }).lean();
@@ -37,6 +30,11 @@ export async function updateTournament(id: string, input: UpdateTournamentInput)
 }
 
 export async function deleteTournament(id: string) {
-  await TournamentModel.deleteOne({ _id: id });
-  await RoleAssignmentModel.deleteMany({ tournament: id });
+  await withTransaction(async (session) => {
+    const { deletedCount } = await TournamentModel.deleteOne({ _id: id }, { session });
+    if (deletedCount === 0) {
+      throw new NotFoundError("Tournament");
+    }
+    await RoleAssignmentModel.deleteMany({ tournament: id }, { session });
+  });
 }

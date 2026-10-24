@@ -1,17 +1,8 @@
-import { DEFAULT_ROLE_COLOR, type RoleColor } from "@anymatch/contracts";
 import { RoleAssignmentModel } from "@anymatch/db";
 import { auth } from "../../core/auth/index.js";
 import { NotFoundError } from "../../core/errors.js";
+import { toRoleAssignmentDtos, type PopulatedAssignment } from "./users.mappers.js";
 
-type PopulatedAssignment = {
-  _id: unknown;
-  userId: string;
-  role: { _id: unknown; name: string; color?: RoleColor } | null;
-  tournament: { _id: unknown; name: string } | null;
-  createdAt: Date;
-};
-
-// Fields added by the username and two-factor plugins, which the adapter's user type doesn't include
 type PluginFields = { username?: string | null; twoFactorEnabled?: boolean | null };
 
 function findAssignments(filter: { userId?: string } = {}) {
@@ -20,25 +11,6 @@ function findAssignments(filter: { userId?: string } = {}) {
     .populate("role", "name color")
     .populate("tournament", "name")
     .lean<PopulatedAssignment[]>();
-}
-
-function toRoles(assignments: PopulatedAssignment[]) {
-  return assignments.flatMap((assignment) =>
-    assignment.role
-      ? [
-          {
-            assignmentId: String(assignment._id),
-            roleId: String(assignment.role._id),
-            name: assignment.role.name,
-            color: assignment.role.color ?? DEFAULT_ROLE_COLOR,
-            tournament: assignment.tournament
-              ? { id: String(assignment.tournament._id), name: assignment.tournament.name }
-              : null,
-            assignedAt: assignment.createdAt.toISOString(),
-          },
-        ]
-      : [],
-  );
 }
 
 export async function listUsers() {
@@ -53,7 +25,7 @@ export async function listUsers() {
     name: user.name,
     email: user.email,
     image: user.image ?? null,
-    roles: toRoles(assignments.filter((assignment) => assignment.userId === user.id)),
+    roles: toRoleAssignmentDtos(assignments.filter((assignment) => assignment.userId === user.id)),
   }));
 }
 
@@ -77,6 +49,6 @@ export async function getUser(id: string) {
     username: username ?? null,
     twoFactorEnabled: twoFactorEnabled ?? false,
     createdAt: new Date(user.createdAt).toISOString(),
-    roles: toRoles(assignments),
+    roles: toRoleAssignmentDtos(assignments),
   };
 }
