@@ -1,4 +1,5 @@
 import { router } from "./core/trpc/init.js";
+import { invitationsRouter } from "./modules/access/invitations.router.js";
 import { rolesRouter } from "./modules/access/roles.router.js";
 import { usersRouter } from "./modules/access/users.router.js";
 import { gamesRouter } from "./modules/games/games.router.js";
@@ -6,11 +7,15 @@ import { meRouter } from "./modules/me/me.router.js";
 import { tournamentsRouter } from "./modules/tournaments/tournaments.router.js";
 
 export const appRouter = router({
-  games: gamesRouter,
+  // Me
   me: meRouter,
-  roles: rolesRouter,
-  tournaments: tournamentsRouter,
+  // Access
+  invitations: invitationsRouter,
   users: usersRouter,
+  roles: rolesRouter,
+  // Tournaments
+  tournaments: tournamentsRouter,
+  games: gamesRouter,
 });
 
 export type AppRouter = typeof appRouter;

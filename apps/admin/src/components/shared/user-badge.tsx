@@ -3,21 +3,52 @@
 import { AtSignIcon, MailIcon } from "lucide-react";
 import { UserAvatar } from "@/components/shared/user-avatar";
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card";
+import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
+import { trpc } from "@/trpc/client";
 
-type UserBadgeProps = {
-  user: { name: string; email: string; image?: string | null; username?: string | null };
+type BadgeUser = { name: string; email: string; image?: string | null; username?: string | null };
+
+type UserBadgeProps = ({ user: BadgeUser; userId?: never } | { userId: string; user?: never }) & {
   className?: string;
 };
 
-export function UserBadge({ user, className }: UserBadgeProps) {
+export function UserBadge({ user, userId, className }: UserBadgeProps) {
+  if (user) {
+    return <UserBadgeView user={user} className={className} />;
+  }
+  return <FetchedUserBadge userId={userId} className={className} />;
+}
+
+function FetchedUserBadge({ userId, className }: { userId: string; className?: string }) {
+  const user = trpc.users.byId.useQuery({ id: userId }, { retry: false });
+
+  if (user.data) {
+    return <UserBadgeView user={user.data} className={className} />;
+  }
+  if (user.isPending) {
+    return <Skeleton className={cn("inline-block h-6 w-24 rounded-md align-middle", className)} />;
+  }
+  return (
+    <span
+      className={cn(
+        "inline-flex h-6 items-center rounded-md bg-secondary px-2.5 text-xs font-medium text-muted-foreground",
+        className,
+      )}
+    >
+      Unknown user
+    </span>
+  );
+}
+
+function UserBadgeView({ user, className }: { user: BadgeUser; className?: string }) {
   return (
     <HoverCard>
       <HoverCardTrigger
         delay={300}
         render={<span tabIndex={0} />}
         className={cn(
-          "inline-flex h-6 max-w-full min-w-0 cursor-pointer items-center gap-1.5 rounded-md bg-secondary py-1 pr-2.5 pl-1 text-xs font-medium text-secondary-foreground transition-colors duration-200 ease-out outline-none hover:bg-foreground/10 focus-visible:ring-[3px] focus-visible:ring-ring/50 data-popup-open:bg-foreground/10",
+          "inline-flex h-6 max-w-full min-w-0 cursor-pointer items-center select-none gap-1.5 rounded-md bg-secondary py-1 pr-2.5 pl-1 text-xs font-medium text-secondary-foreground transition-colors duration-200 ease-out outline-none hover:bg-foreground/10 focus-visible:ring-[3px] focus-visible:ring-ring/50 data-popup-open:bg-foreground/10",
           className,
         )}
       >

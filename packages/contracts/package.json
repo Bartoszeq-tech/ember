@@ -15,6 +15,7 @@
     "lint": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
+    "@anymatch/i18n": "workspace:*",
     "zod": "^3.24.1"
   },
   "devDependencies": {

@@ -1,118 +1,101 @@
 "use client";
 
-import { GlobeIcon, TrophyIcon, XIcon } from "lucide-react";
+import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Spinner } from "@/components/ui/spinner";
 import { usePermission } from "@/features/access/hooks/use-permissions";
-import { RoleBadge } from "@/features/roles/components/role-badge";
-import { formatRelative } from "@/lib/format";
+import { RoleChecklist, type RoleGrant } from "@/features/roles/components/role-checklist";
 import { getErrorMessage } from "@/trpc/errors";
 import { trpc } from "@/trpc/client";
 import type { UserDetail } from "@/trpc/types";
-import { AssignRoleForm } from "./assign-role-form";
 import { useUser } from "./user-boundary";
 
-type Assignment = UserDetail["roles"][number];
+const grantKey = (grant: RoleGrant) => `${grant.roleId}:${grant.tournamentId ?? "instance"}`;
 
-type ScopeGroup = { key: string; label: string; tournament: boolean; roles: Assignment[] };
-
-function groupByScope(roles: Assignment[]): ScopeGroup[] {
-  const groups = new Map<string, ScopeGroup>();
-  groups.set("instance", { key: "instance", label: "Instance-wide", tournament: false, roles: [] });
-
-  for (const role of roles) {
-    const key = role.tournament?.id ?? "instance";
-    if (!groups.has(key)) {
-      groups.set(key, { key, label: role.tournament!.name, tournament: true, roles: [] });
-    }
-    groups.get(key)!.roles.push(role);
-  }
-
-  return [...groups.values()].filter((group) => group.roles.length > 0);
+function toGrants(user: UserDetail) {
+  return user.roles.map((role) => ({
+    roleId: role.roleId,
+    tournamentId: role.tournament?.id ?? null,
+    assignmentId: role.assignmentId,
+  }));
 }
 
-function AssignmentRow({ role, userName, canManage }: { role: Assignment; userName: string; canManage: boolean }) {
+function UserRolesEditor({ user, canManage }: { user: UserDetail; canManage: boolean }) {
   const utils = trpc.useUtils();
-  const unassign = trpc.roles.unassign.useMutation({
-    onSuccess: async () => {
+  const current = toGrants(user);
+  const [draft, setDraft] = useState<RoleGrant[]>(current);
+  const [resets, setResets] = useState(0);
+
+  const draftKeys = new Set(draft.map(grantKey));
+  const currentKeys = new Set(current.map(grantKey));
+  const added = draft.filter((grant) => !currentKeys.has(grantKey(grant)));
+  const removed = current.filter((grant) => !draftKeys.has(grantKey(grant)));
+  const dirty = added.length > 0 || removed.length > 0;
+
+  const assign = trpc.roles.assign.useMutation();
+  const unassign = trpc.roles.unassign.useMutation();
+  const [saving, setSaving] = useState(false);
+
+  async function save() {
+    setSaving(true);
+    try {
       await Promise.all([
-        utils.users.invalidate(),
-        utils.roles.list.invalidate(),
-        utils.me.permissions.invalidate(),
+        ...removed.map((grant) => unassign.mutateAsync({ assignmentId: grant.assignmentId })),
+        ...added.map((grant) =>
+          assign.mutateAsync({ userId: user.id, roleId: grant.roleId, tournamentId: grant.tournamentId ?? undefined }),
+        ),
       ]);
-      toast.success(`Removed “${role.name}” from ${userName}`);
-    },
-    onError: (error) => toast.error(getErrorMessage(error, "Could not remove the role")),
-  });
+      toast.success(`Updated ${user.name}'s roles`);
+    } catch (error) {
+      toast.error(getErrorMessage(error, "Could not update the roles"));
+    } finally {
+      await Promise.all([utils.users.invalidate(), utils.roles.list.invalidate(), utils.me.permissions.invalidate()]);
+      setSaving(false);
+    }
+  }
 
   return (
-    <li className="flex items-center justify-between gap-3 py-2.5">
-      <RoleBadge role={role} />
-      <div className="flex items-center gap-2">
-        <span className="text-xs text-muted-foreground" title={new Date(role.assignedAt).toLocaleString()}>
-          Assigned {formatRelative(new Date(role.assignedAt))}
-        </span>
-        {canManage && (
+    <Card>
+      <CardHeader>
+        <CardTitle>Roles</CardTitle>
+        <CardDescription>
+          {canManage
+            ? "Tick a role to grant it everywhere, or limit it to specific tournaments."
+            : "What this user can do, and where."}
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <RoleChecklist key={resets} value={draft} onChange={setDraft} disabled={saving} readOnly={!canManage} />
+      </CardContent>
+      {canManage && (
+        <CardFooter className="justify-end gap-2 border-t">
           <Button
-            variant="ghost"
-            size="icon-xs"
-            aria-label={`Remove ${role.name}${role.tournament ? ` in ${role.tournament.name}` : ""}`}
-            disabled={unassign.isPending}
-            onClick={() => unassign.mutate({ assignmentId: role.assignmentId })}
+            variant="outline"
+            disabled={!dirty || saving}
+            onClick={() => {
+              setDraft(current);
+              setResets((count) => count + 1);
+            }}
           >
-            {unassign.isPending ? <Spinner /> : <XIcon />}
+            Reset
           </Button>
-        )}
-      </div>
-    </li>
+          <Button disabled={!dirty || saving} onClick={save}>
+            {saving && <Spinner />}
+            Save changes
+          </Button>
+        </CardFooter>
+      )}
+    </Card>
   );
 }
 
 export function UserRoles() {
   const user = useUser();
   const { allowed: canManage } = usePermission("roles.manage");
-  const groups = groupByScope(user.roles);
 
-  return (
-    <div className="grid gap-6">
-      <Card>
-        <CardHeader>
-          <CardTitle>Assigned roles</CardTitle>
-          <CardDescription>
-            Instance-wide roles apply everywhere. Tournament roles only grant their tournament permissions there.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="grid gap-5">
-          {groups.length === 0 && <p className="text-sm text-muted-foreground">No roles assigned.</p>}
-          {groups.map((group) => (
-            <section key={group.key} className="grid gap-1">
-              <h3 className="flex items-center gap-1.5 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-                {group.tournament ? <TrophyIcon className="size-3.5" /> : <GlobeIcon className="size-3.5" />}
-                {group.label}
-              </h3>
-              <ul className="divide-y">
-                {group.roles.map((role) => (
-                  <AssignmentRow key={role.assignmentId} role={role} userName={user.name} canManage={canManage} />
-                ))}
-              </ul>
-            </section>
-          ))}
-        </CardContent>
-      </Card>
-
-      {canManage && (
-        <Card>
-          <CardHeader>
-            <CardTitle>Assign a role</CardTitle>
-            <CardDescription>Pick a role and where it applies.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <AssignRoleForm user={user} />
-          </CardContent>
-        </Card>
-      )}
-    </div>
-  );
+  // Remount on every server change so the draft starts from what's actually saved
+  const version = user.roles.map((role) => role.assignmentId).join(",");
+  return <UserRolesEditor key={version} user={user} canManage={canManage} />;
 }

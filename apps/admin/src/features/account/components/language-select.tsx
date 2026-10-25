@@ -14,7 +14,7 @@ const localeFlags: Record<Locale, string> = {
   pl: "/flags/pl.svg",
 };
 
-const items: IconSelectItem<Locale>[] = locales.map((locale) => ({
+export const localeItems: IconSelectItem<Locale>[] = locales.map((locale) => ({
   value: locale,
   label: localeNames[locale],
   icon: (
@@ -40,5 +40,5 @@ export function LanguageSelect({ id, className }: { id?: string; className?: str
     });
   }
 
-  return <IconSelect id={id} items={items} value={selected} onValueChange={changeLocale} className={cn("w-44", className)} />;
+  return <IconSelect id={id} items={localeItems} value={selected} onValueChange={changeLocale} className={cn("w-44", className)} />;
 }

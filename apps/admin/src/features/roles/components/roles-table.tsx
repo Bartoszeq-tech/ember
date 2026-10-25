@@ -3,7 +3,6 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ALL_PERMISSIONS } from "@anymatch/contracts";
 import type { ColumnDef } from "@tanstack/react-table";
 import { EyeIcon, LockIcon, MoreHorizontalIcon, PencilIcon, PlusIcon, Trash2Icon } from "lucide-react";
 import { DataTable, DataTableSortHeader } from "@/components/shared/data-table";
@@ -21,22 +20,10 @@ import { rolePath, rolesPath } from "@/config/navigation";
 import { usePermission } from "@/features/access/hooks/use-permissions";
 import { trpc } from "@/trpc/client";
 import type { PermissionGroup, Role } from "@/trpc/types";
+import { summarizeRoleScope } from "../role-scope";
 import { DeleteRoleDialog } from "./delete-role-dialog";
 import { RoleBadge } from "./role-badge";
 import { ScopeBadge } from "./scope-badge";
-
-function summarize(role: Role, groups: PermissionGroup[]) {
-  const granted = new Set(role.permissions);
-  const fullAccess = granted.has(ALL_PERMISSIONS);
-  const permissions = groups
-    .flatMap((group) => group.permissions)
-    .filter((permission) => fullAccess || granted.has(permission.key));
-
-  return {
-    hasInstance: permissions.some((permission) => !permission.tournamentScoped),
-    hasTournament: permissions.some((permission) => permission.tournamentScoped),
-  };
-}
 
 type RoleActionsProps = {
   role: Role;
@@ -127,7 +114,7 @@ function buildColumns(
       header: "Applies to",
       enableSorting: false,
       cell: ({ row }) => {
-        const summary = summarize(row.original, groups);
+        const summary = summarizeRoleScope(row.original, groups);
         return (
           <div className="flex flex-wrap gap-1.5">
             {summary.hasInstance && <ScopeBadge tournamentScoped={false} />}

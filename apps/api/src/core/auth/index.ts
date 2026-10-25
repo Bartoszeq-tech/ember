@@ -27,6 +27,11 @@ export const auth = betterAuth({
     discord: { clientId: env.DISCORD_CLIENT_ID, clientSecret: env.DISCORD_CLIENT_SECRET, disableSignUp: true },
     twitch: { clientId: env.TWITCH_CLIENT_ID, clientSecret: env.TWITCH_CLIENT_SECRET, disableSignUp: true },
   },
+  user: {
+    additionalFields: {
+      locale: { type: "string", required: false, input: false },
+    },
+  },
   account: {
     accountLinking: {
       enabled: true,

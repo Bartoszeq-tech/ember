@@ -1,7 +1,7 @@
 import { TRPCClientError } from "@trpc/client";
 import type { AppRouter } from "@anymatch/api/router";
 
-type ErrorCode = "UNAUTHORIZED" | "FORBIDDEN" | "NOT_FOUND";
+type ErrorCode = "UNAUTHORIZED" | "FORBIDDEN" | "NOT_FOUND" | "CONFLICT";
 
 export function hasErrorCode(error: unknown, code: ErrorCode): boolean {
   return error instanceof TRPCClientError && (error as TRPCClientError<AppRouter>).data?.code === code;

@@ -1,5 +1,19 @@
 export { objectId, objectIdPattern } from "./common.js";
 export {
+  acceptInvitationInput,
+  createInvitationInput,
+  invitationRoleInput,
+  newPassword,
+  PASSWORD_MAX_LENGTH,
+  PASSWORD_MIN_LENGTH,
+  username,
+  USERNAME_MAX_LENGTH,
+  USERNAME_MIN_LENGTH,
+  type AcceptInvitationInput,
+  type CreateInvitationInput,
+  type InvitationRoleInput,
+} from "./invitations.js";
+export {
   ADMIN_ROLE_KEY,
   ALL_PERMISSIONS,
   DEFAULT_ROLE_COLOR,

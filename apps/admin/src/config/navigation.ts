@@ -178,6 +178,10 @@ export function userPath(id: string) {
   return `${usersPath}/${id}`;
 }
 
+export const invitationsPath = `${usersPath}/invitations`;
+
+export const inviteUserPath = `${usersPath}/invite`;
+
 export function getUserNavigation(id: string): SubNavItem[] {
   const base = userPath(id);
   return [
@@ -200,6 +204,8 @@ export const segmentLabels: Record<string, string> = {
   users: "Users",
   roles: "Roles",
   new: "New",
+  invite: "Invite",
+  invitations: "Invitations",
   account: "Account",
   security: "Security",
   sessions: "Sessions",

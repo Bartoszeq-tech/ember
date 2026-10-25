@@ -187,6 +187,9 @@ importers:
 
   packages/contracts:
     dependencies:
+      '@anymatch/i18n':
+        specifier: workspace:*
+        version: link:../i18n
       zod:
         specifier: ^3.24.1
         version: 3.25.76

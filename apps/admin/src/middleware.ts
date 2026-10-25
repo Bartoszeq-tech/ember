@@ -17,5 +17,6 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!api|trpc|_next/static|_next/image|favicon.ico).*)"],
+  // Skips files from public/ (anything with an extension) so images load without a session
+  matcher: ["/((?!api|trpc|_next/static|_next/image|favicon.ico|.*\\..*).*)"],
 };
