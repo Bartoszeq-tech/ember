@@ -8,6 +8,7 @@ import {
   ScrollTextIcon,
   ShieldIcon,
   SwordsIcon,
+  UserPenIcon,
   UserPlusIcon,
   HistoryIcon,
   LayoutDashboardIcon,
@@ -186,9 +187,10 @@ export function getUserNavigation(id: string): SubNavItem[] {
   const base = userPath(id);
   return [
     { title: "Overview", href: base, icon: CircleUserRoundIcon, exact: true },
+    { title: "Account", href: `${base}/account`, icon: UserPenIcon, permission: "users.manage" },
+    { title: "Security", href: `${base}/security`, icon: LockKeyholeIcon, permission: "users.manage" },
     { title: "Roles", href: `${base}/roles`, icon: ShieldCheckIcon },
     { title: "Activity", href: `${base}/activity`, icon: HistoryIcon, comingSoon: true },
-    { title: "Sessions", href: `${base}/sessions`, icon: MonitorSmartphoneIcon, comingSoon: true },
   ];
 }
 

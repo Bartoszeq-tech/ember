@@ -1,5 +1,6 @@
 import { betterAuth } from "better-auth";
 import { mongodbAdapter } from "better-auth/adapters/mongodb";
+import { APIError } from "better-auth/api";
 import { twoFactor, username } from "better-auth/plugins";
 import { env } from "../config/env.js";
 import { mongoClient } from "../db/client.js";
@@ -30,6 +31,25 @@ export const auth = betterAuth({
   user: {
     additionalFields: {
       locale: { type: "string", required: false, input: false },
+      suspended: { type: "boolean", required: false, defaultValue: false, input: false },
+      suspendedAt: { type: "date", required: false, input: false },
+      suspendedReason: { type: "string", required: false, input: false },
+    },
+  },
+  databaseHooks: {
+    session: {
+      create: {
+        // Every sign-in path (password, social, 2FA) ends by creating a session, so this is the one gate
+        async before(session, context) {
+          const user = await context?.context.internalAdapter.findUserById(session.userId);
+          if (user && (user as typeof user & { suspended?: boolean }).suspended) {
+            throw new APIError("FORBIDDEN", {
+              code: "ACCOUNT_SUSPENDED",
+              message: "This account is suspended. Contact an administrator.",
+            });
+          }
+        },
+      },
     },
   },
   account: {

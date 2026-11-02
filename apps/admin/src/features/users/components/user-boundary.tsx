@@ -6,10 +6,12 @@ import { CalendarIcon, MailIcon, UserRoundXIcon } from "lucide-react";
 import { SubNav } from "@/components/layout/sub-nav";
 import { ErrorAlert } from "@/components/shared/error-alert";
 import { UserAvatar } from "@/components/shared/user-avatar";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getUserNavigation, usersPath } from "@/config/navigation";
+import { usePermissions } from "@/features/access/hooks/use-permissions";
 import { hasErrorCode } from "@/trpc/errors";
 import { trpc } from "@/trpc/client";
 import type { UserDetail } from "@/trpc/types";
@@ -69,7 +71,10 @@ function UserHeader({ user }: { user: UserDetail }) {
     <div className="flex min-w-0 items-center gap-4">
       <UserAvatar user={user} className="size-14" fallbackClassName="font-heading text-lg font-semibold" />
       <div className="grid min-w-0 gap-1">
-        <h1 className="truncate font-heading text-lg font-semibold tracking-wide uppercase">{user.name}</h1>
+        <div className="flex min-w-0 items-center gap-2">
+          <h1 className="truncate font-heading text-lg font-semibold tracking-wide uppercase">{user.name}</h1>
+          {user.suspended && <Badge variant="destructive">Suspended</Badge>}
+        </div>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
           <span className="flex min-w-0 items-center gap-1.5">
             <MailIcon className="size-3.5 shrink-0" />
@@ -88,6 +93,7 @@ function UserHeader({ user }: { user: UserDetail }) {
 // Loads the user from the URL and lays out the header and section nav shared by every user page
 export function UserBoundary({ userId, children }: { userId: string; children: React.ReactNode }) {
   const user = trpc.users.byId.useQuery({ id: userId }, { retry: false });
+  const { can } = usePermissions();
 
   if (user.isPending) {
     return <UserSkeleton />;
@@ -102,7 +108,10 @@ export function UserBoundary({ userId, children }: { userId: string; children: R
       <UserHeader user={user.data} />
       <div className="grid gap-6 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-8">
         <aside className="lg:sticky lg:top-20 lg:self-start">
-          <SubNav label="User" items={getUserNavigation(user.data.id)} />
+          <SubNav
+            label="User"
+            items={getUserNavigation(user.data.id).filter((item) => !item.permission || can(item.permission))}
+          />
         </aside>
         <div className="min-w-0 max-w-3xl">{children}</div>
       </div>

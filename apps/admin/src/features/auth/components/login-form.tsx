@@ -20,6 +20,7 @@ const oauthErrorMessages: Record<string, string> = {
   signup_disabled:
     "No matching account. Social login only works for existing admins with a verified matching email.",
   account_not_linked: "This social account isn't linked to an admin account.",
+  ACCOUNT_SUSPENDED: "This account is suspended. Contact an administrator.",
 };
 
 function describeOAuthError(code: string) {

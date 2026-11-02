@@ -21,9 +21,6 @@ Stop infra with `pnpm docker:down`.
 
 ## TODO
 
-- i18n
-- Admin users
-- Admin roles
 - Instance settings
 - Overview
 - Tournaments
@@ -31,7 +28,3 @@ Stop infra with `pnpm docker:down`.
 - - Brackets
 - - Modules
 - - Themes / Overlays
-- Account
-- - Password Reset
-- - Enable/Disable 2FA
-- - Add/Remove passkey

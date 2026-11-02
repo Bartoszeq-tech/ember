@@ -106,6 +106,7 @@ const columns: ColumnDef<UserRow>[] = [
             <span className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
               <span className="truncate">{user.email}</span>
               {!user.emailVerified && <span className="shrink-0 text-destructive">· Unverified</span>}
+              {user.suspended && <span className="shrink-0 text-destructive">· Suspended</span>}
             </span>
           </div>
         </div>

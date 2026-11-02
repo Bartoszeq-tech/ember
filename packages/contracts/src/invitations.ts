@@ -20,6 +20,8 @@ export const newPassword = z
   .min(PASSWORD_MIN_LENGTH, `Use at least ${PASSWORD_MIN_LENGTH} characters`)
   .max(PASSWORD_MAX_LENGTH, `Use at most ${PASSWORD_MAX_LENGTH} characters`);
 
+export const email = z.string().trim().toLowerCase().email("Enter a valid email address");
+
 export const displayName = z.string().trim().min(1, "Enter a display name").max(50, "Keep it under 50 characters");
 
 export const invitationRoleInput = z.object({
@@ -28,7 +30,7 @@ export const invitationRoleInput = z.object({
 });
 
 export const createInvitationInput = z.object({
-  email: z.string().trim().toLowerCase().email("Enter a valid email address"),
+  email,
   username,
   name: displayName,
   locale: z.enum(locales),

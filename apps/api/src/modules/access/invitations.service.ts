@@ -32,9 +32,9 @@ function invitationUrl(token: string) {
   return url.toString();
 }
 
-const activeFilter = () => ({ status: "pending", expiresAt: { $gt: new Date() } });
+export const activeFilter = () => ({ status: "pending", expiresAt: { $gt: new Date() } });
 
-async function assertUsernameFree(username: string, exceptInvitationId?: unknown) {
+export async function assertUsernameFree(username: string, exceptInvitationId?: unknown) {
   const ctx = await auth.$context;
   const [user, invitation] = await Promise.all([
     ctx.adapter.findOne({ model: "user", where: [{ field: "username", value: username }] }),

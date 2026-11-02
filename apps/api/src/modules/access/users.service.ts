@@ -1,9 +1,48 @@
-import { RoleAssignmentModel } from "@anymatch/db";
+import {
+  ADMIN_ROLE_KEY,
+  type SuspendUserInput,
+  type UpdateUserEmailInput,
+  type UpdateUserProfileInput,
+} from "@anymatch/contracts";
+import { InvitationModel, RoleAssignmentModel, RoleModel } from "@anymatch/db";
 import { auth } from "../../core/auth/index.js";
-import { NotFoundError } from "../../core/errors.js";
+import { env } from "../../core/config/env.js";
+import { ConflictError, InvalidOperationError, NotFoundError } from "../../core/errors.js";
+import { activeFilter, assertUsernameFree } from "./invitations.service.js";
 import { toRoleAssignmentDtos, type PopulatedAssignment } from "./users.mappers.js";
 
-type PluginFields = { username?: string | null; displayUsername?: string | null; twoFactorEnabled?: boolean | null };
+type AuthUser = { id: string; name: string; email: string; emailVerified: boolean; image?: string | null; createdAt: Date };
+
+type ExtraFields = {
+  username?: string | null;
+  displayUsername?: string | null;
+  twoFactorEnabled?: boolean | null;
+  suspended?: boolean | null;
+  suspendedAt?: Date | string | null;
+  suspendedReason?: string | null;
+};
+
+function toUserDto(authUser: AuthUser, assignments: PopulatedAssignment[]) {
+  const user = authUser as AuthUser & ExtraFields;
+  return {
+    id: user.id,
+    name: user.name,
+    email: user.email,
+    emailVerified: user.emailVerified,
+    image: user.image ?? null,
+    username: user.username ?? null,
+    displayUsername: user.displayUsername ?? null,
+    twoFactorEnabled: user.twoFactorEnabled ?? false,
+    suspended: user.suspended
+      ? {
+          at: user.suspendedAt ? new Date(user.suspendedAt).toISOString() : null,
+          reason: user.suspendedReason || null,
+        }
+      : null,
+    createdAt: new Date(user.createdAt).toISOString(),
+    roles: toRoleAssignmentDtos(assignments),
+  };
+}
 
 function findAssignments(filter: { userId?: string } = {}) {
   return RoleAssignmentModel.find(filter)
@@ -20,21 +59,12 @@ export async function listUsers() {
     findAssignments(),
   ]);
 
-  return users.map((user) => {
-    const { username, displayUsername, twoFactorEnabled } = user as typeof user & PluginFields;
-    return {
-      id: user.id,
-      name: user.name,
-      email: user.email,
-      emailVerified: user.emailVerified,
-      image: user.image ?? null,
-      username: username ?? null,
-      displayUsername: displayUsername ?? null,
-      twoFactorEnabled: twoFactorEnabled ?? false,
-      createdAt: new Date(user.createdAt).toISOString(),
-      roles: toRoleAssignmentDtos(assignments.filter((assignment) => assignment.userId === user.id)),
-    };
-  });
+  return users.map((user) =>
+    toUserDto(
+      user,
+      assignments.filter((assignment) => assignment.userId === user.id),
+    ),
+  );
 }
 
 export async function getUser(id: string) {
@@ -46,18 +76,141 @@ export async function getUser(id: string) {
   if (!user) {
     throw new NotFoundError("User");
   }
-  const { username, displayUsername, twoFactorEnabled } = user as typeof user & PluginFields;
+  return toUserDto(user, assignments);
+}
 
-  return {
-    id: user.id,
-    name: user.name,
-    email: user.email,
-    emailVerified: user.emailVerified,
-    image: user.image ?? null,
-    username: username ?? null,
-    displayUsername: displayUsername ?? null,
-    twoFactorEnabled: twoFactorEnabled ?? false,
-    createdAt: new Date(user.createdAt).toISOString(),
-    roles: toRoleAssignmentDtos(assignments),
-  };
+async function findUser(id: string) {
+  const ctx = await auth.$context;
+  const user = await ctx.internalAdapter.findUserById(id);
+  if (!user) {
+    throw new NotFoundError("User");
+  }
+  return user as typeof user & ExtraFields;
+}
+
+export async function updateUserProfile(id: string, input: UpdateUserProfileInput) {
+  const ctx = await auth.$context;
+  const user = await findUser(id);
+  const username = input.username.toLowerCase();
+  // better-auth's username hook can't tell this user apart from others here, so only send a changed username
+  const usernameChanged = username !== user.username;
+  if (usernameChanged) {
+    await assertUsernameFree(username);
+  }
+  await ctx.internalAdapter.updateUser(id, {
+    name: input.name,
+    displayUsername: input.username,
+    ...(usernameChanged && { username }),
+  });
+}
+
+export async function updateUserEmail(id: string, input: UpdateUserEmailInput) {
+  const ctx = await auth.$context;
+  const user = await findUser(id);
+  if (input.email === user.email) {
+    return;
+  }
+  const [existingUser, pendingInvitation] = await Promise.all([
+    ctx.internalAdapter.findUserByEmail(input.email),
+    InvitationModel.exists({ ...activeFilter(), email: input.email }),
+  ]);
+  if (existingUser) {
+    throw new ConflictError("A user with this email already exists");
+  }
+  if (pendingInvitation) {
+    throw new ConflictError("This email has a pending invitation");
+  }
+  // Set by an administrator, so there's no confirmation step to wait for
+  await ctx.internalAdapter.updateUser(id, { email: input.email, emailVerified: true });
+}
+
+export async function sendUserPasswordReset(id: string) {
+  const user = await findUser(id);
+  await auth.api.requestPasswordReset({
+    body: { email: user.email, redirectTo: new URL("/auth/reset-password", env.CORS_ORIGIN).toString() },
+  });
+}
+
+export async function disableUserTwoFactor(id: string) {
+  const ctx = await auth.$context;
+  const user = await findUser(id);
+  if (!user.twoFactorEnabled) {
+    throw new InvalidOperationError("Two-factor authentication is already off");
+  }
+  await ctx.internalAdapter.updateUser(id, { twoFactorEnabled: false });
+  await ctx.adapter.deleteMany({ model: "twoFactor", where: [{ field: "userId", value: id }] });
+}
+
+export async function revokeUserSessions(id: string) {
+  const ctx = await auth.$context;
+  await findUser(id);
+  const sessions = await ctx.internalAdapter.listSessions(id);
+  if (sessions.length > 0) {
+    await ctx.internalAdapter.deleteSessions(sessions.map((session) => session.token));
+  }
+  return { count: sessions.length };
+}
+
+// Suspended admins can't sign in, so they don't count towards keeping the instance manageable
+async function isLastActiveAdmin(userId: string) {
+  const adminRole = await RoleModel.findOne({ key: ADMIN_ROLE_KEY }, "_id").lean();
+  if (!adminRole) {
+    return false;
+  }
+  const adminIds: string[] = await RoleAssignmentModel.distinct("userId", { role: adminRole._id, tournament: null });
+  if (!adminIds.includes(userId)) {
+    return false;
+  }
+  const ctx = await auth.$context;
+  const others = await Promise.all(
+    adminIds.filter((adminId) => adminId !== userId).map((adminId) => ctx.internalAdapter.findUserById(adminId)),
+  );
+  return !others.some((admin) => admin && !(admin as typeof admin & ExtraFields).suspended);
+}
+
+function assertNotSelf(id: string, actorId: string, message: string) {
+  if (id === actorId) {
+    throw new InvalidOperationError(message);
+  }
+}
+
+export async function suspendUser(id: string, input: SuspendUserInput, actorId: string) {
+  assertNotSelf(id, actorId, "You can't suspend your own account");
+  const ctx = await auth.$context;
+  const user = await findUser(id);
+  if (user.suspended) {
+    throw new InvalidOperationError("This user is already suspended");
+  }
+  if (await isLastActiveAdmin(id)) {
+    throw new InvalidOperationError("Cannot suspend the last active administrator");
+  }
+
+  await ctx.internalAdapter.updateUser(id, {
+    suspended: true,
+    suspendedAt: new Date(),
+    suspendedReason: input.reason || null,
+  });
+  await revokeUserSessions(id);
+}
+
+export async function unsuspendUser(id: string) {
+  const ctx = await auth.$context;
+  const user = await findUser(id);
+  if (!user.suspended) {
+    throw new InvalidOperationError("This user isn't suspended");
+  }
+  await ctx.internalAdapter.updateUser(id, { suspended: false, suspendedAt: null, suspendedReason: null });
+}
+
+export async function deleteUser(id: string, actorId: string) {
+  assertNotSelf(id, actorId, "You can't delete your own account");
+  const ctx = await auth.$context;
+  await findUser(id);
+  if (await isLastActiveAdmin(id)) {
+    throw new InvalidOperationError("Cannot delete the last active administrator");
+  }
+
+  await ctx.adapter.deleteMany({ model: "twoFactor", where: [{ field: "userId", value: id }] });
+  await ctx.internalAdapter.deleteUser(id);
+  await RoleAssignmentModel.deleteMany({ userId: id });
 }

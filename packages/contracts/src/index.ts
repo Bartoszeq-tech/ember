@@ -3,6 +3,7 @@ export {
   acceptInvitationInput,
   createInvitationInput,
   displayName,
+  email,
   invitationRoleInput,
   newPassword,
   PASSWORD_MAX_LENGTH,
@@ -29,3 +30,11 @@ export {
   type CreateTournamentInput,
   type UpdateTournamentInput,
 } from "./tournaments.js";
+export {
+  suspendUserInput,
+  updateUserEmailInput,
+  updateUserProfileInput,
+  type SuspendUserInput,
+  type UpdateUserEmailInput,
+  type UpdateUserProfileInput,
+} from "./users.js";
