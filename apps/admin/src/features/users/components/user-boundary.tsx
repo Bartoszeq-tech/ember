@@ -101,7 +101,7 @@ export function UserBoundary({ userId, children }: { userId: string; children: R
     <UserContext.Provider value={user.data}>
       <UserHeader user={user.data} />
       <div className="grid gap-6 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-8">
-        <aside className="lg:sticky lg:top-6 lg:self-start">
+        <aside className="lg:sticky lg:top-20 lg:self-start">
           <SubNav label="User" items={getUserNavigation(user.data.id)} />
         </aside>
         <div className="min-w-0 max-w-3xl">{children}</div>
