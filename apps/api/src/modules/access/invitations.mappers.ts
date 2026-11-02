@@ -14,7 +14,7 @@ export function toInvitationDto(invitation: PopulatedInvitation, inviterName: st
     id: String(invitation._id),
     email: invitation.email,
     username: invitation.displayUsername,
-    name: [invitation.firstName, invitation.lastName].filter(Boolean).join(" "),
+    name: invitation.name,
     locale: invitation.locale,
     roles: invitation.roles.flatMap(({ role, tournament }) =>
       role

@@ -18,8 +18,8 @@ export default function InvitationEmail({ inviterName, url, expiresInDays }: Inv
     >
       <Paragraph>Hi,</Paragraph>
       <Paragraph>
-        {inviterName} invited you to the AnyMatch admin panel. Click the button below to choose your username and
-        password and finish setting up your account.
+        {inviterName} invited you to the AnyMatch admin panel. Click the button below to set your password and
+        finish setting up your account.
       </Paragraph>
       <PrimaryButton href={url}>Accept invitation</PrimaryButton>
       <Callout>

@@ -3,6 +3,7 @@ import { UserAvatar } from "@/components/shared/user-avatar";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import type { SessionUser } from "@/lib/auth/session";
+import { userHandle } from "@/lib/users";
 import { cn } from "@/lib/utils";
 import { PreferencesCard } from "./preferences-card";
 
@@ -26,6 +27,7 @@ function EmailStatus({ verified }: { verified?: boolean }) {
 
 function ProfileHero({ user }: { user: SessionUser }) {
   const memberSince = user.createdAt ? memberSinceFormat.format(new Date(user.createdAt)) : null;
+  const handle = userHandle(user);
 
   return (
     <Card className="pt-0">
@@ -44,14 +46,14 @@ function ProfileHero({ user }: { user: SessionUser }) {
           <h2 className="truncate text-xl font-semibold leading-tight">{user.name}</h2>
           {/* One line tall: anything that doesn't fit wraps onto a hidden second line instead of squeezing */}
           <div className="flex h-5 flex-wrap items-center gap-x-4 overflow-hidden text-sm text-muted-foreground">
-            {user.username && (
+            {handle && (
               <span className="flex min-w-0 items-center gap-1.5">
                 <AtSignIcon className="size-3.5 shrink-0" />
-                <span className="truncate">{user.username}</span>
+                <span className="truncate">{handle}</span>
               </span>
             )}
             {/* Leading the line it truncates; after the username it would rather wrap out of sight */}
-            <span className={cn("flex items-center gap-1.5", user.username ? "shrink-0" : "min-w-0")}>
+            <span className={cn("flex items-center gap-1.5", handle ? "shrink-0" : "min-w-0")}>
               <MailIcon className="size-3.5 shrink-0" />
               <span className="truncate">{user.email}</span>
             </span>
@@ -69,6 +71,8 @@ function ProfileHero({ user }: { user: SessionUser }) {
 }
 
 export function ProfileOverview({ user }: { user: SessionUser }) {
+  const handle = userHandle(user);
+
   return (
     <div className="grid gap-6">
       <ProfileHero user={user} />
@@ -82,8 +86,8 @@ export function ProfileOverview({ user }: { user: SessionUser }) {
           <dl className="divide-y">
             <DetailRow label="Display name">{user.name}</DetailRow>
             <DetailRow label="Username">
-              {user.username ? (
-                <span className="font-mono text-xs">@{user.username}</span>
+              {handle ? (
+                <span className="font-mono text-xs">@{handle}</span>
               ) : (
                 <span className="text-muted-foreground">Not set</span>
               )}

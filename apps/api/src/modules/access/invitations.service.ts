@@ -123,8 +123,7 @@ export async function createInvitation({ sendEmail: shouldEmail, ...input }: Cre
     email: input.email,
     username,
     displayUsername: input.username,
-    firstName: input.firstName,
-    lastName: input.lastName,
+    name: input.name,
     locale: input.locale,
     roles: roles.map((role) => ({ role: role.roleId, tournament: role.tournamentId })),
     invitedBy: inviterId,
@@ -188,8 +187,7 @@ export async function previewInvitation(token: string) {
   return {
     email: invitation.email,
     username: invitation.displayUsername,
-    firstName: invitation.firstName,
-    lastName: invitation.lastName,
+    name: invitation.name,
     locale: invitation.locale,
     invitedBy: await findInviterName(invitation.invitedBy),
     expiresAt: invitation.expiresAt.toISOString(),
@@ -218,7 +216,7 @@ export async function acceptInvitation({ token, password, ...profile }: AcceptIn
   try {
     const user = await ctx.internalAdapter.createUser({
       email: invitation.email,
-      name: [profile.firstName, profile.lastName].filter(Boolean).join(" ") || invitation.displayUsername,
+      name: profile.name,
       emailVerified: true,
       username: invitation.username,
       displayUsername: invitation.displayUsername,

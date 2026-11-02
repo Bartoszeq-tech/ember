@@ -2,6 +2,7 @@ export { objectId, objectIdPattern } from "./common.js";
 export {
   acceptInvitationInput,
   createInvitationInput,
+  displayName,
   invitationRoleInput,
   newPassword,
   PASSWORD_MAX_LENGTH,

@@ -83,7 +83,7 @@ export function DataTable<TData, TValue>({
             {table.getHeaderGroups().map((headerGroup) => (
               <TableRow key={headerGroup.id}>
                 {headerGroup.headers.map((header) => (
-                  <TableHead key={header.id} className="first:pl-5 last:pr-5">
+                  <TableHead key={header.id} className={cn("first:pl-5 last:pr-5", header.column.columnDef.meta?.className)}>
                     {header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}
                   </TableHead>
                 ))}
@@ -95,7 +95,7 @@ export function DataTable<TData, TValue>({
               Array.from({ length: 3 }, (_, index) => (
                 <TableRow key={index}>
                   {table.getVisibleLeafColumns().map((column) => (
-                    <TableCell key={column.id} className="first:pl-5 last:pr-5">
+                    <TableCell key={column.id} className={cn("first:pl-5 last:pr-5", column.columnDef.meta?.className)}>
                       <Skeleton className="h-5 w-full max-w-40" />
                     </TableCell>
                   ))}

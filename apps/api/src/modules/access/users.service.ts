@@ -3,7 +3,7 @@ import { auth } from "../../core/auth/index.js";
 import { NotFoundError } from "../../core/errors.js";
 import { toRoleAssignmentDtos, type PopulatedAssignment } from "./users.mappers.js";
 
-type PluginFields = { username?: string | null; twoFactorEnabled?: boolean | null };
+type PluginFields = { username?: string | null; displayUsername?: string | null; twoFactorEnabled?: boolean | null };
 
 function findAssignments(filter: { userId?: string } = {}) {
   return RoleAssignmentModel.find(filter)
@@ -20,13 +20,21 @@ export async function listUsers() {
     findAssignments(),
   ]);
 
-  return users.map((user) => ({
-    id: user.id,
-    name: user.name,
-    email: user.email,
-    image: user.image ?? null,
-    roles: toRoleAssignmentDtos(assignments.filter((assignment) => assignment.userId === user.id)),
-  }));
+  return users.map((user) => {
+    const { username, displayUsername, twoFactorEnabled } = user as typeof user & PluginFields;
+    return {
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      emailVerified: user.emailVerified,
+      image: user.image ?? null,
+      username: username ?? null,
+      displayUsername: displayUsername ?? null,
+      twoFactorEnabled: twoFactorEnabled ?? false,
+      createdAt: new Date(user.createdAt).toISOString(),
+      roles: toRoleAssignmentDtos(assignments.filter((assignment) => assignment.userId === user.id)),
+    };
+  });
 }
 
 export async function getUser(id: string) {
@@ -38,7 +46,7 @@ export async function getUser(id: string) {
   if (!user) {
     throw new NotFoundError("User");
   }
-  const { username, twoFactorEnabled } = user as typeof user & PluginFields;
+  const { username, displayUsername, twoFactorEnabled } = user as typeof user & PluginFields;
 
   return {
     id: user.id,
@@ -47,6 +55,7 @@ export async function getUser(id: string) {
     emailVerified: user.emailVerified,
     image: user.image ?? null,
     username: username ?? null,
+    displayUsername: displayUsername ?? null,
     twoFactorEnabled: twoFactorEnabled ?? false,
     createdAt: new Date(user.createdAt).toISOString(),
     roles: toRoleAssignmentDtos(assignments),

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { PageHeader } from "@/components/layout/page-header";
 import { UserAvatar } from "@/components/shared/user-avatar";
 import { UserBadge } from "@/components/shared/user-badge";
+import { userHandle } from "@/lib/users";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { I18nDemoCard } from "@/features/overview/components/i18n-demo-card";
 import { RecentTournamentsCard } from "@/features/tournaments/components/recent-tournaments-card";
@@ -10,7 +11,6 @@ import { getSession } from "@/lib/auth/session";
 export const metadata: Metadata = { title: "Overview" };
 
 export default async function OverviewPage() {
-  // The dashboard layout has already redirected signed-out visitors
   const session = await getSession();
   const user = session!.user;
 
@@ -33,7 +33,7 @@ export default async function OverviewPage() {
             <div className="grid min-w-0 leading-tight">
               <span className="truncate font-medium">{user.name}</span>
               <span className="truncate text-sm text-muted-foreground">{user.email}</span>
-              {user.username && <span className="truncate text-xs text-muted-foreground">@{user.username}</span>}
+              {userHandle(user) && <span className="truncate text-xs text-muted-foreground">@{userHandle(user)}</span>}
             </div>
           </CardContent>
         </Card>

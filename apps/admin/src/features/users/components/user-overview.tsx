@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { userPath } from "@/config/navigation";
 import { RoleBadge } from "@/features/roles/components/role-badge";
+import { userHandle } from "@/lib/users";
 import { useUser } from "./user-boundary";
 
 const dateFormat = new Intl.DateTimeFormat("en", { dateStyle: "long" });
@@ -21,7 +22,6 @@ function DetailRow({ label, children }: { label: string; children: React.ReactNo
   );
 }
 
-// Admin actions that aren't wired up yet, shown so the page has a place for them
 function SoonButton({ label, icon: Icon, destructive = false }: { label: string; icon: LucideIcon; destructive?: boolean }) {
   return (
     <Button variant={destructive ? "destructive" : "outline"} size="sm" disabled>
@@ -36,6 +36,7 @@ function SoonButton({ label, icon: Icon, destructive = false }: { label: string;
 
 export function UserOverview() {
   const user = useUser();
+  const handle = userHandle(user);
 
   return (
     <div className="grid gap-6">
@@ -48,8 +49,8 @@ export function UserOverview() {
           <dl className="divide-y">
             <DetailRow label="Display name">{user.name}</DetailRow>
             <DetailRow label="Username">
-              {user.username ? (
-                <span className="font-mono text-xs">@{user.username}</span>
+              {handle ? (
+                <span className="font-mono text-xs">@{handle}</span>
               ) : (
                 <span className="text-muted-foreground">Not set</span>
               )}

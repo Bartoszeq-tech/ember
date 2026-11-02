@@ -4,12 +4,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { isLocale } from "@anymatch/i18n";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ArrowLeftIcon, InfoIcon, LinkIcon, MailOpenIcon } from "lucide-react";
+import { ArrowLeftIcon, LinkIcon, MailOpenIcon } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { ErrorAlert } from "@/components/shared/error-alert";
 import { FormInput } from "@/components/shared/form-input";
-import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -80,8 +79,7 @@ function InvitationForm({ token, invitation, signedInAs }: InvitationFormProps) 
   const form = useForm<AcceptInvitationValues>({
     resolver: zodResolver(acceptInvitationSchema),
     defaultValues: {
-      firstName: invitation.firstName,
-      lastName: invitation.lastName,
+      name: invitation.name,
       password: "",
       confirmPassword: "",
     },
@@ -89,10 +87,10 @@ function InvitationForm({ token, invitation, signedInAs }: InvitationFormProps) 
 
   const accept = trpc.invitations.accept.useMutation();
 
-  async function onSubmit({ firstName, lastName, password }: AcceptInvitationValues) {
+  async function onSubmit({ name, password }: AcceptInvitationValues) {
     let account: { email: string; locale: string };
     try {
-      account = await accept.mutateAsync({ token, firstName, lastName, password });
+      account = await accept.mutateAsync({ token, name, password });
     } catch {
       return;
     }
@@ -125,18 +123,13 @@ function InvitationForm({ token, invitation, signedInAs }: InvitationFormProps) 
       <AuthHeading
         icon={<MailOpenIcon />}
         title="Join AnyMatch"
-        description="You've been invited to AnyMatch. Set up your account to get started."
+        description={
+          <>
+            Hi <strong className="font-semibold text-foreground">{invitation.username}</strong>, you&apos;ve been
+            invited to AnyMatch. Set up your account to get started.
+          </>
+        }
       />
-
-      {signedInAs && (
-        <Alert>
-          <InfoIcon />
-          <AlertDescription>
-            You&apos;re signed in as {signedInAs}. The account will be created, and you&apos;ll stay signed in as
-            yourself.
-          </AlertDescription>
-        </Alert>
-      )}
 
       <form onSubmit={form.handleSubmit(onSubmit)} noValidate>
         <FieldGroup>
@@ -146,14 +139,7 @@ function InvitationForm({ token, invitation, signedInAs }: InvitationFormProps) 
             <FieldLabel htmlFor="invite-email">Email</FieldLabel>
             <Input id="invite-email" value={invitation.email} disabled readOnly />
           </Field>
-          <Field>
-            <FieldLabel htmlFor="invite-username">Username</FieldLabel>
-            <Input id="invite-username" value={invitation.username} disabled readOnly />
-          </Field>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <FormInput control={form.control} name="firstName" label="First name" autoComplete="given-name" />
-            <FormInput control={form.control} name="lastName" label="Last name" autoComplete="family-name" />
-          </div>
+          <FormInput control={form.control} name="name" label="Display name" autoComplete="name" />
           <FormInput
             control={form.control}
             name="password"

@@ -4,10 +4,17 @@ import { AtSignIcon, MailIcon } from "lucide-react";
 import { UserAvatar } from "@/components/shared/user-avatar";
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { userHandle } from "@/lib/users";
 import { cn } from "@/lib/utils";
 import { trpc } from "@/trpc/client";
 
-type BadgeUser = { name: string; email: string; image?: string | null; username?: string | null };
+type BadgeUser = {
+  name: string;
+  email: string;
+  image?: string | null;
+  username?: string | null;
+  displayUsername?: string | null;
+};
 
 type UserBadgeProps = ({ user: BadgeUser; userId?: never } | { userId: string; user?: never }) & {
   className?: string;
@@ -42,6 +49,8 @@ function FetchedUserBadge({ userId, className }: { userId: string; className?: s
 }
 
 function UserBadgeView({ user, className }: { user: BadgeUser; className?: string }) {
+  const handle = userHandle(user);
+
   return (
     <HoverCard>
       <HoverCardTrigger
@@ -71,10 +80,10 @@ function UserBadgeView({ user, className }: { user: BadgeUser; className?: strin
           />
           <div className="grid min-w-0 gap-1">
             <p className="truncate font-semibold leading-tight">{user.name}</p>
-            {user.username && (
+            {handle && (
               <span className="flex min-w-0 items-center gap-1.5 text-muted-foreground">
                 <AtSignIcon className="size-3.5 shrink-0" />
-                <span className="truncate">{user.username}</span>
+                <span className="truncate">{handle}</span>
               </span>
             )}
             <span className="flex min-w-0 items-center gap-1.5 text-muted-foreground">

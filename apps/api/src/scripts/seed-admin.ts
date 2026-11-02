@@ -44,7 +44,7 @@ try {
       email,
       name: usernameValue,
       emailVerified: true,
-      username: usernameValue,
+      username: usernameValue.toLowerCase(),
       displayUsername: usernameValue,
     });
 

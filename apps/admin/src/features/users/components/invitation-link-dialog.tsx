@@ -51,7 +51,7 @@ export function InvitationLinkDialog({ url, title, description, onClose }: Invit
             className="font-mono text-xs"
             onFocus={(event) => event.target.select()}
           />
-          <Button type="button" variant="outline" size="icon" aria-label="Copy link" onClick={copy}>
+          <Button type="button" variant="outline" size="icon-lg" aria-label="Copy link" onClick={copy}>
             {copied ? <CheckIcon /> : <CopyIcon />}
           </Button>
         </div>

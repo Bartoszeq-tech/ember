@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { GlobeIcon, TriangleAlertIcon, XIcon } from "lucide-react";
+import { GlobeIcon, TriangleAlertIcon, TrophyIcon, XIcon } from "lucide-react";
 import { ErrorAlert } from "@/components/shared/error-alert";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -15,58 +15,93 @@ import { summarizeRoleScope } from "../role-scope";
 import { RoleBadge } from "./role-badge";
 import { ScopeBadge } from "./scope-badge";
 
-// A role held instance-wide (tournamentId null) or inside one tournament
 export type RoleGrant = { roleId: string; tournamentId: string | null };
 
 type RoleChecklistProps = {
   value: RoleGrant[];
   onChange?: (grants: RoleGrant[]) => void;
   disabled?: boolean;
-  // Lists only the roles held, without controls
   readOnly?: boolean;
 };
 
 type Mode = "everywhere" | "specific";
 
-function ModeToggle({ mode, onChange, disabled }: { mode: Mode; onChange: (mode: Mode) => void; disabled?: boolean }) {
-  const options: { value: Mode; label: string }[] = [
-    { value: "everywhere", label: "Everywhere" },
-    { value: "specific", label: "Specific tournaments" },
-  ];
+const MODE_OPTIONS: { value: Mode; label: string; description: string; icon: typeof GlobeIcon }[] = [
+  { value: "everywhere", label: "Everywhere", description: "Across the instance and every tournament", icon: GlobeIcon },
+  { value: "specific", label: "Specific tournaments", description: "Only in the tournaments you pick", icon: TrophyIcon },
+];
 
+function ModePicker({
+  name,
+  mode,
+  onChange,
+  disabled,
+}: {
+  name: string;
+  mode: Mode;
+  onChange: (mode: Mode) => void;
+  disabled?: boolean;
+}) {
   return (
-    <div role="group" aria-label="Applies to" className="inline-flex rounded-lg border bg-muted/40 p-0.5">
-      {options.map((option) => (
-        <button
+    <div role="radiogroup" aria-label="Applies to" className="grid gap-2 sm:grid-cols-2">
+      {MODE_OPTIONS.map((option) => (
+        <label
           key={option.value}
-          type="button"
-          aria-pressed={mode === option.value}
-          disabled={disabled}
-          onClick={() => onChange(option.value)}
-          className="h-7 rounded-md px-2.5 text-xs font-medium text-muted-foreground transition-colors outline-none select-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 aria-pressed:bg-background aria-pressed:text-foreground aria-pressed:shadow-sm"
+          className={cn(
+            "flex cursor-pointer items-start gap-2.5 rounded-lg border p-3 transition-colors hover:bg-muted/50 has-checked:border-primary has-checked:bg-primary/5 has-focus-visible:ring-3 has-focus-visible:ring-ring/50",
+            disabled && "pointer-events-none opacity-50",
+          )}
         >
-          {option.label}
-        </button>
+          <input
+            type="radio"
+            name={name}
+            value={option.value}
+            checked={mode === option.value}
+            disabled={disabled}
+            onChange={() => onChange(option.value)}
+            className="peer sr-only"
+          />
+          <option.icon className="mt-0.5 size-4 shrink-0 text-muted-foreground peer-checked:text-primary" />
+          <span className="grid gap-0.5">
+            <span className="text-sm font-medium">{option.label}</span>
+            <span className="text-xs text-muted-foreground">{option.description}</span>
+          </span>
+        </label>
       ))}
     </div>
   );
 }
 
-function TournamentChip({ tournament, onRemove }: { tournament: Tournament | undefined; onRemove?: () => void }) {
+function TournamentRow({ tournament, onRemove }: { tournament: Tournament | undefined; onRemove?: () => void }) {
+  const games = trpc.games.list.useQuery();
+  const gameName = games.data?.find((game) => game.id === tournament?.game)?.name;
+
   return (
-    <Badge variant="outline" className="h-7 gap-1.5 rounded-md pr-1 pl-1">
-      {tournament && <TournamentIcon tournament={tournament} className="size-5 rounded-sm" />}
-      <span className="max-w-40 truncate">{tournament?.name ?? "Unknown tournament"}</span>
+    <li className="flex items-center gap-2.5 py-2 pr-1 pl-2">
+      {tournament && <TournamentIcon tournament={tournament} className="size-7" />}
+      <span className="grid min-w-0 flex-1 leading-tight">
+        <span className="truncate text-sm font-medium">{tournament?.name ?? "Unknown tournament"}</span>
+        {gameName && <span className="truncate text-xs text-muted-foreground">{gameName}</span>}
+      </span>
       {onRemove && (
         <button
           type="button"
           aria-label={`Remove ${tournament?.name ?? "tournament"}`}
           onClick={onRemove}
-          className="flex size-5 items-center justify-center rounded-sm text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+          className="flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
         >
-          <XIcon className="size-3" />
+          <XIcon className="size-4" />
         </button>
       )}
+    </li>
+  );
+}
+
+function TournamentChip({ tournament }: { tournament: Tournament | undefined }) {
+  return (
+    <Badge variant="outline" className="h-7 gap-1.5 rounded-md pr-2 pl-1">
+      {tournament && <TournamentIcon tournament={tournament} className="size-5 rounded-sm" />}
+      <span className="max-w-40 truncate">{tournament?.name ?? "Unknown tournament"}</span>
     </Badge>
   );
 }
@@ -115,56 +150,61 @@ function RoleRow({ role, grants, scope, awaitingTournament, tournaments, disable
         </label>
       </div>
 
-      {checked && (
-        <div className={cn("grid gap-2.5", !readOnly && "pl-7")}>
-          {!readOnly && scope.hasTournament && (
-            <ModeToggle
-              mode={mode}
-              disabled={disabled}
-              onChange={(next) => (next === "everywhere" ? onChange([instanceGrant], false) : onChange([], true))}
-            />
-          )}
-
+      {checked && readOnly && (
+        <div className="flex flex-wrap items-center gap-1.5">
           {mode === "everywhere" ? (
-            readOnly && (
-              <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                <GlobeIcon className="size-3.5" /> Everywhere
-              </span>
-            )
+            <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+              <GlobeIcon className="size-3.5" /> Everywhere
+            </span>
           ) : (
-            <div className="flex flex-wrap items-center gap-1.5">
-              {tournamentIds.map((id) => (
-                <TournamentChip
-                  key={id}
-                  tournament={findTournament(id)}
-                  onRemove={
-                    readOnly || disabled
-                      ? undefined
-                      : () => {
-                          const rest = tournamentIds.filter((other) => other !== id);
-                          onChange(withTournaments(rest), rest.length === 0);
-                        }
-                  }
-                />
-              ))}
-              {!readOnly && (
-                <TournamentSelect
-                  value={null}
-                  onValueChange={(id) => id && onChange(withTournaments([...tournamentIds, id]), false)}
-                  exclude={tournamentIds}
-                  placeholder="Add a tournament…"
-                  disabled={disabled}
-                  className="h-7 w-56"
-                />
+            tournamentIds.map((id) => <TournamentChip key={id} tournament={findTournament(id)} />)
+          )}
+        </div>
+      )}
+
+      {checked && !readOnly && scope.hasTournament && (
+        <div className="grid gap-3 pl-7">
+          <ModePicker
+            name={`scope-${role.id}`}
+            mode={mode}
+            disabled={disabled}
+            onChange={(next) => (next === "everywhere" ? onChange([instanceGrant], false) : onChange([], true))}
+          />
+
+          {mode === "specific" && (
+            <div className="grid gap-2">
+              {tournamentIds.length > 0 && (
+                <ul className="divide-y rounded-lg border">
+                  {tournamentIds.map((id) => (
+                    <TournamentRow
+                      key={id}
+                      tournament={findTournament(id)}
+                      onRemove={
+                        disabled
+                          ? undefined
+                          : () => {
+                              const rest = tournamentIds.filter((other) => other !== id);
+                              onChange(withTournaments(rest), rest.length === 0);
+                            }
+                      }
+                    />
+                  ))}
+                </ul>
+              )}
+              <TournamentSelect
+                value={null}
+                onValueChange={(id) => id && onChange(withTournaments([...tournamentIds, id]), false)}
+                exclude={tournamentIds}
+                placeholder={tournamentIds.length > 0 ? "Add another tournament…" : "Search tournaments to add…"}
+                disabled={disabled}
+              />
+              {tournamentIds.length === 0 && (
+                <p className="flex items-center gap-1.5 text-xs text-warning">
+                  <TriangleAlertIcon className="size-3.5 shrink-0" />
+                  Pick at least one tournament, or this role won&apos;t be granted.
+                </p>
               )}
             </div>
-          )}
-
-          {!readOnly && mode === "specific" && tournamentIds.length === 0 && (
-            <p className="flex items-center gap-1.5 text-xs text-warning">
-              <TriangleAlertIcon className="size-3.5 shrink-0" />
-              Pick at least one tournament, or this role won&apos;t be granted.
-            </p>
           )}
         </div>
       )}
@@ -189,7 +229,6 @@ export function RoleChecklist({ value, onChange, disabled = false, readOnly = fa
   const groups = trpc.roles.permissionGroups.useQuery();
   const tournaments = trpc.tournaments.list.useQuery();
 
-  // Roles switched to "Specific tournaments" before any tournament was picked
   const [awaiting, setAwaiting] = useState<Set<string>>(new Set());
 
   const error = roles.error ?? groups.error ?? tournaments.error;

@@ -14,8 +14,7 @@ const invitationSchema = new Schema(
     // Lowercased like better-auth's username field; displayUsername keeps the casing as typed
     username: { type: String, required: true },
     displayUsername: { type: String, required: true },
-    firstName: { type: String, default: "" },
-    lastName: { type: String, default: "" },
+    name: { type: String, required: true },
     locale: { type: String, required: true },
     roles: { type: [invitationRoleSchema], default: [] },
     tokenHash: { type: String, required: true },

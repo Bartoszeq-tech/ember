@@ -37,7 +37,7 @@ export function InviteUserForm() {
 
   const form = useForm<CreateInvitationInput>({
     resolver: zodResolver(createInvitationInput),
-    defaultValues: { email: "", username: "", firstName: "", lastName: "", locale, roles: [], sendEmail: true },
+    defaultValues: { email: "", username: "", name: "", locale, roles: [], sendEmail: true },
   });
 
   const create = trpc.invitations.create.useMutation({
@@ -76,7 +76,7 @@ export function InviteUserForm() {
         <Card>
           <CardHeader>
             <CardTitle>Details</CardTitle>
-            <CardDescription>Only the email and username are required. They can fill in their name themselves.</CardDescription>
+            <CardDescription>They can change their display name when accepting.</CardDescription>
           </CardHeader>
           <CardContent>
             <FieldGroup>
@@ -98,10 +98,13 @@ export function InviteUserForm() {
                 placeholder="bartoszeq"
                 autoComplete="off"
               />
-              <div className="grid gap-4 sm:grid-cols-2">
-                <FormInput control={form.control} name="firstName" label="First name" autoComplete="off" />
-                <FormInput control={form.control} name="lastName" label="Last name" autoComplete="off" />
-              </div>
+              <FormInput
+                control={form.control}
+                name="name"
+                label="Display name"
+                placeholder="Jane Doe"
+                autoComplete="off"
+                />
               <Controller
                 control={form.control}
                 name="locale"
