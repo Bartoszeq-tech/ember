@@ -34,15 +34,10 @@ const deviceIcons: Record<DeviceKind, typeof LaptopIcon> = {
   tablet: TabletIcon,
 };
 
-function DeviceTile({ kind, current }: { kind: DeviceKind; current?: boolean }) {
+function DeviceTile({ kind }: { kind: DeviceKind }) {
   const Icon = deviceIcons[kind];
   return (
-    <span
-      className={cn(
-        "flex size-10 shrink-0 items-center justify-center rounded-xl [&_svg]:size-4.5",
-        current ? "bg-primary/10 text-primary ring-1 ring-primary/20" : "bg-muted text-muted-foreground",
-      )}
-    >
+    <span className="flex size-10 shrink-0 items-center justify-center rounded-lg border bg-muted/40 text-muted-foreground [&_svg]:size-4.5">
       <Icon />
     </span>
   );
@@ -69,28 +64,37 @@ function SessionMeta({ session }: { session: AccountSession }) {
 
 function CurrentSessionCard({ session }: { session: AccountSession }) {
   const device = describeUserAgent(session.userAgent);
+  const details = [
+    { label: "Browser", value: device.browser ?? "Unknown" },
+    { label: "System", value: device.system ?? "Unknown" },
+    { label: "IP address", value: session.ipAddress ?? "Unknown", mono: Boolean(session.ipAddress) },
+    { label: "Signed in", value: signedInFormat.format(session.createdAt) },
+  ];
 
   return (
-    <Card className="relative overflow-hidden">
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0 bg-linear-to-br from-primary/10 via-transparent to-transparent"
-      />
-      <CardHeader className="relative">
+    <Card>
+      <CardHeader>
         <CardTitle>This device</CardTitle>
         <CardDescription>The session you&apos;re using right now.</CardDescription>
+        <CardAction>
+          <Badge variant="success" className="gap-1.5">
+            <span aria-hidden className="size-1.5 rounded-full bg-success" />
+            Current session
+          </Badge>
+        </CardAction>
       </CardHeader>
-      <CardContent className="relative">
-        <div className="flex items-center gap-3 sm:gap-4">
-          <DeviceTile kind={device.kind} current />
-          <div className="grid min-w-0 flex-1 gap-1">
-            <span className="flex flex-wrap items-center gap-2">
-              <span className="truncate font-medium">{device.label}</span>
-              <Badge variant="success">Active now</Badge>
-            </span>
-            <SessionMeta session={session} />
-          </div>
-        </div>
+      <CardContent>
+        <dl className="grid grid-cols-2 overflow-hidden rounded-lg border sm:grid-cols-4">
+          {details.map(({ label, value, mono }) => (
+            <div
+              key={label}
+              className="grid gap-1 border-b px-4 py-3 odd:border-r sm:border-b-0 sm:border-r sm:last:border-r-0 [&:nth-last-child(-n+2)]:border-b-0"
+            >
+              <dt className="text-xs text-muted-foreground">{label}</dt>
+              <dd className={cn("truncate text-sm font-medium", mono && "font-mono")}>{value}</dd>
+            </div>
+          ))}
+        </dl>
       </CardContent>
     </Card>
   );
