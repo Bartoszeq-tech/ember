@@ -38,6 +38,9 @@ export const auth = betterAuth({
       suspendedReason: { type: "string", required: false, input: false },
     },
   },
+  session: {
+    freshAge: 0,
+  },
   databaseHooks: {
     session: {
       create: {
