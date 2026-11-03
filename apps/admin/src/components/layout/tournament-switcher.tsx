@@ -15,7 +15,6 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import { tournamentPath } from "@/config/navigation";
-import { siteConfig } from "@/config/site";
 import { TournamentIcon } from "@/features/tournaments/components/tournament-icon";
 import { useCurrentTournament } from "@/features/tournaments/hooks/use-current-tournament";
 import { trpc } from "@/trpc/client";
@@ -51,10 +50,6 @@ export function TournamentSwitcher() {
   const searching = results.isFetching || query.trim() !== debouncedQuery;
 
   const gameName = (gameId: string) => games.data?.find((game) => game.id === gameId)?.name;
-  const title = tournamentId ? (tournament.data?.name ?? "Tournament") : `${siteConfig.name} Admin`;
-  const subtitle = tournamentId
-    ? ((tournament.data && gameName(tournament.data.game)) ?? "Tournament")
-    : "No tournament selected";
 
   return (
     <SidebarMenu>
@@ -90,15 +85,24 @@ export function TournamentSwitcher() {
             }
           >
             {tournamentId ? (
-              <TournamentIcon tournament={{ game: tournament.data?.game ?? "" }} shape="notch" className="size-8" />
+              <>
+                <TournamentIcon tournament={{ game: tournament.data?.game ?? "" }} shape="notch" className="size-8" />
+                <div className="grid flex-1 text-left text-sm leading-tight">
+                  <span className="truncate font-medium">{tournament.data?.name ?? "Tournament"}</span>
+                  <span className="truncate text-xs text-muted-foreground">
+                    {(tournament.data && gameName(tournament.data.game)) ?? "Tournament"}
+                  </span>
+                </div>
+              </>
             ) : (
-              <BrandLogo />
+              <>
+                <BrandLogo className="size-9 group-data-[collapsible=icon]:size-8" />
+                <span className="flex-1 truncate text-left font-heading text-lg font-semibold tracking-tight">
+                  Any<span className="text-sidebar-primary">Match</span>
+                </span>
+              </>
             )}
-            <div className="grid flex-1 text-left text-sm leading-tight">
-              <span className="truncate font-medium">{title}</span>
-              <span className="truncate text-xs text-muted-foreground">{subtitle}</span>
-            </div>
-            <ChevronsUpDownIcon className="ml-auto" />
+            <ChevronsUpDownIcon className="ml-auto text-sidebar-foreground/50" />
           </Combobox.Trigger>
           <Combobox.Portal>
             <Combobox.Positioner
