@@ -13,3 +13,27 @@ export function BrandLogo({ className }: { className?: string }) {
     />
   );
 }
+
+// The original artwork has white "Any" text, so light mode uses a recoloured copy
+export function BrandWordmark({ className }: { className?: string }) {
+  return (
+    <>
+      <Image
+        src="/brand/logo-full-light.png"
+        alt="AnyMatch"
+        width={1768}
+        height={357}
+        priority
+        className={cn("dark:hidden", className)}
+      />
+      <Image
+        src="/brand/logo-full.png"
+        alt="AnyMatch"
+        width={1768}
+        height={357}
+        priority
+        className={cn("hidden dark:block", className)}
+      />
+    </>
+  );
+}

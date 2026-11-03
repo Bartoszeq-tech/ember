@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { Combobox } from "@base-ui/react/combobox";
 import { keepPreviousData } from "@tanstack/react-query";
 import { CheckIcon, ChevronsUpDownIcon, ListIcon, SearchIcon } from "lucide-react";
-import { BrandLogo } from "@/components/shared/brand-logo";
+import { BrandLogo, BrandWordmark } from "@/components/shared/brand-logo";
 import { Spinner } from "@/components/ui/spinner";
 import {
   SidebarMenu,
@@ -96,9 +96,9 @@ export function TournamentSwitcher() {
               </>
             ) : (
               <>
-                <BrandLogo className="size-9 group-data-[collapsible=icon]:size-8" />
-                <span className="flex-1 truncate text-left font-heading text-lg font-semibold tracking-tight">
-                  Any<span className="text-sidebar-primary">Match</span>
+                <BrandLogo className="hidden group-data-[collapsible=icon]:block" />
+                <span className="flex flex-1 items-center pl-1 group-data-[collapsible=icon]:hidden">
+                  <BrandWordmark className="h-7 w-auto" />
                 </span>
               </>
             )}
