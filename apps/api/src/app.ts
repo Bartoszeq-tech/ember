@@ -18,6 +18,7 @@ export async function buildApp() {
       maxParamLength: 5000,
     },
     genReqId: () => randomUUID(),
+    trustProxy: env.TRUST_PROXY,
   });
 
   server.addHook("onRequest", async (req, reply) => {

@@ -1,9 +1,10 @@
 import { ForbiddenError, UnauthorizedError } from "../errors.js";
 import { can } from "../rbac/can.js";
+import { auditScope } from "./audit.js";
 import { domainErrors } from "./errors.js";
 import { t } from "./init.js";
 
-export const publicProcedure = t.procedure.use(domainErrors);
+export const publicProcedure = t.procedure.use(domainErrors).use(auditScope);
 
 export const protectedProcedure = publicProcedure.use(({ ctx, next }) => {
   if (!ctx.session) {

@@ -5,6 +5,7 @@ import {
   type UpdateUserProfileInput,
 } from "@anymatch/contracts";
 import { InvitationModel, RoleAssignmentModel, RoleModel } from "@anymatch/db";
+import { audit, auditNoop, diff, targets } from "../../core/audit/index.js";
 import { auth } from "../../core/auth/index.js";
 import { env } from "../../core/config/env.js";
 import { ConflictError, InvalidOperationError, NotFoundError } from "../../core/errors.js";
@@ -102,12 +103,20 @@ export async function updateUserProfile(id: string, input: UpdateUserProfileInpu
     displayUsername: input.username,
     ...(usernameChanged && { username }),
   });
+
+  const changes = diff(user, { name: input.name, displayUsername: input.username }, ["name", "displayUsername"]);
+  if (changes.length) {
+    await audit("user.profile_updated", { target: targets.user({ id, name: input.name }), changes });
+  } else {
+    auditNoop();
+  }
 }
 
 export async function updateUserEmail(id: string, input: UpdateUserEmailInput) {
   const ctx = await auth.$context;
   const user = await findUser(id);
   if (input.email === user.email) {
+    auditNoop();
     return;
   }
   const [existingUser, pendingInvitation] = await Promise.all([
@@ -122,6 +131,10 @@ export async function updateUserEmail(id: string, input: UpdateUserEmailInput) {
   }
   // Set by an administrator, so there's no confirmation step to wait for
   await ctx.internalAdapter.updateUser(id, { email: input.email, emailVerified: true });
+  await audit("user.email_changed", {
+    target: targets.user(user),
+    changes: [{ field: "email", from: user.email, to: input.email }],
+  });
 }
 
 export async function sendUserPasswordReset(id: string) {
@@ -129,6 +142,7 @@ export async function sendUserPasswordReset(id: string) {
   await auth.api.requestPasswordReset({
     body: { email: user.email, redirectTo: new URL("/auth/reset-password", env.CORS_ORIGIN).toString() },
   });
+  await audit("user.password_reset_sent", { target: targets.user(user) });
 }
 
 export async function disableUserTwoFactor(id: string) {
@@ -139,16 +153,23 @@ export async function disableUserTwoFactor(id: string) {
   }
   await ctx.internalAdapter.updateUser(id, { twoFactorEnabled: false });
   await ctx.adapter.deleteMany({ model: "twoFactor", where: [{ field: "userId", value: id }] });
+  await audit("user.two_factor_disabled", { target: targets.user(user) });
 }
 
-export async function revokeUserSessions(id: string) {
+async function endSessions(id: string) {
   const ctx = await auth.$context;
-  await findUser(id);
   const sessions = await ctx.internalAdapter.listSessions(id);
   if (sessions.length > 0) {
     await ctx.internalAdapter.deleteSessions(sessions.map((session) => session.token));
   }
-  return { count: sessions.length };
+  return sessions.length;
+}
+
+export async function revokeUserSessions(id: string) {
+  const user = await findUser(id);
+  const count = await endSessions(id);
+  await audit("user.sessions_revoked", { target: targets.user(user), meta: { count } });
+  return { count };
 }
 
 // Suspended admins can't sign in, so they don't count towards keeping the instance manageable
@@ -190,7 +211,11 @@ export async function suspendUser(id: string, input: SuspendUserInput, actorId: 
     suspendedAt: new Date(),
     suspendedReason: input.reason || null,
   });
-  await revokeUserSessions(id);
+  const sessionsEnded = await endSessions(id);
+  await audit("user.suspended", {
+    target: targets.user(user),
+    meta: { ...(input.reason && { reason: input.reason }), sessionsEnded },
+  });
 }
 
 export async function unsuspendUser(id: string) {
@@ -200,17 +225,22 @@ export async function unsuspendUser(id: string) {
     throw new InvalidOperationError("This user isn't suspended");
   }
   await ctx.internalAdapter.updateUser(id, { suspended: false, suspendedAt: null, suspendedReason: null });
+  await audit("user.unsuspended", { target: targets.user(user) });
 }
 
 export async function deleteUser(id: string, actorId: string) {
   assertNotSelf(id, actorId, "You can't delete your own account");
   const ctx = await auth.$context;
-  await findUser(id);
+  const user = await findUser(id);
   if (await isLastActiveAdmin(id)) {
     throw new InvalidOperationError("Cannot delete the last active administrator");
   }
 
   await ctx.adapter.deleteMany({ model: "twoFactor", where: [{ field: "userId", value: id }] });
   await ctx.internalAdapter.deleteUser(id);
-  await RoleAssignmentModel.deleteMany({ userId: id });
+  const { deletedCount } = await RoleAssignmentModel.deleteMany({ userId: id });
+  await audit("user.deleted", {
+    target: targets.user(user),
+    meta: { email: user.email, username: user.displayUsername ?? user.username ?? null, roleAssignmentsRemoved: deletedCount },
+  });
 }

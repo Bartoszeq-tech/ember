@@ -1,3 +1,16 @@
+export {
+  AUDIT_ACTION_KEYS,
+  AUDIT_ACTIONS,
+  AUDIT_ACTOR_TYPES,
+  AUDIT_GROUPS,
+  AUDIT_TARGET_TYPES,
+  auditActionsInGroup,
+  type AuditAction,
+  type AuditActorType,
+  type AuditGroup,
+  type AuditSeverity,
+  type AuditTargetType,
+} from "./audit.js";
 export { objectId, objectIdPattern } from "./common.js";
 export {
   acceptInvitationInput,

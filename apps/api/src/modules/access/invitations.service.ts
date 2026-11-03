@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import type { AcceptInvitationInput, CreateInvitationInput } from "@anymatch/contracts";
-import { InvitationModel, RoleAssignmentModel, RoleModel, TournamentModel } from "@anymatch/db";
+import { InvitationModel, RoleAssignmentModel, RoleModel, TournamentModel, withTransaction } from "@anymatch/db";
+import { audit, targets, userActor } from "../../core/audit/index.js";
 import { auth } from "../../core/auth/index.js";
 import { env } from "../../core/config/env.js";
 import { sendEmail } from "../../core/email/index.js";
@@ -14,7 +15,6 @@ function hashToken(token: string) {
   return createHash("sha256").update(token).digest("hex");
 }
 
-// The raw token only ever leaves the server inside the link; the database keeps its hash
 function issueToken() {
   const token = randomBytes(32).toString("base64url");
   return {
@@ -109,24 +109,42 @@ export async function createInvitation({ sendEmail: shouldEmail, ...input }: Cre
   ];
   const roleIds = [...new Set(roles.map((role) => role.roleId))];
   const tournamentIds = [...new Set(roles.flatMap((role) => (role.tournamentId ? [role.tournamentId] : [])))];
-  const [roleCount, tournamentCount] = await Promise.all([
-    RoleModel.countDocuments({ _id: { $in: roleIds } }),
-    TournamentModel.countDocuments({ _id: { $in: tournamentIds } }),
+  const [roleDocs, tournamentDocs] = await Promise.all([
+    RoleModel.find({ _id: { $in: roleIds } }, "name").lean(),
+    TournamentModel.find({ _id: { $in: tournamentIds } }, "name").lean(),
   ]);
-  if (roleCount !== roleIds.length || tournamentCount !== tournamentIds.length) {
+  if (roleDocs.length !== roleIds.length || tournamentDocs.length !== tournamentIds.length) {
     throw new NotFoundError("Role or tournament");
   }
+  const roleNames = new Map(roleDocs.map((role) => [String(role._id), role.name]));
+  const tournamentNames = new Map(tournamentDocs.map((tournament) => [String(tournament._id), tournament.name]));
 
   const { url, fields } = issueToken();
-  const invitation = await InvitationModel.create({
-    ...fields,
-    email: input.email,
-    username,
-    displayUsername: input.username,
-    name: input.name,
-    locale: input.locale,
-    roles: roles.map((role) => ({ role: role.roleId, tournament: role.tournamentId })),
-    invitedBy: inviterId,
+  const invitation = await withTransaction(async () => {
+    const created = await new InvitationModel({
+      ...fields,
+      email: input.email,
+      username,
+      displayUsername: input.username,
+      name: input.name,
+      locale: input.locale,
+      roles: roles.map((role) => ({ role: role.roleId, tournament: role.tournamentId })),
+      invitedBy: inviterId,
+    }).save();
+    await audit("invitation.created", {
+      target: targets.invitation(created),
+      meta: {
+        name: input.name,
+        roles: roles.map((role) => ({
+          role: { type: "role", id: role.roleId, label: roleNames.get(role.roleId) ?? null },
+          ...(role.tournamentId && {
+            tournament: { type: "tournament", id: role.tournamentId, label: tournamentNames.get(role.tournamentId) ?? null },
+          }),
+        })),
+        emailRequested: shouldEmail,
+      },
+    });
+    return created;
   });
 
   const emailSent = shouldEmail && (await sendInvitation(invitation.email, url, inviterId));
@@ -157,18 +175,26 @@ export async function resendInvitation(id: string, inviterId: string) {
     throw new Error("Could not send the invitation email");
   }
   await invitation.updateOne({ $set: { lastSentAt: new Date() }, $inc: { sendCount: 1 } });
+  await audit("invitation.resent", { target: targets.invitation(invitation) });
 }
 
 export async function createInvitationLink(id: string) {
-  const { url } = await reissue(id);
+  const { invitation, url } = await reissue(id);
+  await audit("invitation.link_created", { target: targets.invitation(invitation) });
   return { url };
 }
 
 export async function revokeInvitation(id: string) {
-  const { modifiedCount } = await InvitationModel.updateOne({ _id: id, status: "pending" }, { $set: { status: "revoked" } });
-  if (modifiedCount === 0) {
-    throw new NotFoundError("Invitation");
-  }
+  await withTransaction(async () => {
+    const invitation = await InvitationModel.findOneAndUpdate(
+      { _id: id, status: "pending" },
+      { $set: { status: "revoked" } },
+    ).lean();
+    if (!invitation) {
+      throw new NotFoundError("Invitation");
+    }
+    await audit("invitation.revoked", { target: targets.invitation(invitation) });
+  });
 }
 
 async function findInvitationByToken(token: string) {
@@ -230,7 +256,6 @@ export async function acceptInvitation({ token, password, ...profile }: AcceptIn
       password: await ctx.password.hash(password),
     });
 
-    // Roles or tournaments deleted since the invitation was sent are skipped
     const [roleIds, tournamentIds] = await Promise.all([
       RoleModel.distinct("_id", { _id: { $in: invitation.roles.map((role) => role.role) } }),
       TournamentModel.distinct("_id", { _id: { $in: invitation.roles.flatMap((role) => role.tournament ?? []) } }),
@@ -245,6 +270,11 @@ export async function acceptInvitation({ token, password, ...profile }: AcceptIn
     );
 
     await invitation.updateOne({ $set: { acceptedUserId: user.id } });
+    await audit("invitation.accepted", {
+      actor: userActor({ id: user.id, name: user.name, displayUsername: invitation.displayUsername }),
+      target: targets.invitation(invitation),
+      meta: { user: targets.user(user) },
+    });
     return { email: invitation.email, locale: invitation.locale };
   } catch (error) {
     if (userId) {

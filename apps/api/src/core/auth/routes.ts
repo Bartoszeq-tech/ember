@@ -1,6 +1,8 @@
 import type { FastifyInstance } from "fastify";
 import { fromNodeHeaders } from "better-auth/node";
+import { runInAuditScope } from "../audit/index.js";
 import { env } from "../config/env.js";
+import { describeRequest } from "../trpc/context.js";
 import { auth } from "./index.js";
 
 export async function registerAuthRoutes(server: FastifyInstance) {
@@ -25,7 +27,7 @@ export async function registerAuthRoutes(server: FastifyInstance) {
           ...(hasBody ? { body: JSON.stringify(request.body) } : {}),
         });
 
-        const response = await auth.handler(req);
+        const response = await runInAuditScope({ request: describeRequest(request), log: request.log }, () => auth.handler(req));
 
         reply.status(response.status);
         response.headers.forEach((value, key) => {

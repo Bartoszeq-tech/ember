@@ -4,6 +4,7 @@ import { APIError } from "better-auth/api";
 import { twoFactor, username } from "better-auth/plugins";
 import { env } from "../config/env.js";
 import { mongoClient } from "../db/client.js";
+import { auditPasswordReset, auditTrail } from "./audit-trail.js";
 import { oauthTwoFactor } from "./oauth-two-factor.js";
 import { syncProviderAvatar } from "./provider-avatar.js";
 import { sendEmail } from "../email/index.js";
@@ -23,6 +24,7 @@ export const auth = betterAuth({
     sendResetPassword: async ({ user, url }) => {
       sendEmail({ to: user.email, template: "password-reset", props: { name: user.name, url } });
     },
+    onPasswordReset: ({ user }) => auditPasswordReset(user),
   },
   socialProviders: {
     discord: { clientId: env.DISCORD_CLIENT_ID, clientSecret: env.DISCORD_CLIENT_SECRET, disableSignUp: true },
@@ -69,5 +71,6 @@ export const auth = betterAuth({
       allowPasswordless: true,
     }),
     oauthTwoFactor({ twoFactorPage: "/auth/two-factor" }),
+    auditTrail(),
   ],
 });

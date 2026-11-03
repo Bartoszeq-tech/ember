@@ -21,6 +21,11 @@ const envSchema = z.object({
 
   CORS_ORIGIN: z.string().url().default("http://localhost:3000"),
 
+  TRUST_PROXY: z
+    .enum(["true", "false"])
+    .default("false")
+    .transform((value) => value === "true"),
+
   // **************************************************
   // * Database Configuration
   // **************************************************

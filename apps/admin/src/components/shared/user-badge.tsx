@@ -1,6 +1,7 @@
 "use client";
 
-import { AtSignIcon, MailIcon } from "lucide-react";
+import Link from "next/link";
+import { AtSignIcon, InfoIcon, MailIcon } from "lucide-react";
 import { UserAvatar } from "@/components/shared/user-avatar";
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -10,7 +11,7 @@ import { trpc } from "@/trpc/client";
 
 type BadgeUser = {
   name: string;
-  email: string;
+  email?: string | null;
   image?: string | null;
   username?: string | null;
   displayUsername?: string | null;
@@ -18,11 +19,13 @@ type BadgeUser = {
 
 type UserBadgeProps = ({ user: BadgeUser; userId?: never } | { userId: string; user?: never }) & {
   className?: string;
+  href?: string | null;
+  note?: string;
 };
 
-export function UserBadge({ user, userId, className }: UserBadgeProps) {
+export function UserBadge({ user, userId, className, href, note }: UserBadgeProps) {
   if (user) {
-    return <UserBadgeView user={user} className={className} />;
+    return <UserBadgeView user={user} className={className} href={href} note={note} />;
   }
   return <FetchedUserBadge userId={userId} className={className} />;
 }
@@ -48,14 +51,24 @@ function FetchedUserBadge({ userId, className }: { userId: string; className?: s
   );
 }
 
-function UserBadgeView({ user, className }: { user: BadgeUser; className?: string }) {
+function UserBadgeView({
+  user,
+  className,
+  href,
+  note,
+}: {
+  user: BadgeUser;
+  className?: string;
+  href?: string | null;
+  note?: string;
+}) {
   const handle = userHandle(user);
 
   return (
     <HoverCard>
       <HoverCardTrigger
         delay={300}
-        render={<span tabIndex={0} />}
+        render={href ? <Link href={href} /> : <span tabIndex={0} />}
         className={cn(
           "inline-flex h-6 max-w-full min-w-0 cursor-pointer items-center select-none gap-1.5 rounded-md bg-secondary py-1 pr-2.5 pl-1 text-xs font-medium text-secondary-foreground transition-colors duration-200 ease-out outline-none hover:bg-foreground/10 focus-visible:ring-[3px] focus-visible:ring-ring/50 data-popup-open:bg-foreground/10",
           className,
@@ -86,10 +99,18 @@ function UserBadgeView({ user, className }: { user: BadgeUser; className?: strin
                 <span className="truncate">{handle}</span>
               </span>
             )}
-            <span className="flex min-w-0 items-center gap-1.5 text-muted-foreground">
-              <MailIcon className="size-3.5 shrink-0" />
-              <span className="truncate">{user.email}</span>
-            </span>
+            {user.email && (
+              <span className="flex min-w-0 items-center gap-1.5 text-muted-foreground">
+                <MailIcon className="size-3.5 shrink-0" />
+                <span className="truncate">{user.email}</span>
+              </span>
+            )}
+            {note && (
+              <span className="flex min-w-0 items-center gap-1.5 text-muted-foreground">
+                <InfoIcon className="size-3.5 shrink-0" />
+                <span className="truncate">{note}</span>
+              </span>
+            )}
           </div>
         </div>
       </HoverCardContent>

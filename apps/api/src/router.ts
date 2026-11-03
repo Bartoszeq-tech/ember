@@ -1,4 +1,5 @@
 import { router } from "./core/trpc/init.js";
+import { activityRouter } from "./modules/activity/activity.router.js";
 import { invitationsRouter } from "./modules/access/invitations.router.js";
 import { rolesRouter } from "./modules/access/roles.router.js";
 import { usersRouter } from "./modules/access/users.router.js";
@@ -13,6 +14,7 @@ export const appRouter = router({
   invitations: invitationsRouter,
   users: usersRouter,
   roles: rolesRouter,
+  activity: activityRouter,
   // Tournaments
   tournaments: tournamentsRouter,
   games: gamesRouter,

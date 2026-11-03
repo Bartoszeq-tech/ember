@@ -15,6 +15,7 @@
   },
   "scripts": {
     "seed:admin": "tsx --env-file-if-exists=../../.env src/scripts/seed-admin.ts",
+    "seed:activity": "tsx --env-file-if-exists=../../.env src/scripts/seed-activity.ts",
     "dev": "pnpm seed:admin && tsx watch --env-file-if-exists=../../.env src/index.ts",
     "build": "tsc -p tsconfig.json",
     "start": "node --env-file-if-exists=../../.env dist/scripts/seed-admin.js && node --env-file-if-exists=../../.env dist/index.js",

@@ -64,6 +64,7 @@ export const mainNavigation: NavSection[] = [
     items: [
       { title: "Users", href: "/users", icon: UsersIcon, permission: "users.view" },
       { title: "Roles", href: "/roles", icon: ShieldCheckIcon, permission: "roles.view" },
+      { title: "Activity", href: "/activity", icon: HistoryIcon, permission: "activity.view" },
     ],
   },
 ];
@@ -137,7 +138,7 @@ export function getTournamentNavigation(id: string): NavSection[] {
           ],
         },
         { title: "Moderation", href: `${base}/moderation`, icon: ShieldIcon, comingSoon: true },
-        { title: "Audit log", href: `${base}/audit-log`, icon: ScrollTextIcon, comingSoon: true },
+        { title: "Activity log", href: `${base}/activity`, icon: ScrollTextIcon, permission: "activity.view" },
       ],
     },
   ];
@@ -171,6 +172,12 @@ export const accountNavigation: AccountNavItem[] = [
     href: `${accountPath}/sessions`,
     icon: MonitorSmartphoneIcon,
   },
+  {
+    title: "Activity",
+    description: "Your sign-ins and the changes you've made",
+    href: `${accountPath}/activity`,
+    icon: HistoryIcon,
+  },
 ];
 
 export const usersPath = "/users";
@@ -190,7 +197,7 @@ export function getUserNavigation(id: string): SubNavItem[] {
     { title: "Account", href: `${base}/account`, icon: UserPenIcon, permission: "users.manage" },
     { title: "Security", href: `${base}/security`, icon: LockKeyholeIcon, permission: "users.manage" },
     { title: "Roles", href: `${base}/roles`, icon: ShieldCheckIcon },
-    { title: "Activity", href: `${base}/activity`, icon: HistoryIcon, comingSoon: true },
+    { title: "Activity", href: `${base}/activity`, icon: HistoryIcon, permission: "activity.view" },
   ];
 }
 

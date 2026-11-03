@@ -8,9 +8,10 @@ import { trpc } from "@/trpc/client";
 import type { Tournament } from "@/trpc/types";
 import { TournamentIcon } from "./tournament-icon";
 
-type Option = { id: string | null; name: string; game: string | null };
+type Option = { id: string | null; name: string; game: string | null; hint?: string };
 
-const INSTANCE_OPTION: Option = { id: null, name: "Instance-wide", game: null };
+const INSTANCE_OPTION: Option = { id: null, name: "Instance-wide", game: null, hint: "All tournaments" };
+const ALL_OPTION: Option = { id: null, name: "All tournaments", game: null, hint: "No tournament filter" };
 
 type TournamentSelectProps = {
   id?: string;
@@ -18,7 +19,8 @@ type TournamentSelectProps = {
   onValueChange: (tournamentId: string | null) => void;
   // Adds an "Instance-wide" option on top, selected while value is null
   instanceOption?: boolean;
-  // Tournament ids left out of the list, e.g. ones already picked elsewhere
+  // Adds an "All tournaments" option on top, selected while value is null; for filters
+  allOption?: boolean;
   exclude?: string[];
   placeholder?: string;
   onBlur?: () => void;
@@ -38,12 +40,12 @@ function OptionIcon({ option, className }: { option: Option; className?: string 
   return <TournamentIcon tournament={{ game: option.game }} className={className} />;
 }
 
-// Searchable picker over every tournament, showing each one with its game icon
 export function TournamentSelect({
   id,
   value,
   onValueChange,
   instanceOption = false,
+  allOption = false,
   exclude = [],
   placeholder = "Search tournaments…",
   onBlur,
@@ -56,14 +58,15 @@ export function TournamentSelect({
   const games = trpc.games.list.useQuery();
 
   const gameName = (gameId: string | null) => games.data?.find((game) => game.id === gameId)?.name;
+  const nullOption = instanceOption ? INSTANCE_OPTION : allOption ? ALL_OPTION : null;
   const options: Option[] = [
-    ...(instanceOption ? [INSTANCE_OPTION] : []),
+    ...(nullOption ? [nullOption] : []),
     ...(tournaments.data ?? [])
       .filter((tournament: Tournament) => tournament.id === value || !exclude.includes(tournament.id))
       .map((tournament: Tournament) => ({ id: tournament.id, name: tournament.name, game: tournament.game })),
   ];
   const selected =
-    value === null ? (instanceOption ? INSTANCE_OPTION : null) : (options.find((option) => option.id === value) ?? null);
+    value === null ? nullOption : (options.find((option) => option.id === value) ?? null);
 
   return (
     <Combobox.Root<Option>
@@ -111,7 +114,7 @@ export function TournamentSelect({
             <Combobox.List className="max-h-80 scroll-py-1 overflow-y-auto overscroll-contain p-1 data-empty:hidden">
               {(option: Option) => (
                 <Combobox.Item
-                  key={option.id ?? "instance"}
+                  key={option.id ?? "none"}
                   value={option}
                   className="relative flex h-12 cursor-default items-center gap-2.5 rounded-md pr-8 pl-2 text-sm outline-hidden select-none data-highlighted:bg-accent data-highlighted:text-accent-foreground"
                 >
@@ -119,7 +122,7 @@ export function TournamentSelect({
                   <span className="grid min-w-0 leading-tight">
                     <span className="truncate font-medium">{option.name}</span>
                     <span className="truncate text-xs text-muted-foreground">
-                      {option.game === null ? "All tournaments" : gameName(option.game)}
+                      {option.hint ?? gameName(option.game)}
                     </span>
                   </span>
                   <Combobox.ItemIndicator className="absolute right-2 flex size-4 items-center justify-center">
