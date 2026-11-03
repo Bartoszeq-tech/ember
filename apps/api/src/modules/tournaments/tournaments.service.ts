@@ -9,6 +9,17 @@ export async function listTournaments() {
   return tournaments.map(toTournamentDto);
 }
 
+const escapeRegex = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+export async function searchTournaments({ query, limit }: { query?: string; limit: number }) {
+  const filter = query ? { name: { $regex: escapeRegex(query), $options: "i" } } : {};
+  const [tournaments, total] = await Promise.all([
+    TournamentModel.find(filter).sort({ createdAt: -1 }).limit(limit).lean(),
+    TournamentModel.countDocuments(filter),
+  ]);
+  return { items: tournaments.map(toTournamentDto), total };
+}
+
 export async function getTournament(id: string) {
   const tournament = await TournamentModel.findById(id).lean();
   if (!tournament) {

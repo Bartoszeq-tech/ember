@@ -89,7 +89,8 @@ function Banner({ gameId, game }: { gameId: string; game?: GameModule }) {
       {game && (
         <GameIcon
           game={game}
-          className="absolute -top-6 -right-6 size-40 rotate-12 rounded-3xl opacity-25 grayscale"
+          shape="square"
+          className="absolute -top-6 -right-6 size-40 rotate-12 opacity-25 grayscale clip-notch-lg"
         />
       )}
     </div>
@@ -128,8 +129,7 @@ function TournamentCard({ tournament, game }: { tournament: { id: string; name: 
         <div className="absolute -bottom-7 left-5 bg-card p-1 clip-notch">
           <div className="flex size-12 items-center justify-center bg-muted clip-notch [--notch:0.3536rem]">
             {game ? (
-              // Slightly enlarged so the icon's own rounded corners fall outside the notched clip
-              <GameIcon game={game} className="size-full scale-110 rounded-none" />
+              <GameIcon game={game} shape="square" className="size-full" />
             ) : (
               <Gamepad2Icon className="size-5 text-muted-foreground" />
             )}

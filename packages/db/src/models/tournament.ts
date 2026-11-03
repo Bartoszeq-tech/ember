@@ -8,5 +8,7 @@ const tournamentSchema = new Schema(
   { timestamps: true },
 );
 
+tournamentSchema.index({ createdAt: -1 });
+
 export type Tournament = InferSchemaType<typeof tournamentSchema>;
 export const TournamentModel = model("Tournament", tournamentSchema);

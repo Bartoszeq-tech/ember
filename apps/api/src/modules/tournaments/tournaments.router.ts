@@ -9,11 +9,16 @@ import {
   deleteTournament,
   getTournament,
   listTournaments,
+  searchTournaments,
   updateTournament,
 } from "./tournaments.service.js";
 
 export const tournamentsRouter = router({
   list: publicProcedure.query(() => listTournaments()),
+
+  search: publicProcedure
+    .input(z.object({ query: z.string().trim().max(100).optional(), limit: z.number().int().min(1).max(50).default(20) }))
+    .query(({ input }) => searchTournaments(input)),
 
   byId: protectedProcedure.input(z.object({ id: objectId })).query(({ input }) => getTournament(input.id)),
 
