@@ -7,7 +7,7 @@ registerPermissionGroup({
   permissions: [
     {
       key: "activity.view",
-      description: "View the activity log. Granted for a tournament, it covers only that tournament's events",
+      description: "View the activity log",
       tournamentScoped: true,
     },
   ],

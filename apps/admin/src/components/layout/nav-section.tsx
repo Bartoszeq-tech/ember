@@ -76,7 +76,7 @@ function ComingSoonBadge() {
   );
 }
 
-function NavLeaf({ item, onNavigate }: { item: NavItem; onNavigate: () => void }) {
+function NavLeaf({ item }: { item: NavItem }) {
   const pathname = usePathname();
 
   if (item.comingSoon) {
@@ -99,7 +99,6 @@ function NavLeaf({ item, onNavigate }: { item: NavItem; onNavigate: () => void }
         isActive={isNavItemActive(pathname, item)}
         className={cn("relative", item.special && "nav-special-button")}
         render={<Link href={item.href} />}
-        onClick={onNavigate}
       >
         <item.icon />
         <span className={cn("truncate", item.special && "nav-special-text")}>{item.title}</span>
@@ -115,13 +114,11 @@ function NavGroupItem({
   subItems,
   open,
   onOpenChange,
-  onNavigate,
 }: {
   item: NavItem;
   subItems: NonNullable<NavItem["children"]>;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onNavigate: () => void;
 }) {
   const pathname = usePathname();
   const { state, isMobile } = useSidebar();
@@ -184,7 +181,6 @@ function NavGroupItem({
                     isActive={childActive}
                     className="translate-x-0 text-sidebar-foreground/65 transition-colors hover:bg-sidebar-accent/60 hover:text-sidebar-foreground data-active:bg-transparent data-active:font-medium data-active:text-sidebar-foreground"
                     render={<Link href={child.href} />}
-                    onClick={onNavigate}
                   >
                     <span className="truncate">{child.title}</span>
                     {child.badge && <ItemBadge badge={child.badge} />}
@@ -199,23 +195,15 @@ function NavGroupItem({
   );
 }
 
-// Groups are an accordion across all sections: opening one closes the rest
-export type NavGroupState = {
-  openGroup: string | null;
-  setOpenGroup: (href: string | null) => void;
-};
-
 type NavSectionProps = {
   label: string;
   items: NavItem[];
-  groups: NavGroupState;
+  // Groups are an accordion across all sections: opening one closes the rest
+  openGroup: string | null;
+  onOpenGroupChange: (href: string | null) => void;
 };
 
-export function NavSection({ label, items, groups }: NavSectionProps) {
-  const { isMobile, setOpenMobile } = useSidebar();
-  // Close the mobile drawer once a page has been picked
-  const onNavigate = () => isMobile && setOpenMobile(false);
-
+export function NavSection({ label, items, openGroup, onOpenGroupChange }: NavSectionProps) {
   return (
     <SidebarGroup>
       <SidebarGroupLabel>{label}</SidebarGroupLabel>
@@ -226,12 +214,11 @@ export function NavSection({ label, items, groups }: NavSectionProps) {
               key={item.href}
               item={item}
               subItems={item.children}
-              open={groups.openGroup === item.href}
-              onOpenChange={(open) => groups.setOpenGroup(open ? item.href : null)}
-              onNavigate={onNavigate}
+              open={openGroup === item.href}
+              onOpenChange={(open) => onOpenGroupChange(open ? item.href : null)}
             />
           ) : (
-            <NavLeaf key={item.href} item={item} onNavigate={onNavigate} />
+            <NavLeaf key={item.href} item={item} />
           ),
         )}
       </SidebarMenu>

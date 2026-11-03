@@ -53,7 +53,7 @@ function UserSummary({ user }: { user: SessionUser }) {
 export function NavUser({ user }: { user: SessionUser }) {
   const router = useRouter();
   const queryClient = useQueryClient();
-  const { isMobile, setOpenMobile } = useSidebar();
+  const { isMobile } = useSidebar();
   const { theme, setTheme } = useTheme();
 
   async function signOut() {
@@ -97,7 +97,7 @@ export function NavUser({ user }: { user: SessionUser }) {
               </DropdownMenuLabel>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
-            <DropdownMenuItem render={<Link href={accountPath} />} onClick={() => isMobile && setOpenMobile(false)}>
+            <DropdownMenuItem render={<Link href={accountPath} />}>
               <CircleUserRoundIcon />
               Account
             </DropdownMenuItem>

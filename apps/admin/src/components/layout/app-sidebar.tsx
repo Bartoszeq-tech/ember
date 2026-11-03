@@ -15,7 +15,6 @@ import {
   SidebarMenuItem,
   SidebarRail,
   SidebarSeparator,
-  useSidebar,
 } from "@/components/ui/sidebar";
 import {
   filterNavigation,
@@ -27,29 +26,29 @@ import {
 import { usePermissions } from "@/features/access/hooks/use-permissions";
 import { useCurrentTournament } from "@/features/tournaments/hooks/use-current-tournament";
 import type { SessionUser } from "@/lib/auth/session";
-import { NavSection, type NavGroupState } from "./nav-section";
+import { NavSection } from "./nav-section";
 import { NavUser } from "./nav-user";
 import { TournamentSwitcher } from "./tournament-switcher";
 
-// The open group follows the current route; a manual toggle overrides it until the next navigation
-function useNavGroups(sections: NavSectionConfig[]): NavGroupState {
+// The open group follows the route; a manual toggle only lasts until the next navigation
+function useOpenGroup(sections: NavSectionConfig[]) {
   const pathname = usePathname();
-  const [toggled, setToggled] = useState<{ pathname: string; href: string | null }>();
-
   const activeGroup =
     sections
       .flatMap((section) => section.items)
       .find((item) => item.children?.length && isNavItemActive(pathname, item))?.href ?? null;
 
-  return {
-    openGroup: toggled?.pathname === pathname ? toggled.href : activeGroup,
-    setOpenGroup: (href) => setToggled({ pathname, href }),
-  };
+  const [openGroup, setOpenGroup] = useState(activeGroup);
+  const [prevPathname, setPrevPathname] = useState(pathname);
+  if (pathname !== prevPathname) {
+    setPrevPathname(pathname);
+    setOpenGroup(activeGroup);
+  }
+
+  return [openGroup, setOpenGroup] as const;
 }
 
 function BackToTournaments() {
-  const { isMobile, setOpenMobile } = useSidebar();
-
   return (
     <>
       <SidebarGroup>
@@ -59,7 +58,6 @@ function BackToTournaments() {
               tooltip="All tournaments"
               className="text-sidebar-foreground/60 hover:text-sidebar-foreground"
               render={<Link href="/tournaments" />}
-              onClick={() => isMobile && setOpenMobile(false)}
             >
               <ChevronLeftIcon className="transition-transform duration-200 group-hover/menu-button:-translate-x-0.5" />
               <span>All tournaments</span>
@@ -85,7 +83,7 @@ export function AppSidebar({ user, ...props }: AppSidebarProps) {
     tournamentId ? getTournamentNavigation(tournamentId) : mainNavigation,
     (permission) => can(permission, tournamentId),
   );
-  const groups = useNavGroups(sections);
+  const [openGroup, setOpenGroup] = useOpenGroup(sections);
 
   return (
     <Sidebar collapsible="icon" {...props}>
@@ -96,7 +94,13 @@ export function AppSidebar({ user, ...props }: AppSidebarProps) {
       <SidebarContent>
         {tournamentId && <BackToTournaments />}
         {sections.map((section) => (
-          <NavSection key={section.label} label={section.label} items={section.items} groups={groups} />
+          <NavSection
+            key={section.label}
+            label={section.label}
+            items={section.items}
+            openGroup={openGroup}
+            onOpenGroupChange={setOpenGroup}
+          />
         ))}
       </SidebarContent>
       <SidebarFooter>
