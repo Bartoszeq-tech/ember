@@ -87,7 +87,7 @@ function DropdownMenuItem({
       data-inset={inset}
       data-variant={variant}
       className={cn(
-        "relative flex h-8 cursor-default items-center gap-2 rounded-md px-2 text-sm outline-hidden select-none transition-colors before:absolute before:inset-y-2 before:left-0 before:w-0.5 before:rounded-full before:bg-primary before:opacity-0 before:transition-opacity data-highlighted:bg-accent data-highlighted:text-accent-foreground data-highlighted:before:opacity-100 data-inset:pl-8 data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg]:text-muted-foreground data-highlighted:[&_svg]:text-accent-foreground [&_svg:not([class*='size-'])]:size-4 group/dropdown-menu-item data-[variant=destructive]:text-destructive data-[variant=destructive]:before:bg-destructive data-[variant=destructive]:data-highlighted:bg-destructive/10 data-[variant=destructive]:data-highlighted:text-destructive data-[variant=destructive]:[&_svg]:text-destructive! dark:data-[variant=destructive]:data-highlighted:bg-destructive/15",
+        "relative flex h-8 cursor-pointer items-center gap-2 rounded-md px-2 text-sm outline-hidden select-none transition-colors before:absolute before:inset-y-2 before:left-0 before:w-0.5 before:rounded-full before:bg-primary before:opacity-0 before:transition-opacity data-highlighted:bg-accent data-highlighted:text-accent-foreground data-highlighted:before:opacity-100 data-inset:pl-8 data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg]:text-muted-foreground data-highlighted:[&_svg]:text-accent-foreground [&_svg:not([class*='size-'])]:size-4 group/dropdown-menu-item data-[variant=destructive]:text-destructive data-[variant=destructive]:before:bg-destructive data-[variant=destructive]:data-highlighted:bg-destructive/10 data-[variant=destructive]:data-highlighted:text-destructive data-[variant=destructive]:[&_svg]:text-destructive! dark:data-[variant=destructive]:data-highlighted:bg-destructive/15",
         className
       )}
       {...props}
@@ -112,7 +112,7 @@ function DropdownMenuSubTrigger({
       data-slot="dropdown-menu-sub-trigger"
       data-inset={inset}
       className={cn(
-        "relative flex h-8 cursor-default items-center gap-2 rounded-md px-2 text-sm outline-hidden select-none transition-colors before:absolute before:inset-y-2 before:left-0 before:w-0.5 before:rounded-full before:bg-primary before:opacity-0 before:transition-opacity data-highlighted:bg-accent data-highlighted:text-accent-foreground data-highlighted:before:opacity-100 data-inset:pl-8 data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg]:text-muted-foreground data-highlighted:[&_svg]:text-accent-foreground [&_svg:not([class*='size-'])]:size-4 data-popup-open:bg-accent data-popup-open:text-accent-foreground data-popup-open:before:opacity-100",
+        "relative flex h-8 cursor-pointer items-center gap-2 rounded-md px-2 text-sm outline-hidden select-none transition-colors before:absolute before:inset-y-2 before:left-0 before:w-0.5 before:rounded-full before:bg-primary before:opacity-0 before:transition-opacity data-highlighted:bg-accent data-highlighted:text-accent-foreground data-highlighted:before:opacity-100 data-inset:pl-8 data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg]:text-muted-foreground data-highlighted:[&_svg]:text-accent-foreground [&_svg:not([class*='size-'])]:size-4 data-popup-open:bg-accent data-popup-open:text-accent-foreground data-popup-open:before:opacity-100",
         className
       )}
       {...props}
@@ -158,7 +158,7 @@ function DropdownMenuCheckboxItem({
       data-slot="dropdown-menu-checkbox-item"
       data-inset={inset}
       className={cn(
-        "relative flex h-8 cursor-default items-center gap-2 rounded-md px-2 text-sm outline-hidden select-none transition-colors before:absolute before:inset-y-2 before:left-0 before:w-0.5 before:rounded-full before:bg-primary before:opacity-0 before:transition-opacity data-highlighted:bg-accent data-highlighted:text-accent-foreground data-highlighted:before:opacity-100 data-inset:pl-8 data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg]:text-muted-foreground data-highlighted:[&_svg]:text-accent-foreground [&_svg:not([class*='size-'])]:size-4 pr-8",
+        "relative flex h-8 cursor-pointer items-center gap-2 rounded-md px-2 text-sm outline-hidden select-none transition-colors before:absolute before:inset-y-2 before:left-0 before:w-0.5 before:rounded-full before:bg-primary before:opacity-0 before:transition-opacity data-highlighted:bg-accent data-highlighted:text-accent-foreground data-highlighted:before:opacity-100 data-inset:pl-8 data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg]:text-muted-foreground data-highlighted:[&_svg]:text-accent-foreground [&_svg:not([class*='size-'])]:size-4 pr-8",
         className
       )}
       checked={checked}
@@ -200,7 +200,7 @@ function DropdownMenuRadioItem({
       data-slot="dropdown-menu-radio-item"
       data-inset={inset}
       className={cn(
-        "relative flex h-8 cursor-default items-center gap-2 rounded-md px-2 text-sm outline-hidden select-none transition-colors before:absolute before:inset-y-2 before:left-0 before:w-0.5 before:rounded-full before:bg-primary before:opacity-0 before:transition-opacity data-highlighted:bg-accent data-highlighted:text-accent-foreground data-highlighted:before:opacity-100 data-inset:pl-8 data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg]:text-muted-foreground data-highlighted:[&_svg]:text-accent-foreground [&_svg:not([class*='size-'])]:size-4 pr-8",
+        "relative flex h-8 cursor-pointer items-center gap-2 rounded-md px-2 text-sm outline-hidden select-none transition-colors before:absolute before:inset-y-2 before:left-0 before:w-0.5 before:rounded-full before:bg-primary before:opacity-0 before:transition-opacity data-highlighted:bg-accent data-highlighted:text-accent-foreground data-highlighted:before:opacity-100 data-inset:pl-8 data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg]:text-muted-foreground data-highlighted:[&_svg]:text-accent-foreground [&_svg:not([class*='size-'])]:size-4 pr-8",
         className
       )}
       {...props}

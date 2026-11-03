@@ -6,6 +6,14 @@ import { Collapsible } from "@base-ui/react/collapsible";
 import { ChevronRightIcon } from "lucide-react";
 import { isNavItemActive, type NavBadge, type NavItem } from "@/config/navigation";
 import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
   SidebarGroup,
   SidebarGroupLabel,
   SidebarMenu,
@@ -124,14 +132,47 @@ function NavGroupItem({
   const { state, isMobile } = useSidebar();
   const active = isNavItemActive(pathname, item);
 
-  // Collapsed to icons the children are hidden, so the item links straight to its first page instead
+  // Collapsed to icons there is no room for the children, so they open in a flyout instead
   if (state === "collapsed" && !isMobile) {
     return (
       <SidebarMenuItem>
-        <SidebarMenuButton tooltip={item.title} isActive={active} render={<Link href={item.href} />}>
-          <item.icon />
-          <span>{item.title}</span>
-        </SidebarMenuButton>
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            openOnHover
+            delay={100}
+            render={
+              <SidebarMenuButton
+                isActive={active}
+                className="data-popup-open:bg-sidebar-accent data-popup-open:text-sidebar-accent-foreground"
+              />
+            }
+          >
+            <item.icon />
+            <span>{item.title}</span>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent side="right" align="start" sideOffset={8} className="min-w-48">
+            <DropdownMenuGroup>
+              <DropdownMenuLabel>{item.title}</DropdownMenuLabel>
+              {subItems.map((child) =>
+                child.comingSoon ? (
+                  <DropdownMenuItem key={child.href} disabled>
+                    {child.title}
+                    <ComingSoonBadge />
+                  </DropdownMenuItem>
+                ) : (
+                  <DropdownMenuItem
+                    key={child.href}
+                    className={cn(isNavItemActive(pathname, child) && "font-medium")}
+                    render={<Link href={child.href} />}
+                  >
+                    {child.title}
+                    {child.badge && <ItemBadge badge={child.badge} />}
+                  </DropdownMenuItem>
+                ),
+              )}
+            </DropdownMenuGroup>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </SidebarMenuItem>
     );
   }
