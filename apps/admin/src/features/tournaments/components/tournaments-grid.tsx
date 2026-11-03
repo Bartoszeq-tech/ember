@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { CalendarIcon, Gamepad2Icon, type LucideIcon, TrophyIcon, UsersIcon } from "lucide-react";
+import { CalendarIcon, Gamepad2Icon, type LucideIcon, TrophyIcon } from "lucide-react";
 import { ErrorAlert } from "@/components/shared/error-alert";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -96,36 +96,6 @@ function Banner({ gameId, game }: { gameId: string; game?: GameModule }) {
   );
 }
 
-function TeamsProgress({ teams, maxTeams }: { teams: number; maxTeams: number }) {
-  const full = teams >= maxTeams;
-
-  return (
-    <div className="flex flex-col gap-1.5">
-      <div className="flex items-baseline justify-between text-xs">
-        <span className="flex items-center gap-1.5 text-muted-foreground">
-          <UsersIcon className="size-3.5" />
-          Teams
-        </span>
-        <span className="font-medium tabular-nums">
-          {teams}
-          <span className="text-muted-foreground">/{maxTeams}</span>
-          {full && <span className="ml-1.5 text-muted-foreground">· Full</span>}
-        </span>
-      </div>
-      <div
-        role="progressbar"
-        aria-label="Teams registered"
-        aria-valuenow={teams}
-        aria-valuemin={0}
-        aria-valuemax={maxTeams}
-        className="h-1 overflow-hidden rounded-full bg-muted"
-      >
-        <div className="h-full rounded-full bg-primary" style={{ width: `${(teams / maxTeams) * 100}%` }} />
-      </div>
-    </div>
-  );
-}
-
 function Meta({ icon: Icon, children, muted }: { icon: LucideIcon; children: React.ReactNode; muted?: boolean }) {
   return (
     <span className={cn("flex items-center gap-1.5 text-xs", muted ? "text-muted-foreground" : "font-medium")}>
@@ -171,7 +141,6 @@ function TournamentCard({ tournament, game }: { tournament: { id: string; name: 
           <span className="truncate font-heading text-base font-semibold">{tournament.name}</span>
           <span className="truncate text-xs text-muted-foreground">{subtitle}</span>
         </div>
-        <TeamsProgress teams={details.teams} maxTeams={details.maxTeams} />
       </div>
       <div className="flex min-h-11 flex-wrap items-center gap-x-4 gap-y-1 border-t bg-muted/30 px-5 py-2.5">
         {details.startsAt ? (
@@ -199,7 +168,6 @@ function TournamentCardSkeleton() {
           <Skeleton className="h-5 w-2/3" />
           <Skeleton className="h-3 w-1/2" />
         </div>
-        <Skeleton className="h-6" />
       </div>
       <div className="flex min-h-11 items-center gap-4 border-t px-5 py-2.5">
         <Skeleton className="h-4 w-24" />
