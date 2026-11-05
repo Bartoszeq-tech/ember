@@ -29,7 +29,6 @@ import { NavSection } from "./nav-section";
 import { NavUser } from "./nav-user";
 import { TournamentSwitcher } from "./tournament-switcher";
 
-// The open group follows the route; a manual toggle only lasts until the next navigation
 function useOpenGroup(sections: NavSectionConfig[]) {
   const pathname = usePathname();
   const activeGroup =

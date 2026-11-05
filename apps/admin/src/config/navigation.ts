@@ -1,15 +1,7 @@
 import {
   CircleUserRoundIcon,
-  ClipboardCheckIcon,
-  GitForkIcon,
-  ListOrderedIcon,
-  MegaphoneIcon,
-  RadioIcon,
   ScrollTextIcon,
-  ShieldIcon,
-  SwordsIcon,
   UserPenIcon,
-  UserPlusIcon,
   HistoryIcon,
   LayoutDashboardIcon,
   type LucideIcon,
@@ -73,71 +65,17 @@ export function tournamentPath(id: string) {
   return `/tournaments/${id}`;
 }
 
-// Badge counts are placeholders until the API exposes them
 export function getTournamentNavigation(id: string): NavSection[] {
   const base = tournamentPath(id);
   return [
     {
       label: "Tournament",
-      items: [
-        { title: "Overview", href: base, icon: SquareKanbanIcon, exact: true },
-        { title: "Live control", href: `${base}/live`, icon: RadioIcon, live: true, special: true },
-        { title: "Announcements", href: `${base}/announcements`, icon: MegaphoneIcon, badge: { label: 3 } },
-      ],
-    },
-    {
-      label: "Competition",
-      items: [
-        {
-          title: "Matches",
-          href: `${base}/matches`,
-          icon: SwordsIcon,
-          children: [
-            { title: "Schedule", href: `${base}/matches`, exact: true },
-            { title: "Results", href: `${base}/matches/results` },
-            { title: "Disputes", href: `${base}/matches/disputes`, badge: { label: 2, tone: "attention" } },
-          ],
-        },
-        {
-          title: "Brackets",
-          href: `${base}/brackets`,
-          icon: GitForkIcon,
-          children: [
-            { title: "Group stage", href: `${base}/brackets`, exact: true },
-            { title: "Playoffs", href: `${base}/brackets/playoffs` },
-          ],
-        },
-        { title: "Standings", href: `${base}/standings`, icon: ListOrderedIcon },
-      ],
-    },
-    {
-      label: "Participants",
-      items: [
-        { title: "Teams", href: `${base}/teams`, icon: UsersIcon, badge: { label: 16 } },
-        {
-          title: "Registrations",
-          href: `${base}/registrations`,
-          icon: UserPlusIcon,
-          badge: { label: 4, tone: "attention" },
-        },
-        { title: "Check-in", href: `${base}/check-in`, icon: ClipboardCheckIcon, badge: { label: "New", tone: "new" } },
-      ],
+      items: [{ title: "Overview", href: base, icon: SquareKanbanIcon, exact: true }],
     },
     {
       label: "Configuration",
       items: [
-        {
-          title: "Settings",
-          href: `${base}/settings`,
-          icon: SettingsIcon,
-          children: [
-            { title: "General", href: `${base}/settings`, exact: true },
-            { title: "Format & rules", href: `${base}/settings/format` },
-            { title: "Staff", href: `${base}/settings/staff` },
-            { title: "Integrations", href: `${base}/settings/integrations`, comingSoon: true },
-          ],
-        },
-        { title: "Moderation", href: `${base}/moderation`, icon: ShieldIcon, comingSoon: true },
+        { title: "Settings", href: `${base}/settings`, icon: SettingsIcon },
         { title: "Activity log", href: `${base}/activity`, icon: ScrollTextIcon, permission: "activity.view" },
       ],
     },
@@ -219,19 +157,6 @@ export const segmentLabels: Record<string, string> = {
   security: "Security",
   sessions: "Sessions",
   activity: "Activity",
-  live: "Live control",
-  announcements: "Announcements",
-  matches: "Matches",
-  results: "Results",
-  disputes: "Disputes",
-  brackets: "Brackets",
-  playoffs: "Playoffs",
-  standings: "Standings",
-  teams: "Teams",
-  registrations: "Registrations",
-  "check-in": "Check-in",
-  format: "Format & rules",
-  staff: "Staff",
 };
 
 // Drops items the user can't access, and groups and sections left empty by that
