@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { httpBatchLink, httpSubscriptionLink, splitLink } from "@trpc/client";
+import { httpBatchLink, httpSubscriptionLink, loggerLink, splitLink } from "@trpc/client";
 import { authRoutes } from "@/lib/auth/routes";
 import { trpc } from "./client";
 import { checkConnection, isConnectionError, subscriptionConnectionLink, watchConnection } from "./connection";
@@ -47,6 +47,9 @@ export function TRPCProvider({ children }: { children: React.ReactNode }) {
   const [trpcClient] = useState(() =>
     trpc.createClient({
       links: [
+        loggerLink({
+          enabled: () => process.env.NODE_ENV === "development",
+        }),
         splitLink({
           condition: (op) => op.type === "subscription",
           true: [
