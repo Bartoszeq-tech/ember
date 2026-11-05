@@ -2,10 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { httpBatchLink } from "@trpc/client";
+import { httpBatchLink, httpSubscriptionLink, splitLink } from "@trpc/client";
 import { authRoutes } from "@/lib/auth/routes";
 import { trpc } from "./client";
-import { checkConnection, isConnectionError, watchConnection } from "./connection";
+import { checkConnection, isConnectionError, subscriptionConnectionLink, watchConnection } from "./connection";
 import { hasErrorCode } from "./errors";
 
 const NON_RETRYABLE = ["UNAUTHORIZED", "FORBIDDEN", "NOT_FOUND"] as const;
@@ -47,14 +47,24 @@ export function TRPCProvider({ children }: { children: React.ReactNode }) {
   const [trpcClient] = useState(() =>
     trpc.createClient({
       links: [
-        httpBatchLink({
-          url: "/trpc",
-          fetch(url, options) {
-            return fetch(url, {
-              ...options,
-              credentials: "include",
-            });
-          },
+        splitLink({
+          condition: (op) => op.type === "subscription",
+          true: [
+            subscriptionConnectionLink,
+            httpSubscriptionLink({
+              url: "/trpc",
+              eventSourceOptions: { withCredentials: true },
+            }),
+          ],
+          false: httpBatchLink({
+            url: "/trpc",
+            fetch(url, options) {
+              return fetch(url, {
+                ...options,
+                credentials: "include",
+              });
+            },
+          }),
         }),
       ],
     }),

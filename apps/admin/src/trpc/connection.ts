@@ -1,5 +1,7 @@
 import { onlineManager } from "@tanstack/react-query";
-import { TRPCClientError } from "@trpc/client";
+import { TRPCClientError, type TRPCLink } from "@trpc/client";
+import { observable } from "@trpc/server/observable";
+import type { AppRouter } from "@anymatch/api/router";
 
 const RETRY_DELAYS = [1_000, 2_000, 5_000];
 
@@ -41,3 +43,18 @@ export function watchConnection() {
     };
   });
 }
+
+export const subscriptionConnectionLink: TRPCLink<AppRouter> = () => ({ next, op }) =>
+  observable((observer) =>
+    next(op).subscribe({
+      next(value) {
+        const { result } = value;
+        if ("type" in result && result.type === "state" && result.state === "connecting" && result.error) {
+          void checkConnection();
+        }
+        observer.next(value);
+      },
+      error: (error) => observer.error(error),
+      complete: () => observer.complete(),
+    }),
+  );

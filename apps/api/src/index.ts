@@ -3,6 +3,7 @@ import { connectDb } from "@anymatch/db";
 import { buildApp } from "./app.js";
 import { env } from "./core/config/env.js";
 import { mongoClient } from "./core/db/client.js";
+import { signalShutdown } from "./core/lifecycle.js";
 
 const SHUTDOWN_TIMEOUT_MS = 10_000;
 
@@ -26,6 +27,7 @@ async function shutdown(signal: string) {
   forceExit.unref();
 
   try {
+    signalShutdown();
     await server?.close();
     await mongoClient.close();
     log.info("Shutdown complete");
@@ -49,7 +51,7 @@ async function main() {
 
 main().catch(async (err) => {
   console.error(err);
-  await mongoClient.close().catch(() => {});
+  await mongoClient.close().catch(() => { });
   process.exit(1);
 });
 

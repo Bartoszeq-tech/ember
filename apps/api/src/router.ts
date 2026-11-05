@@ -5,6 +5,7 @@ import { rolesRouter } from "./modules/access/roles.router.js";
 import { usersRouter } from "./modules/access/users.router.js";
 import { gamesRouter } from "./modules/games/games.router.js";
 import { meRouter } from "./modules/me/me.router.js";
+import { systemRouter } from "./modules/system/system.router.js";
 import { tournamentsRouter } from "./modules/tournaments/tournaments.router.js";
 
 export const appRouter = router({
@@ -18,6 +19,8 @@ export const appRouter = router({
   // Tournaments
   tournaments: tournamentsRouter,
   games: gamesRouter,
+  // System
+  system: systemRouter,
 });
 
 export type AppRouter = typeof appRouter;
