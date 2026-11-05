@@ -1,18 +1,55 @@
+import type { FastifyInstance } from "fastify";
 import { connectDb } from "@anymatch/db";
 import { buildApp } from "./app.js";
 import { env } from "./core/config/env.js";
 import { mongoClient } from "./core/db/client.js";
 
+const SHUTDOWN_TIMEOUT_MS = 10_000;
+
+let server: FastifyInstance | undefined;
+let shuttingDown = false;
+
+async function shutdown(signal: string) {
+  if (shuttingDown) {
+    console.error(`Received ${signal} again, forcing exit`);
+    process.exit(1);
+  }
+  shuttingDown = true;
+
+  const log = server?.log ?? console;
+  log.info(`Received ${signal}, shutting down`);
+
+  const forceExit = setTimeout(() => {
+    log.error(`Shutdown exceeded ${SHUTDOWN_TIMEOUT_MS}ms, forcing exit`);
+    process.exit(1);
+  }, SHUTDOWN_TIMEOUT_MS);
+  forceExit.unref();
+
+  try {
+    await server?.close();
+    await mongoClient.close();
+    log.info("Shutdown complete");
+    process.exit(0);
+  } catch (err) {
+    log.error(err, "Shutdown failed");
+    process.exit(1);
+  }
+}
+
 async function main() {
+  process.on("SIGTERM", () => void shutdown("SIGTERM"));
+  process.on("SIGINT", () => void shutdown("SIGINT"));
+
   await connectDb(mongoClient);
 
-  const server = await buildApp();
+  server = await buildApp();
 
   await server.listen({ port: env.API_PORT, host: env.API_HOST });
 }
 
-main().catch((err) => {
+main().catch(async (err) => {
   console.error(err);
+  await mongoClient.close().catch(() => {});
   process.exit(1);
 });
 
