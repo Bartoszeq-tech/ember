@@ -25,6 +25,7 @@
   "dependencies": {
     "@anymatch/contracts": "workspace:*",
     "@anymatch/db": "workspace:*",
+    "@anymatch/games": "workspace:*",
     "@fastify/cors": "^10.0.1",
     "@react-email/components": "^1.0.12",
     "@trpc/server": "^11.0.0",

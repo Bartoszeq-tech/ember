@@ -1,4 +1,5 @@
 import { router } from "./core/trpc/init.js";
+import { gameRoutes } from "./games/index.js";
 import { activityRouter } from "./modules/activity/activity.router.js";
 import { invitationsRouter } from "./modules/access/invitations.router.js";
 import { rolesRouter } from "./modules/access/roles.router.js";
@@ -19,6 +20,7 @@ export const appRouter = router({
   // Tournaments
   tournaments: tournamentsRouter,
   games: gamesRouter,
+  game: gameRoutes,
   // System
   system: systemRouter,
 });

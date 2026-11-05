@@ -73,12 +73,12 @@ type AppSidebarProps = React.ComponentProps<typeof Sidebar> & {
 };
 
 export function AppSidebar({ user, ...props }: AppSidebarProps) {
-  const { id: tournamentId } = useCurrentTournament();
+  const { id: tournamentId, tournament } = useCurrentTournament();
   const { can } = usePermissions();
 
   // Inside a tournament the sidebar is dedicated to its pages; the rest of the app is one click back
   const sections = filterNavigation(
-    tournamentId ? getTournamentNavigation(tournamentId) : mainNavigation,
+    tournamentId ? getTournamentNavigation(tournamentId, tournament.data?.game) : mainNavigation,
     (permission) => can(permission, tournamentId),
   );
   const [openGroup, setOpenGroup] = useOpenGroup(sections);

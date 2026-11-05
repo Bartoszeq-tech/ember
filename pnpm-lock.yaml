@@ -23,6 +23,9 @@ importers:
       '@anymatch/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
+      '@anymatch/games':
+        specifier: workspace:*
+        version: link:../../packages/games
       '@anymatch/i18n':
         specifier: workspace:^
         version: link:../../packages/i18n
@@ -129,6 +132,9 @@ importers:
       '@anymatch/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@anymatch/games':
+        specifier: workspace:*
+        version: link:../../packages/games
       '@fastify/cors':
         specifier: ^10.0.1
         version: 10.1.0
@@ -206,6 +212,12 @@ importers:
       mongoose:
         specifier: ^8.9.0
         version: 8.24.2
+    devDependencies:
+      typescript:
+        specifier: ^5.7.2
+        version: 5.9.3
+
+  packages/games:
     devDependencies:
       typescript:
         specifier: ^5.7.2

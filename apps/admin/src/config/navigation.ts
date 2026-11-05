@@ -13,6 +13,7 @@ import {
   TrophyIcon,
   UsersIcon,
 } from "lucide-react";
+import { getGameAdmin } from "@/games";
 
 export type NavBadge = {
   label: string | number;
@@ -65,13 +66,17 @@ export function tournamentPath(id: string) {
   return `/tournaments/${id}`;
 }
 
-export function getTournamentNavigation(id: string): NavSection[] {
+export function getTournamentNavigation(id: string, gameId?: string): NavSection[] {
   const base = tournamentPath(id);
+  const gamePage = getGameAdmin(gameId)?.page;
   return [
     {
       label: "Tournament",
       items: [{ title: "Overview", href: base, icon: SquareKanbanIcon, exact: true }],
     },
+    ...(gamePage
+      ? [{ label: "Game", items: [{ title: gamePage.title, href: `${base}/game`, icon: gamePage.icon }] }]
+      : []),
     {
       label: "Configuration",
       items: [
@@ -147,6 +152,7 @@ export function rolePath(id: string) {
 
 export const segmentLabels: Record<string, string> = {
   tournaments: "Tournaments",
+  game: "Game",
   settings: "Settings",
   users: "Users",
   roles: "Roles",

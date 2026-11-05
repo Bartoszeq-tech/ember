@@ -6,6 +6,8 @@ import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { getTournamentNavigation, tournamentPath } from "@/config/navigation";
+import { GameIcon } from "@/features/games/components/game-icon";
+import { useGame } from "@/features/games/hooks/use-game";
 import { useTournament } from "./tournament-boundary";
 
 function DetailRow({ label, children }: { label: string; children: React.ReactNode }) {
@@ -19,8 +21,9 @@ function DetailRow({ label, children }: { label: string; children: React.ReactNo
 
 export function TournamentOverview() {
   const tournament = useTournament();
+  const game = useGame(tournament.game);
   // Every tournament page except this one, as quick links
-  const sections = getTournamentNavigation(tournament.id)
+  const sections = getTournamentNavigation(tournament.id, tournament.game)
     .flatMap((section) => section.items)
     .filter((item) => item.href !== tournamentPath(tournament.id));
 
@@ -37,6 +40,12 @@ export function TournamentOverview() {
           <CardContent>
             <dl className="divide-y">
               <DetailRow label="Name">{tournament.name}</DetailRow>
+              <DetailRow label="Game">
+                <span className="flex items-center gap-2">
+                  {game && <GameIcon game={game} className="size-5" />}
+                  {game?.name ?? tournament.game}
+                </span>
+              </DetailRow>
               <DetailRow label="ID">
                 <code className="font-mono text-xs text-muted-foreground">{tournament.id}</code>
               </DetailRow>
