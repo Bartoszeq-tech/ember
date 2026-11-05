@@ -1,10 +1,7 @@
 // Placeholder tournament details until the API exposes real ones.
 // Derived from the id so every tournament renders the same data on each visit.
 
-export type TournamentStatus = "not_started" | "registration" | "running" | "completed" | "cancelled";
-
 export type TournamentDetails = {
-  status: TournamentStatus;
   format: string;
   region: string;
   teams: number;
@@ -13,7 +10,6 @@ export type TournamentDetails = {
   prizePool: number | null;
 };
 
-const STATUSES: TournamentStatus[] = ["not_started", "registration", "running", "completed", "cancelled"];
 const FORMATS = ["Single elimination", "Double elimination", "Swiss + playoffs", "Round robin"];
 const REGIONS = ["EU", "NA", "APAC", "LATAM"];
 const MAX_TEAMS = [8, 16, 32];
@@ -33,15 +29,12 @@ function pick<T>(items: T[], seed: number) {
 
 export function getPlaceholderDetails(id: string): TournamentDetails {
   const seed = hash(id);
-  const status = pick(STATUSES, seed >> 3);
   const maxTeams = pick(MAX_TEAMS, seed >> 5);
-  const teams = status === "not_started" ? 0 : status === "registration" ? (seed % maxTeams) + 1 : maxTeams;
 
   return {
-    status,
     format: pick(FORMATS, seed >> 7),
     region: pick(REGIONS, seed >> 9),
-    teams,
+    teams: seed % (maxTeams + 1),
     maxTeams,
     startsAt: seed % 4 === 0 ? null : new Date(Date.UTC(2026, 9, 1 + (seed % 60))),
     prizePool: pick(PRIZE_POOLS, seed >> 11),

@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { CalendarIcon, Gamepad2Icon, type LucideIcon, TrophyIcon } from "lucide-react";
 import { ErrorAlert } from "@/components/shared/error-alert";
-import { Badge } from "@/components/ui/badge";
 import {
   Empty,
   EmptyContent,
@@ -18,7 +17,7 @@ import { GameIcon } from "@/features/games/components/game-icon";
 import { cn } from "@/lib/utils";
 import { trpc } from "@/trpc/client";
 import type { GameModule } from "@/trpc/types";
-import { getPlaceholderDetails, type TournamentStatus } from "../placeholder";
+import { getPlaceholderDetails } from "../placeholder";
 import { CreateTournamentDialog } from "./create-tournament-dialog";
 
 type BannerColors = { from: string; to: string };
@@ -46,36 +45,9 @@ function bannerFor(gameId: string): BannerColors {
   return { from: color, to: color };
 }
 
-const STATUS_LABELS: Record<TournamentStatus, { label: string; dot: string }> = {
-  not_started: { label: "Not started", dot: "bg-zinc-400" },
-  registration: { label: "Registration open", dot: "bg-sky-400 animate-pulse" },
-  running: { label: "Live", dot: "bg-emerald-400 animate-pulse" },
-  completed: { label: "Completed", dot: "bg-violet-400" },
-  cancelled: { label: "Cancelled", dot: "bg-red-400" },
-};
-
-const DATE_PREFIXES: Record<TournamentStatus, string> = {
-  not_started: "Starts ",
-  registration: "Starts ",
-  running: "Started ",
-  completed: "Started ",
-  cancelled: "",
-};
-
 // Fixed locale and zone so server and client render the same string
 const dateFormat = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 const currencyFormat = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
-
-function StatusBadge({ status }: { status: TournamentStatus }) {
-  const { label, dot } = STATUS_LABELS[status];
-
-  return (
-    <Badge className="h-5 gap-1.5 rounded-md border-transparent bg-background/90 px-1.5 text-[0.6875rem] font-semibold tracking-wide text-foreground uppercase shadow-sm backdrop-blur-sm">
-      <span className={cn("size-1.5 rounded-full", dot)} />
-      {label}
-    </Badge>
-  );
-}
 
 // Game-tinted banner with the game logo blown up as a watermark
 function Banner({ gameId, game }: { gameId: string; game?: GameModule }) {
@@ -113,17 +85,11 @@ function TournamentCard({ tournament, game }: { tournament: { id: string; name: 
   return (
     <Link
       href={tournamentPath(tournament.id)}
-      className={cn(
-        "group flex flex-col overflow-hidden rounded-xl border bg-card text-card-foreground transition-colors outline-none hover:border-foreground/20 focus-visible:ring-3 focus-visible:ring-ring/50",
-        details.status === "cancelled" && "opacity-70 hover:opacity-100",
-      )}
+      className="group flex flex-col overflow-hidden rounded-xl border bg-card text-card-foreground transition-colors outline-none hover:border-foreground/20 focus-visible:ring-3 focus-visible:ring-ring/50"
     >
       <div className="relative h-28 border-b bg-muted">
         <Banner gameId={tournament.game} game={game} />
-        <div className="absolute inset-0 bg-linear-to-t from-black/60 via-black/10 to-transparent" />
-        <div className="absolute top-3 left-3">
-          <StatusBadge status={details.status} />
-        </div>
+        <div className="absolute inset-x-0 bottom-0 h-16 bg-[linear-gradient(to_top,rgb(0_0_0/0.28),rgb(0_0_0/0.16)_30%,rgb(0_0_0/0.06)_65%,transparent)]" />
         {/* Card-colored frame cut out of the banner around the game logo. The inner notch is
             smaller by p * (2 - √2) (0.5rem - 0.25rem * 0.586) so the diagonal gap matches the 0.25rem edges. */}
         <div className="absolute -bottom-7 left-5 bg-card p-1 clip-notch">
@@ -145,8 +111,7 @@ function TournamentCard({ tournament, game }: { tournament: { id: string; name: 
       <div className="flex min-h-11 flex-wrap items-center gap-x-4 gap-y-1 border-t bg-muted/30 px-5 py-2.5">
         {details.startsAt ? (
           <Meta icon={CalendarIcon}>
-            {DATE_PREFIXES[details.status]}
-            {dateFormat.format(details.startsAt)}
+            Starts {dateFormat.format(details.startsAt)}
           </Meta>
         ) : (
           <Meta icon={CalendarIcon} muted>
