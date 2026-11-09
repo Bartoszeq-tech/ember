@@ -5,6 +5,8 @@ import { BotIcon, ChevronDownIcon, UserRoundIcon } from "lucide-react";
 import { UserBadge } from "@/components/shared/user-badge";
 import { Badge } from "@/components/ui/badge";
 import { describeUserAgent } from "@/features/account/user-agent";
+import { GameIcon } from "@/features/games/components/game-icon";
+import { useGame } from "@/features/games/hooks/use-game";
 import { cn } from "@/lib/utils";
 import {
   clockTime,
@@ -148,6 +150,9 @@ function Sentence({
           ? "failed to sign in as"
           : (actionPhrases[event.action] ?? event.action)}
       </Muted>
+      {!target && event.action.startsWith("instance.game_") && typeof meta.game === "string" && (
+        <GameName gameId={meta.game} />
+      )}
       {(showTarget || (failed && target)) &&
         target &&
         (target.type === "user" ? (
@@ -187,6 +192,16 @@ function Sentence({
         </Badge>
       )}
     </div>
+  );
+}
+
+function GameName({ gameId }: { gameId: string }) {
+  const game = useGame(gameId);
+  return (
+    <span className="inline-flex items-center gap-1.5 font-medium">
+      {game && <GameIcon game={game} className="size-4" />}
+      {game?.name ?? gameId}
+    </span>
   );
 }
 

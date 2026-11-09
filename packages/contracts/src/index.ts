@@ -45,6 +45,7 @@ export {
   type TournamentDetailsInput,
   type UpdateTournamentInput,
 } from "./tournaments.js";
+export { setGameEnabledInput, type SetGameEnabledInput } from "./instance.js";
 export {
   UPLOAD_IMAGE_TYPES,
   UPLOAD_PURPOSE_KEYS,

@@ -86,6 +86,14 @@ const envSchema = z.object({
     .default("false")
     .transform((value) => value === "true"),
 
+  // **************************************************
+  // * Release Information
+  // **************************************************
+  // Override the version read from the root package.json, e.g. when building images without it
+  APP_VERSION: z.string().optional(),
+  // Git commit the build came from, set by CI or the Docker build
+  APP_COMMIT: z.string().optional(),
+
   // Only consumed by the admin seed script, which skips seeding when unset
   DEFAULT_ADMIN_EMAIL: z.string().email().optional(),
   DEFAULT_ADMIN_USERNAME: z.string().min(3).optional(),

@@ -1,8 +1,9 @@
 import type { CreateTournamentInput, UpdateTournamentInput } from "@anymatch/contracts";
 import { RoleAssignmentModel, TournamentModel, withTransaction } from "@anymatch/db";
 import { audit, auditNoop, diff, targets } from "../../core/audit/index.js";
-import { NotFoundError } from "../../core/errors.js";
+import { InvalidOperationError, NotFoundError } from "../../core/errors.js";
 import { claimAsset, deleteAssets, releaseAssets } from "../../core/uploads/index.js";
+import { isGameEnabled } from "../instance/instance.service.js";
 import { TOURNAMENT_IMAGES, toTournamentDto, type PopulatedImages } from "./tournaments.mappers.js";
 
 const IMAGE_FIELDS = ["logo", "banner"] as const;
@@ -48,6 +49,9 @@ export async function getTournament(id: string) {
 }
 
 export async function createTournament(input: CreateTournamentInput) {
+  if (!(await isGameEnabled(input.game))) {
+    throw new InvalidOperationError("This game is disabled in the instance settings");
+  }
   return withTransaction(async () => {
     const tournament = await new TournamentModel(input).save();
     await audit("tournament.created", {

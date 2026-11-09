@@ -34,6 +34,9 @@ export const actionPhrases: Record<AuditAction, string> = {
   "tournament.created": "created the tournament",
   "tournament.updated": "updated the tournament",
   "tournament.deleted": "deleted the tournament",
+
+  "instance.game_enabled": "enabled a game module",
+  "instance.game_disabled": "disabled a game module",
 };
 
 // Self-service auth events name the actor already, so repeating them as the target reads badly
@@ -80,12 +83,16 @@ export const actionNames: Record<AuditAction, string> = {
   "tournament.created": "Tournament created",
   "tournament.updated": "Tournament updated",
   "tournament.deleted": "Tournament deleted",
+
+  "instance.game_enabled": "Game module enabled",
+  "instance.game_disabled": "Game module disabled",
 };
 
 export const groupLabels: Record<AuditGroup, string> = {
   auth: "Sign-in & security",
   access: "Users & roles",
   tournaments: "Tournaments",
+  instance: "Instance settings",
 };
 
 export const fieldLabels: Record<string, string> = {

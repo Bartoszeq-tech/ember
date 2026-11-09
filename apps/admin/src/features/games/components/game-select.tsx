@@ -16,11 +16,11 @@ type GameSelectProps = {
   disabled?: boolean;
 };
 
-// Searchable picker over the registered game modules, filtered by typing into the field
+// Searchable picker over the enabled game modules, filtered by typing into the field
 export function GameSelect({ id, value, onValueChange, onBlur, invalid, disabled }: GameSelectProps) {
   const anchorRef = useRef<HTMLDivElement>(null);
   const games = trpc.games.list.useQuery();
-  const items = games.data ?? [];
+  const items = games.data?.filter((game) => game.enabled) ?? [];
   const selected = items.find((game) => game.id === value) ?? null;
 
   return (

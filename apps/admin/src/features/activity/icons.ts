@@ -17,6 +17,8 @@ import {
   ShieldOffIcon,
   ShieldPlusIcon,
   SquarePenIcon,
+  ToggleLeftIcon,
+  ToggleRightIcon,
   Trash2Icon,
   TrophyIcon,
   UserCheckIcon,
@@ -73,4 +75,7 @@ export const actionIcons: Record<AuditAction, { icon: LucideIcon; tone: Activity
   "tournament.created": { icon: TrophyIcon, tone: "blue" },
   "tournament.updated": { icon: SquarePenIcon, tone: "blue" },
   "tournament.deleted": { icon: Trash2Icon, tone: "red" },
+
+  "instance.game_enabled": { icon: ToggleRightIcon, tone: "emerald" },
+  "instance.game_disabled": { icon: ToggleLeftIcon, tone: "slate" },
 };

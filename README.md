@@ -22,9 +22,7 @@ Stop infra with `pnpm docker:down`.
 ## TODO
 
 - Instance settings
-- Overview
 - Tournaments
-- - Game selection
 - - Brackets
 - - Modules
 - - Themes / Overlays

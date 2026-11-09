@@ -1,6 +1,10 @@
 import {
   CircleUserRoundIcon,
   ClipboardListIcon,
+  DatabaseIcon,
+  Gamepad2Icon,
+  GaugeIcon,
+  KeySquareIcon,
   GitForkIcon,
   PaletteIcon,
   SlidersHorizontalIcon,
@@ -63,8 +67,18 @@ export const mainNavigation: NavSection[] = [
       { title: "Users", href: "/users", icon: UsersIcon, permission: "users.view" },
       { title: "Roles", href: "/roles", icon: ShieldCheckIcon, permission: "roles.view" },
       { title: "Activity", href: "/activity", icon: HistoryIcon, permission: "activity.view" },
+      { title: "Settings", href: "/settings", icon: SettingsIcon, permission: "instance.settings.manage" },
     ],
   },
+];
+
+export const instanceSettingsPath = "/settings";
+
+export const instanceSettingsNavigation: SubNavItem[] = [
+  { title: "Overview", href: instanceSettingsPath, icon: GaugeIcon, exact: true },
+  { title: "Game modules", href: `${instanceSettingsPath}/games`, icon: Gamepad2Icon },
+  { title: "Access", href: `${instanceSettingsPath}/access`, icon: KeySquareIcon, comingSoon: true },
+  { title: "Data", href: `${instanceSettingsPath}/data`, icon: DatabaseIcon, comingSoon: true },
 ];
 
 export function tournamentPath(id: string) {
@@ -176,6 +190,7 @@ export const segmentLabels: Record<string, string> = {
   settings: "Settings",
   branding: "Branding",
   advanced: "Advanced",
+  games: "Game modules",
   users: "Users",
   roles: "Roles",
   new: "New",

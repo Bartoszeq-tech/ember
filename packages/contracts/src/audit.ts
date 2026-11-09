@@ -1,4 +1,4 @@
-export const AUDIT_GROUPS = ["auth", "access", "tournaments"] as const;
+export const AUDIT_GROUPS = ["auth", "access", "tournaments", "instance"] as const;
 export type AuditGroup = (typeof AUDIT_GROUPS)[number];
 
 export type AuditSeverity = "info" | "notice" | "critical";
@@ -40,6 +40,9 @@ export const AUDIT_ACTIONS = defineActions({
   "tournament.created": { group: "tournaments", severity: "info" },
   "tournament.updated": { group: "tournaments", severity: "info" },
   "tournament.deleted": { group: "tournaments", severity: "critical" },
+
+  "instance.game_enabled": { group: "instance", severity: "notice" },
+  "instance.game_disabled": { group: "instance", severity: "notice" },
 });
 
 export type AuditAction = keyof typeof AUDIT_ACTIONS;
