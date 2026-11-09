@@ -8,7 +8,7 @@ import { trpc } from "@/trpc/client";
 import type { Tournament } from "@/trpc/types";
 import { TournamentIcon } from "./tournament-icon";
 
-type Option = { id: string | null; name: string; game: string | null; hint?: string };
+type Option = { id: string | null; name: string; game: string | null; logoUrl?: string | null; hint?: string };
 
 const INSTANCE_OPTION: Option = { id: null, name: "Instance-wide", game: null, hint: "All tournaments" };
 const ALL_OPTION: Option = { id: null, name: "All tournaments", game: null, hint: "No tournament filter" };
@@ -37,7 +37,7 @@ function OptionIcon({ option, className }: { option: Option; className?: string 
       </span>
     );
   }
-  return <TournamentIcon tournament={{ game: option.game }} className={className} />;
+  return <TournamentIcon tournament={{ game: option.game, logoUrl: option.logoUrl }} className={className} />;
 }
 
 export function TournamentSelect({
@@ -63,7 +63,12 @@ export function TournamentSelect({
     ...(nullOption ? [nullOption] : []),
     ...(tournaments.data ?? [])
       .filter((tournament: Tournament) => tournament.id === value || !exclude.includes(tournament.id))
-      .map((tournament: Tournament) => ({ id: tournament.id, name: tournament.name, game: tournament.game })),
+      .map((tournament: Tournament) => ({
+        id: tournament.id,
+        name: tournament.name,
+        game: tournament.game,
+        logoUrl: tournament.logoUrl,
+      })),
   ];
   const selected =
     value === null ? nullOption : (options.find((option) => option.id === value) ?? null);

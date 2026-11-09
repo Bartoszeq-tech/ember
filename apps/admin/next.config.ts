@@ -23,6 +23,14 @@ const nextConfig: NextConfig = {
         source: "/trpc/:path*",
         destination: `${apiUrl}/trpc/:path*`,
       },
+      {
+        source: "/uploads",
+        destination: `${apiUrl}/uploads`,
+      },
+      {
+        source: "/files/:path*",
+        destination: `${apiUrl}/files/:path*`,
+      },
     ];
   },
 };

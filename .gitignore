@@ -14,6 +14,9 @@ coverage
 .env
 .env.local
 
+# Uploaded files (local storage driver)
+storage/
+
 # Misc
 *.log
 .DS_Store

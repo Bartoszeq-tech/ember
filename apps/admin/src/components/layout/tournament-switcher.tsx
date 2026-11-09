@@ -86,7 +86,11 @@ export function TournamentSwitcher() {
           >
             {tournamentId ? (
               <>
-                <TournamentIcon tournament={{ game: tournament.data?.game ?? "" }} shape="notch" className="size-8" />
+                <TournamentIcon
+                  tournament={{ game: tournament.data?.game ?? "", logoUrl: tournament.data?.logoUrl }}
+                  shape="notch"
+                  className="size-8"
+                />
                 <div className="grid flex-1 text-left text-sm leading-tight">
                   <span className="truncate font-medium">{tournament.data?.name ?? "Tournament"}</span>
                   <span className="truncate text-xs text-muted-foreground">

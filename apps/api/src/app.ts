@@ -4,7 +4,9 @@ import cors from "@fastify/cors";
 import { fastifyTRPCPlugin, type FastifyTRPCPluginOptions } from "@trpc/server/adapters/fastify";
 import { registerAuthRoutes } from "./core/auth/routes.js";
 import { env } from "./core/config/env.js";
+import { registerStorageRoutes } from "./core/storage/index.js";
 import { createContext } from "./core/trpc/context.js";
+import { registerUploadRoutes } from "./core/uploads/index.js";
 import { appRouter, type AppRouter } from "./router.js";
 
 export async function buildApp() {
@@ -33,6 +35,8 @@ export async function buildApp() {
   });
 
   await registerAuthRoutes(server);
+  await registerStorageRoutes(server);
+  await registerUploadRoutes(server);
 
   await server.register(fastifyTRPCPlugin, {
     prefix: "/trpc",

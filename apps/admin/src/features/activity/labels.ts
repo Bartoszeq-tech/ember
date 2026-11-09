@@ -95,7 +95,11 @@ export const fieldLabels: Record<string, string> = {
   description: "Description",
   color: "Color",
   permissions: "Permissions",
+  logo: "Logo",
+  banner: "Banner",
 };
+
+export const imageFields = new Set(["logo", "banner"]);
 
 export const metaLabels: Record<string, string> = {
   method: "Method",

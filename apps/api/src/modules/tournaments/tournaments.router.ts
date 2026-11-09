@@ -4,6 +4,7 @@ import { router } from "../../core/trpc/init.js";
 import { assertCan, permissionProcedure, protectedProcedure, publicProcedure } from "../../core/trpc/procedures.js";
 import { gameId } from "../games/games.validators.js";
 import "./tournaments.permissions.js";
+import "./tournaments.uploads.js";
 import {
   createTournament,
   deleteTournament,
@@ -30,7 +31,7 @@ export const tournamentsRouter = router({
     .input(updateTournamentInput.extend({ id: objectId }))
     .mutation(async ({ ctx, input: { id, ...fields } }) => {
       await assertCan(ctx.session.user, "tournaments.update", id);
-      return updateTournament(id, fields);
+      return updateTournament(id, fields, ctx.session.user.id);
     }),
 
   delete: protectedProcedure

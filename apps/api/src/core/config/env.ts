@@ -65,6 +65,27 @@ const envSchema = z.object({
   RESEND_API_KEY: z.string().startsWith("re_").optional(),
   EMAIL_FROM: z.string().default("AnyMatch <onboarding@resend.dev>"),
 
+  // **************************************************
+  // * File Storage Configuration
+  // **************************************************
+  STORAGE_DRIVER: z.enum(["local", "s3"]).default("local"),
+  // Relative paths resolve against the API's working directory
+  STORAGE_LOCAL_DIR: z.string().default("storage"),
+  // Base URL files are served from; defaults to /files on the API (proxied by the admin) for local storage
+  STORAGE_PUBLIC_URL: z.string().url().optional(),
+
+  S3_BUCKET: z.string().optional(),
+  S3_REGION: z.string().default("us-east-1"),
+  // Set for S3-compatible providers (R2, MinIO, Backblaze...); leave unset for AWS
+  S3_ENDPOINT: z.string().url().optional(),
+  // Optional: without them the AWS SDK falls back to its default credential chain (IAM roles etc.)
+  S3_ACCESS_KEY_ID: z.string().optional(),
+  S3_SECRET_ACCESS_KEY: z.string().optional(),
+  S3_FORCE_PATH_STYLE: z
+    .enum(["true", "false"])
+    .default("false")
+    .transform((value) => value === "true"),
+
   // Only consumed by the admin seed script, which skips seeding when unset
   DEFAULT_ADMIN_EMAIL: z.string().email().optional(),
   DEFAULT_ADMIN_USERNAME: z.string().min(3).optional(),
@@ -93,6 +114,15 @@ export function parseEnv(source: Record<string, string | undefined>): Env {
     ...(result.success ? [] : result.error.issues.map((issue) => `${issue.path.join(".")}: ${issue.message}`)),
     ...(result.success && result.data.EMAIL_TRANSPORT === "resend" && !result.data.RESEND_API_KEY
       ? ["RESEND_API_KEY: Required when EMAIL_TRANSPORT is \"resend\""]
+      : []),
+    ...(result.success && result.data.STORAGE_DRIVER === "s3"
+      ? [
+          ...(!result.data.S3_BUCKET ? ["S3_BUCKET: Required when STORAGE_DRIVER is \"s3\""] : []),
+          ...(!result.data.STORAGE_PUBLIC_URL ? ["STORAGE_PUBLIC_URL: Required when STORAGE_DRIVER is \"s3\""] : []),
+          ...(!!result.data.S3_ACCESS_KEY_ID !== !!result.data.S3_SECRET_ACCESS_KEY
+            ? ["S3_ACCESS_KEY_ID: Set both S3_ACCESS_KEY_ID and S3_SECRET_ACCESS_KEY, or neither"]
+            : []),
+        ]
       : []),
   ];
 

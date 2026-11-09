@@ -4,6 +4,7 @@ import { buildApp } from "./app.js";
 import { env } from "./core/config/env.js";
 import { mongoClient } from "./core/db/client.js";
 import { signalShutdown } from "./core/lifecycle.js";
+import { startAssetSweeper } from "./core/uploads/index.js";
 
 const SHUTDOWN_TIMEOUT_MS = 10_000;
 
@@ -47,6 +48,8 @@ async function main() {
   server = await buildApp();
 
   await server.listen({ port: env.API_PORT, host: env.API_HOST });
+
+  startAssetSweeper(server.log);
 }
 
 main().catch(async (err) => {

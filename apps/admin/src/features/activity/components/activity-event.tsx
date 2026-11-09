@@ -29,6 +29,7 @@ import {
   actionNames,
   actionPhrases,
   fieldLabels,
+  imageFields,
   metaLabels,
   selfActions,
   signInMethods,
@@ -189,8 +190,31 @@ function Sentence({
   );
 }
 
+const isHexColor = (value: unknown): value is string => typeof value === "string" && /^#[\da-f]{6}$/i.test(value);
+
+function ChangeValue({ value }: { value: unknown }) {
+  if (!isHexColor(value)) {
+    return <>{formatValue(value)}</>;
+  }
+  return (
+    <span className="inline-flex items-center gap-1 align-middle">
+      <span className="size-3 rounded-full ring-1 ring-foreground/10 ring-inset" style={{ backgroundColor: value }} />
+      <span className="font-mono text-xs">{value}</span>
+    </span>
+  );
+}
+
 function ChangeLine({ change }: { change: ActivityEvent["changes"][number] }) {
   const label = fieldLabels[change.field] ?? change.field;
+
+  if (imageFields.has(change.field)) {
+    const verb = !change.from ? "uploaded" : !change.to ? "removed" : "replaced";
+    return (
+      <li className="break-words">
+        <span className="text-muted-foreground">{label}:</span> {verb}
+      </li>
+    );
+  }
 
   if (Array.isArray(change.from) && Array.isArray(change.to)) {
     const before = new Set(change.from.map(String));
@@ -214,10 +238,10 @@ function ChangeLine({ change }: { change: ActivityEvent["changes"][number] }) {
     <li className="break-words">
       <span className="text-muted-foreground">{label}:</span>{" "}
       <span className="text-muted-foreground line-through decoration-muted-foreground/50">
-        {formatValue(change.from)}
+        <ChangeValue value={change.from} />
       </span>
       <span className="text-muted-foreground"> → </span>
-      {formatValue(change.to)}
+      <ChangeValue value={change.to} />
     </li>
   );
 }

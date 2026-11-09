@@ -11,7 +11,7 @@ export {
   type AuditSeverity,
   type AuditTargetType,
 } from "./audit.js";
-export { objectId, objectIdPattern } from "./common.js";
+export { hexColor, objectId, objectIdPattern } from "./common.js";
 export {
   acceptInvitationInput,
   createInvitationInput,
@@ -39,10 +39,21 @@ export {
 } from "./roles.js";
 export {
   createTournamentInput,
+  tournamentDetailsInput,
   updateTournamentInput,
   type CreateTournamentInput,
+  type TournamentDetailsInput,
   type UpdateTournamentInput,
 } from "./tournaments.js";
+export {
+  UPLOAD_IMAGE_TYPES,
+  UPLOAD_PURPOSE_KEYS,
+  UPLOAD_PURPOSES,
+  uploadPurpose,
+  type UploadPurpose,
+  type UploadPurposeSpec,
+  type UploadResult,
+} from "./uploads.js";
 export {
   suspendUserInput,
   updateUserEmailInput,
