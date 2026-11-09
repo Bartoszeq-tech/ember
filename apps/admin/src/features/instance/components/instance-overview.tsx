@@ -104,12 +104,15 @@ function StatTiles({ overview }: { overview: Overview }) {
   );
 }
 
+const metricColumn = "grid content-start gap-3 py-5 first:pt-0 last:pb-0 sm:px-6 sm:py-0 sm:first:pl-0 sm:last:pr-0";
+const metricGrid = "grid divide-y sm:grid-cols-3 sm:divide-x sm:divide-y-0";
+
 function Metric({ label, value, children }: { label: string; value: string; children: React.ReactNode }) {
   return (
-    <div className="grid content-start gap-2">
-      <div className="grid gap-0.5">
+    <div className={metricColumn}>
+      <div className="grid gap-1">
         <span className="text-xs text-muted-foreground">{label}</span>
-        <span className="text-lg font-semibold whitespace-nowrap tabular-nums">{value}</span>
+        <span className="font-heading text-2xl font-semibold whitespace-nowrap tabular-nums">{value}</span>
       </div>
       {children}
     </div>
@@ -147,21 +150,23 @@ function ServerHealthCard() {
             {status.label}
           </Badge>
         </CardTitle>
-        <CardDescription>
-          {latest
-            ? `Up ${formatUptime(latest.uptimeSeconds)} · updates every second`
-            : "Live health of the API process"}
-        </CardDescription>
+        <CardDescription>Live health of the API process</CardDescription>
+        {latest && (
+          <CardAction className="grid justify-items-end gap-0.5">
+            <span className="text-xs text-muted-foreground">Uptime</span>
+            <span className="text-sm font-semibold tabular-nums">{formatUptime(latest.uptimeSeconds)}</span>
+          </CardAction>
+        )}
       </CardHeader>
       <CardContent>
         {live.status === "error" && !latest && <ErrorAlert error={live.error} />}
         {!latest && live.status !== "error" && (
-          <div className="grid gap-x-6 gap-y-8 pt-4 sm:grid-cols-3">
+          <div className={metricGrid}>
             {Array.from({ length: 3 }, (_, index) => (
-              <div key={index} className="grid gap-2">
+              <div key={index} className={metricColumn}>
                 <Skeleton className="h-3 w-20" />
-                <Skeleton className="h-6 w-16" />
-                <Skeleton className="h-10 w-full" />
+                <Skeleton className="h-7 w-16" />
+                <Skeleton className="h-12 w-full" />
               </div>
             ))}
           </div>
@@ -169,13 +174,14 @@ function ServerHealthCard() {
         {latest && (
           <div
             data-stale={!connected || undefined}
-            className="grid gap-x-6 gap-y-8 pt-4 transition-opacity data-stale:opacity-50 sm:grid-cols-3"
+            className={cn(metricGrid, "transition-opacity data-stale:opacity-50")}
           >
             <Metric label="CPU" value={`${latest.cpuPercent}%`}>
               <Sparkline
                 values={history.map((sample) => sample.cpuPercent)}
                 capacity={HISTORY_SIZE}
                 minSpan={10}
+                className="h-12"
                 describe={(value, index) => `${value}% · ${ago(history, index)}`}
               />
             </Metric>
@@ -185,6 +191,7 @@ function ServerHealthCard() {
                 capacity={HISTORY_SIZE}
                 scale="range"
                 minSpan={16 * 1024 * 1024}
+                className="h-12"
                 describe={(value, index) => `${formatBytes(value)} · ${ago(history, index)}`}
               />
             </Metric>
@@ -193,6 +200,7 @@ function ServerHealthCard() {
                 values={history.map((sample) => sample.dbLatencyMs ?? 0)}
                 capacity={HISTORY_SIZE}
                 minSpan={5}
+                className="h-12"
                 describe={(value, index) => `${formatMs(history[index].dbLatencyMs)} · ${ago(history, index)}`}
               />
             </Metric>
