@@ -43,9 +43,7 @@ export async function listGameModules() {
   ]);
   const tournaments = new Map(counts.map((entry) => [entry._id, entry.count]));
   return listGames().map((game) => ({
-    id: game.id,
-    name: game.name,
-    icon: game.icon,
+    ...game,
     enabled: !disabledGames.includes(game.id),
     tournaments: tournaments.get(game.id) ?? 0,
   }));
