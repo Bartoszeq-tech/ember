@@ -1,5 +1,10 @@
 import {
   CircleUserRoundIcon,
+  ClipboardListIcon,
+  GitForkIcon,
+  PaletteIcon,
+  SlidersHorizontalIcon,
+  TriangleAlertIcon,
   ScrollTextIcon,
   UserPenIcon,
   HistoryIcon,
@@ -87,6 +92,21 @@ export function getTournamentNavigation(id: string, gameId?: string): NavSection
   ];
 }
 
+export function tournamentSettingsPath(id: string, section?: "branding" | "advanced") {
+  const base = `${tournamentPath(id)}/settings`;
+  return section ? `${base}/${section}` : base;
+}
+
+export function getTournamentSettingsNavigation(id: string): SubNavItem[] {
+  return [
+    { title: "General", href: tournamentSettingsPath(id), icon: SlidersHorizontalIcon, exact: true },
+    { title: "Branding", href: tournamentSettingsPath(id, "branding"), icon: PaletteIcon },
+    { title: "Format", href: `${tournamentSettingsPath(id)}/format`, icon: GitForkIcon, comingSoon: true },
+    { title: "Registration", href: `${tournamentSettingsPath(id)}/registration`, icon: ClipboardListIcon, comingSoon: true },
+    { title: "Advanced", href: tournamentSettingsPath(id, "advanced"), icon: TriangleAlertIcon },
+  ];
+}
+
 export const accountPath = "/account";
 
 export type SubNavItem = NavItem;
@@ -154,6 +174,8 @@ export const segmentLabels: Record<string, string> = {
   tournaments: "Tournaments",
   game: "Game",
   settings: "Settings",
+  branding: "Branding",
+  advanced: "Advanced",
   users: "Users",
   roles: "Roles",
   new: "New",

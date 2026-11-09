@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { TournamentSettings } from "@/features/tournaments/components/tournament-settings";
+import { GeneralSettings } from "@/features/tournaments/components/settings/general-settings";
 
 export const metadata: Metadata = { title: "Tournament settings" };
 
 export default function TournamentSettingsPage() {
-  return <TournamentSettings />;
+  return <GeneralSettings />;
 }

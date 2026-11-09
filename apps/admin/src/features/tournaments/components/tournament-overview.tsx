@@ -4,7 +4,7 @@ import Link from "next/link";
 import { ChevronRightIcon, PaletteIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { getTournamentNavigation, tournamentPath } from "@/config/navigation";
+import { getTournamentNavigation, tournamentPath, tournamentSettingsPath } from "@/config/navigation";
 import { GameIcon } from "@/features/games/components/game-icon";
 import { useGame } from "@/features/games/hooks/use-game";
 import { usePermission } from "@/features/access/hooks/use-permissions";
@@ -53,7 +53,7 @@ function TournamentHero() {
             size="sm"
             className="mt-3 sm:mt-4"
             nativeButton={false}
-            render={<Link href={`${tournamentPath(tournament.id)}/settings`} />}
+            render={<Link href={tournamentSettingsPath(tournament.id, "branding")} />}
           >
             <PaletteIcon />
             Edit branding
