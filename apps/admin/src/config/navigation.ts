@@ -66,8 +66,8 @@ export const mainNavigation: NavSection[] = [
     items: [
       { title: "Users", href: "/users", icon: UsersIcon, permission: "users.view" },
       { title: "Roles", href: "/roles", icon: ShieldCheckIcon, permission: "roles.view" },
-      { title: "Activity", href: "/activity", icon: HistoryIcon, permission: "activity.view" },
       { title: "Settings", href: "/settings", icon: SettingsIcon, permission: "instance.settings.manage" },
+      { title: "Activity", href: "/activity", icon: HistoryIcon, permission: "activity.view" },
     ],
   },
 ];
