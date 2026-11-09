@@ -190,20 +190,6 @@ function Sentence({
   );
 }
 
-const isHexColor = (value: unknown): value is string => typeof value === "string" && /^#[\da-f]{6}$/i.test(value);
-
-function ChangeValue({ value }: { value: unknown }) {
-  if (!isHexColor(value)) {
-    return <>{formatValue(value)}</>;
-  }
-  return (
-    <span className="inline-flex items-center gap-1 align-middle">
-      <span className="size-3 rounded-full ring-1 ring-foreground/10 ring-inset" style={{ backgroundColor: value }} />
-      <span className="font-mono text-xs">{value}</span>
-    </span>
-  );
-}
-
 function ChangeLine({ change }: { change: ActivityEvent["changes"][number] }) {
   const label = fieldLabels[change.field] ?? change.field;
 
@@ -238,10 +224,10 @@ function ChangeLine({ change }: { change: ActivityEvent["changes"][number] }) {
     <li className="break-words">
       <span className="text-muted-foreground">{label}:</span>{" "}
       <span className="text-muted-foreground line-through decoration-muted-foreground/50">
-        <ChangeValue value={change.from} />
+        {formatValue(change.from)}
       </span>
       <span className="text-muted-foreground"> → </span>
-      <ChangeValue value={change.to} />
+      {formatValue(change.to)}
     </li>
   );
 }

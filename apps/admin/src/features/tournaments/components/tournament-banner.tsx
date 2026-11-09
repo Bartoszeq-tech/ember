@@ -3,28 +3,30 @@ import { GameIcon } from "@/features/games/components/game-icon";
 import { cn } from "@/lib/utils";
 import type { GameModule, Tournament } from "@/trpc/types";
 
-type BannerTournament = Pick<Tournament, "game" | "color" | "bannerUrl">;
+type BannerTournament = Pick<Tournament, "game" | "bannerUrl">;
 type BannerColors = { from: string; to: string };
 
 const FALLBACK_ACCENTS = ["--chart-1", "--chart-2", "--chart-3", "--chart-4", "--chart-5"];
 
-// Tournament color first, then the game's colors, then a stable theme color derived from the game id
-export function bannerColors(tournament: Pick<BannerTournament, "game" | "color">, game?: GameModule): BannerColors {
-  if (tournament.color) {
-    return { from: tournament.color, to: tournament.color };
-  }
+// The game's colors, or a stable theme color derived from the game id for games without any
+function bannerColors(gameId: string, game?: GameModule): BannerColors {
   if (game?.banner) {
     return game.banner;
   }
   let hash = 0;
-  for (const char of tournament.game) {
+  for (const char of gameId) {
     hash = (hash * 31 + char.charCodeAt(0)) | 0;
   }
   const color = `var(${FALLBACK_ACCENTS[Math.abs(hash) % FALLBACK_ACCENTS.length]})`;
   return { from: color, to: color };
 }
 
-// Fills its positioned parent. Transparent uploads sit on the tournament color when one is set.
+const markStyle = (url: string): React.CSSProperties => {
+  const mask = `url(${url}) center / contain no-repeat`;
+  return { mask, WebkitMask: mask };
+};
+
+// Fills its positioned parent; transparent uploads show the game gradient behind them
 export function TournamentBanner({
   tournament,
   game,
@@ -34,15 +36,14 @@ export function TournamentBanner({
   game?: GameModule;
   className?: string;
 }) {
-  const { from, to } = bannerColors(tournament, game);
-  const solid = tournament.bannerUrl && tournament.color;
+  const { from, to } = bannerColors(tournament.game, game);
 
   return (
     <div
       style={{ "--banner-from": from, "--banner-to": to } as React.CSSProperties}
       className={cn(
         "absolute inset-0 overflow-hidden",
-        solid ? "bg-(--banner-from)" : "bg-linear-to-br from-(color:--banner-from)/70 to-(color:--banner-to)/20",
+        "bg-linear-to-br from-(color:--banner-from)/70 to-(color:--banner-to)/20",
         className,
       )}
     >
@@ -50,13 +51,15 @@ export function TournamentBanner({
         // eslint-disable-next-line @next/next/no-img-element
         <img src={tournament.bannerUrl} alt="" className="size-full object-cover" />
       ) : (
-        game && (
-          <GameIcon
-            game={game}
-            shape="square"
-            className="absolute -top-6 -right-6 size-40 rotate-12 opacity-25 grayscale clip-notch-lg"
-          />
-        )
+        <>
+          <div className="absolute inset-0 bg-[radial-gradient(circle_at_15%_0%,rgb(255_255_255/0.22),transparent_60%)]" />
+          {game?.mark && (
+            <div
+              style={markStyle(game.mark)}
+              className="absolute top-1/2 right-[6%] aspect-square h-[65%] -translate-y-1/2 -rotate-12 bg-white/15"
+            />
+          )}
+        </>
       )}
     </div>
   );

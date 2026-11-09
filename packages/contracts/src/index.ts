@@ -11,7 +11,7 @@ export {
   type AuditSeverity,
   type AuditTargetType,
 } from "./audit.js";
-export { hexColor, objectId, objectIdPattern } from "./common.js";
+export { objectId, objectIdPattern } from "./common.js";
 export {
   acceptInvitationInput,
   createInvitationInput,

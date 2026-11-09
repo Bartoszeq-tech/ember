@@ -4,5 +4,6 @@ export default defineGame({
   id: "league-of-legends",
   name: "League of Legends",
   icon: "/games/league-of-legends.svg",
-  banner: { from: "#c8aa6e", to: "#0ac8b9" },
+  mark: "/games/league-of-legends-mark.svg",
+  banner: { from: "#1e6fd9", to: "#0ac8b9" },
 });

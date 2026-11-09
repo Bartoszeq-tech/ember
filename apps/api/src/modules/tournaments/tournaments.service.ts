@@ -14,9 +14,8 @@ const refId = (value: unknown) => {
   return typeof value === "object" && "_id" in value ? String(value._id) : String(value);
 };
 
-const snapshot = (tournament: { name: string; color?: string | null; logo?: unknown; banner?: unknown }) => ({
+const snapshot = (tournament: { name: string; logo?: unknown; banner?: unknown }) => ({
   name: tournament.name,
-  color: tournament.color ?? null,
   logo: refId(tournament.logo),
   banner: refId(tournament.banner),
 });
@@ -72,9 +71,6 @@ export async function updateTournament(id: string, input: UpdateTournamentInput,
     if (input.name !== undefined) {
       update.name = input.name;
     }
-    if (input.color !== undefined) {
-      update.color = input.color;
-    }
 
     const replaced: string[] = [];
     for (const field of IMAGE_FIELDS) {
@@ -99,7 +95,7 @@ export async function updateTournament(id: string, input: UpdateTournamentInput,
       throw new NotFoundError("Tournament");
     }
 
-    const changes = diff(previous, snapshot(tournament), ["name", "color", "logo", "banner"]);
+    const changes = diff(previous, snapshot(tournament), ["name", "logo", "banner"]);
     if (changes.length) {
       await audit("tournament.updated", { target: targets.tournament(tournament), tournamentId: id, changes });
     } else {

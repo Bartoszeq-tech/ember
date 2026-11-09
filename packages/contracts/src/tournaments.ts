@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { hexColor, objectId } from "./common.js";
+import { objectId } from "./common.js";
 
 const tournamentName = z.string().trim().min(1, "Name is required");
 
@@ -16,8 +16,6 @@ export const tournamentDetailsInput = z.object({
 export const updateTournamentInput = tournamentDetailsInput.partial().extend({
   logo: objectId.nullable().optional(),
   banner: objectId.nullable().optional(),
-  // Banner backdrop color; null falls back to the game's colors
-  color: hexColor.nullable().optional(),
 });
 
 export type CreateTournamentInput = z.infer<typeof createTournamentInput>;

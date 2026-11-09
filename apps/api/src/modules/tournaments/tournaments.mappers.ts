@@ -19,7 +19,6 @@ export function toTournamentDto(tournament: TournamentRecord) {
     id: String(tournament._id),
     name: tournament.name,
     game: tournament.game,
-    color: tournament.color ?? null,
     logoUrl: assetUrl(tournament.logo),
     bannerUrl: assetUrl(tournament.banner),
   };

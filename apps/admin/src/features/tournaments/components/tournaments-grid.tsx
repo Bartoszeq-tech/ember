@@ -44,7 +44,7 @@ function TournamentCard({ tournament, game }: { tournament: Tournament; game?: G
     >
       <div className="relative h-28 border-b bg-muted">
         <TournamentBanner tournament={tournament} game={game} />
-        <BannerShade />
+        <BannerShade className="h-10 opacity-50" />
         <TournamentEmblem tournament={tournament} game={game} className="absolute -bottom-7 left-5" />
       </div>
       <div className="flex flex-1 flex-col gap-4 px-5 pt-10 pb-4">

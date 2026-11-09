@@ -35,8 +35,7 @@ import { usePermission } from "@/features/access/hooks/use-permissions";
 import { getErrorMessage } from "@/trpc/errors";
 import { trpc } from "@/trpc/client";
 import { useGame } from "@/features/games/hooks/use-game";
-import { BannerColorField } from "./banner-color-field";
-import { BannerShade, bannerColors, TournamentBanner, TournamentEmblem } from "./tournament-banner";
+import { BannerShade, TournamentBanner, TournamentEmblem } from "./tournament-banner";
 import { useTournament } from "./tournament-boundary";
 
 function GeneralSettingsCard() {
@@ -106,19 +105,6 @@ function BrandingCard() {
     toast.success(assetId ? `${label} updated` : `${label} removed`);
   };
 
-  const saveColor = (color: string | null) => {
-    if (color === tournament.color) {
-      return;
-    }
-    updateTournament.mutate(
-      { id: tournament.id, color },
-      {
-        onSuccess: () => toast.success("Banner color updated"),
-        onError: (error) => toast.error(getErrorMessage(error, "Could not update the color")),
-      },
-    );
-  };
-
   return (
     <Card>
       <CardHeader>
@@ -134,7 +120,7 @@ function BrandingCard() {
           <div className="relative mb-7 h-28 rounded-lg border bg-muted">
             <div className="absolute inset-0 overflow-hidden rounded-[inherit]">
               <TournamentBanner tournament={tournament} game={game} />
-              <BannerShade />
+              <BannerShade className="h-10 opacity-50" />
             </div>
             <TournamentEmblem tournament={tournament} game={game} className="absolute -bottom-7 left-5" />
           </div>
@@ -153,7 +139,7 @@ function BrandingCard() {
           <Field>
             <FieldLabel>Banner</FieldLabel>
             <FieldDescription>
-              Wide header image for the tournament&apos;s card and overview. Transparent areas show the banner color.
+              Wide header image for the tournament&apos;s card and overview. Transparent areas show the game&apos;s colors.
             </FieldDescription>
             <ImageUpload
               purpose="tournament.banner"
@@ -162,18 +148,6 @@ function BrandingCard() {
               onChange={save("banner", "Banner")}
               disabled={!allowed}
               className="w-full sm:w-60"
-            />
-          </Field>
-          <Field>
-            <FieldLabel>Banner color</FieldLabel>
-            <FieldDescription>
-              Background behind the banner. The game default is used until you pick one.
-            </FieldDescription>
-            <BannerColorField
-              value={tournament.color}
-              fallback={bannerColors({ game: tournament.game, color: null }, game)}
-              onChange={saveColor}
-              disabled={!allowed || updateTournament.isPending}
             />
           </Field>
         </FieldGroup>
