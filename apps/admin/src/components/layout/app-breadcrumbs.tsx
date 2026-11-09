@@ -27,7 +27,7 @@ function useRoleName(segments: string[]) {
 
 // Same for user pages (shares the user layout's cached query)
 function useUserName(segments: string[]) {
-  const userId = segments[0] === "users" ? segments[1] : undefined;
+  const userId = segments[0] === "users" && segments[1] && !(segments[1] in segmentLabels) ? segments[1] : undefined;
   const user = trpc.users.byId.useQuery({ id: userId ?? "" }, { enabled: userId !== undefined, retry: false });
   return userId ? { id: userId, name: user.data?.name ?? "User" } : null;
 }
