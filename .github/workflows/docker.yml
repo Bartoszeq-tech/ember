@@ -40,6 +40,8 @@ jobs:
           target: ${{ matrix.target }}
           push: true
           build-args: APP_COMMIT=${{ github.sha }}
+          # Links the image to the repo, so everyone who can read the repo can pull it
+          labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
           tags: |
             ${{ steps.name.outputs.image }}:latest
             ${{ steps.name.outputs.image }}:sha-${{ github.sha }}
