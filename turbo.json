@@ -5,6 +5,12 @@
       "dependsOn": [
         "^build"
       ],
+      "env": [
+        "NEXT_OUTPUT",
+        "NEXT_PUBLIC_API_URL",
+        "APP_COMMIT",
+        "APP_VERSION"
+      ],
       "outputs": [
         ".next/**",
         "!.next/cache/**",

@@ -49,6 +49,22 @@ Always go through these (or `turbo`) rather than `pnpm --filter <app> build` or 
 which skip the packages and fail, or worse, build against a stale `dist/`. When deploying one app, run its
 `build:*` script from the repository root.
 
+## Deploying
+
+Every push to `master` builds `ghcr.io/bartoszeq-tech/ember-api` and `-admin` images (`.github/workflows/docker.yml`).
+The server runs `deploy/docker-compose.yml`: Mongo, Redis, API, admin, and Caddy for HTTPS. Only the admin is
+public; it proxies the API.
+
+```bash
+git clone https://github.com/Bartoszeq-tech/ember.git && cd ember/deploy
+cp .env.example .env          # set DOMAIN, BETTER_AUTH_SECRET (openssl rand -hex 32), DEFAULT_ADMIN_EMAIL
+docker compose up -d
+docker compose logs api | grep -A4 "admin account"   # first admin's password
+```
+
+Update with `deploy/update.sh` (`git pull`, pull the images, restart). Use `./update.sh --build` to build on the
+server instead. To roll back, set `EMBER_TAG=sha-<commit>` in `.env` and run `docker compose up -d`.
+
 ## Adding a feature module
 
 1. Contracts: add input schemas in `packages/contracts/src/<module>.ts` and export them from `index.ts`.

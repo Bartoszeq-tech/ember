@@ -1,0 +1,108 @@
+# Production stack. Run from this folder: docker compose up -d
+# Settings come from ./.env (copy .env.example).
+name: ember
+
+x-restart: &restart
+  restart: unless-stopped
+
+services:
+  mongo:
+    <<: *restart
+    image: mongo:7
+    # Single-node replica set, required for transactions
+    command: ["--replSet", "rs0", "--bind_ip_all"]
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test:
+        - CMD
+        - mongosh
+        - --quiet
+        - --eval
+        - "try { rs.status() } catch (e) { rs.initiate({ _id: 'rs0', members: [{ _id: 0, host: 'mongo:27017' }] }) }; if (!db.hello().isWritablePrimary) quit(1)"
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  redis:
+    <<: *restart
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  api:
+    <<: *restart
+    image: ${EMBER_IMAGE:-ghcr.io/bartoszeq-tech/ember}-api:${EMBER_TAG:-latest}
+    build:
+      context: ..
+      target: api
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      MONGODB_URI: mongodb://mongo:27017/ember?replicaSet=rs0
+      REDIS_URL: redis://redis:6379
+      API_HOST: 0.0.0.0
+      API_PORT: "4000"
+      TRUST_PROXY: "true"
+      CORS_ORIGIN: https://${DOMAIN}
+      BETTER_AUTH_URL: https://${DOMAIN}
+      STORAGE_LOCAL_DIR: /app/apps/api/storage
+    volumes:
+      - uploads:/app/apps/api/storage
+    depends_on:
+      mongo:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:4000/health').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  admin:
+    <<: *restart
+    image: ${EMBER_IMAGE:-ghcr.io/bartoszeq-tech/ember}-admin:${EMBER_TAG:-latest}
+    build:
+      context: ..
+      target: admin
+    # Only reachable from this machine; Caddy (or your own reverse proxy) serves it publicly
+    ports:
+      - "127.0.0.1:${ADMIN_PORT:-3000}:3000"
+    depends_on:
+      api:
+        condition: service_healthy
+
+  # HTTPS with automatic Let's Encrypt certificates. Leave "caddy" out of COMPOSE_PROFILES
+  # in .env if the server already runs a reverse proxy on ports 80/443.
+  caddy:
+    <<: *restart
+    image: caddy:2-alpine
+    profiles: ["caddy"]
+    environment:
+      DOMAIN: ${DOMAIN}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - admin
+
+volumes:
+  mongo_data:
+  redis_data:
+  uploads:
+  caddy_data:
+  caddy_config:
