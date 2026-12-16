@@ -5,8 +5,6 @@ import { twoFactor, username } from "better-auth/plugins";
 import { env } from "../config/env.js";
 import { mongoClient } from "../db/client.js";
 import { auditPasswordReset, auditTrail } from "./audit-trail.js";
-import { oauthTwoFactor } from "./oauth-two-factor.js";
-import { syncProviderAvatar } from "./provider-avatar.js";
 import { sendEmail } from "../email/index.js";
 
 export const auth = betterAuth({
@@ -26,10 +24,6 @@ export const auth = betterAuth({
     },
     onPasswordReset: ({ user }) => auditPasswordReset(user),
   },
-  socialProviders: {
-    discord: { clientId: env.DISCORD_CLIENT_ID, clientSecret: env.DISCORD_CLIENT_SECRET, disableSignUp: true },
-    twitch: { clientId: env.TWITCH_CLIENT_ID, clientSecret: env.TWITCH_CLIENT_SECRET, disableSignUp: true },
-  },
   user: {
     additionalFields: {
       locale: { type: "string", required: false, input: false },
@@ -44,7 +38,7 @@ export const auth = betterAuth({
   databaseHooks: {
     session: {
       create: {
-        // Every sign-in path (password, social, 2FA) ends by creating a session, so this is the one gate
+        // Every sign-in path (password, 2FA) ends by creating a session, so this is the one gate
         async before(session, context) {
           const user = await context?.context.internalAdapter.findUserById(session.userId);
           if (user && (user as typeof user & { suspended?: boolean }).suspended) {
@@ -57,23 +51,13 @@ export const auth = betterAuth({
       },
     },
   },
-  account: {
-    accountLinking: {
-      enabled: true,
-      allowDifferentEmails: false,
-    },
-  },
   disabledPaths: ["/sign-up/email", "/is-username-available"],
-  hooks: {
-    after: syncProviderAvatar,
-  },
   plugins: [
     username(),
     twoFactor({
-      issuer: "AnyMatch",
+      issuer: "Ember",
       allowPasswordless: true,
     }),
-    oauthTwoFactor({ twoFactorPage: "/auth/two-factor" }),
     auditTrail(),
   ],
 });

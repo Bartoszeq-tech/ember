@@ -29,11 +29,10 @@ function AccessDenied() {
 
 type RequirePermissionProps = {
   permission: string;
-  tournamentId?: string;
   children: React.ReactNode;
 };
 
-export function RequirePermission({ permission, tournamentId, children }: RequirePermissionProps) {
+export function RequirePermission({ permission, children }: RequirePermissionProps) {
   const { can, isLoading, error } = usePermissions();
 
   if (isLoading) {
@@ -42,7 +41,7 @@ export function RequirePermission({ permission, tournamentId, children }: Requir
   if (error) {
     return <ErrorAlert error={error} />;
   }
-  if (!can(permission, tournamentId)) {
+  if (!can(permission)) {
     return <AccessDenied />;
   }
   return children;

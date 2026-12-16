@@ -14,8 +14,8 @@ export const protectedProcedure = publicProcedure.use(({ ctx, next }) => {
   return next({ ctx: { session: ctx.session } });
 });
 
-export async function assertCan(user: { id: string }, permission: string, tournamentId?: string) {
-  if (!(await can(user, permission, tournamentId))) {
+export async function assertCan(user: { id: string }, permission: string) {
+  if (!(await can(user, permission))) {
     throw new ForbiddenError(`Missing permission: ${permission}`);
   }
 }

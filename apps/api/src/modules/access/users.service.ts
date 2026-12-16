@@ -3,8 +3,8 @@ import {
   type SuspendUserInput,
   type UpdateUserEmailInput,
   type UpdateUserProfileInput,
-} from "@anymatch/contracts";
-import { InvitationModel, RoleAssignmentModel, RoleModel } from "@anymatch/db";
+} from "@ember/contracts";
+import { BoardMemberModel, InvitationModel, RoleAssignmentModel, RoleModel } from "@ember/db";
 import { audit, auditNoop, diff, targets } from "../../core/audit/index.js";
 import { auth } from "../../core/auth/index.js";
 import { env } from "../../core/config/env.js";
@@ -49,7 +49,6 @@ function findAssignments(filter: { userId?: string } = {}) {
   return RoleAssignmentModel.find(filter)
     .sort({ createdAt: 1 })
     .populate("role", "name color")
-    .populate("tournament", "name")
     .lean<PopulatedAssignment[]>();
 }
 
@@ -178,7 +177,7 @@ async function isLastActiveAdmin(userId: string) {
   if (!adminRole) {
     return false;
   }
-  const adminIds: string[] = await RoleAssignmentModel.distinct("userId", { role: adminRole._id, tournament: null });
+  const adminIds: string[] = await RoleAssignmentModel.distinct("userId", { role: adminRole._id });
   if (!adminIds.includes(userId)) {
     return false;
   }
@@ -238,9 +237,17 @@ export async function deleteUser(id: string, actorId: string) {
 
   await ctx.adapter.deleteMany({ model: "twoFactor", where: [{ field: "userId", value: id }] });
   await ctx.internalAdapter.deleteUser(id);
-  const { deletedCount } = await RoleAssignmentModel.deleteMany({ userId: id });
+  const [{ deletedCount }, boards] = await Promise.all([
+    RoleAssignmentModel.deleteMany({ userId: id }),
+    BoardMemberModel.deleteMany({ userId: id }),
+  ]);
   await audit("user.deleted", {
     target: targets.user(user),
-    meta: { email: user.email, username: user.displayUsername ?? user.username ?? null, roleAssignmentsRemoved: deletedCount },
+    meta: {
+      email: user.email,
+      username: user.displayUsername ?? user.username ?? null,
+      roleAssignmentsRemoved: deletedCount,
+      boardMembershipsRemoved: boards.deletedCount,
+    },
   });
 }

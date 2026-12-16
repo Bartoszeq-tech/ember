@@ -64,7 +64,6 @@ function useLoadMoreOnScroll(enabled: boolean, loadMore: () => void) {
 }
 
 type ActivityFeedProps = {
-  tournamentId?: string;
   userId?: string;
   // The signed-in user's own activity, which needs no activity.view
   mine?: boolean;
@@ -79,19 +78,13 @@ export function ActivityFeed(props: ActivityFeedProps) {
   );
 }
 
-function Feed({ tournamentId, userId, mine, emptyDescription }: ActivityFeedProps) {
+function Feed({ userId, mine, emptyDescription }: ActivityFeedProps) {
   const filters = useActivityFilters();
   const { search, actions, sinceDays } = filters.values;
-  const scope = tournamentId ? "tournament" : userId || mine ? "user" : "instance";
   const procedure = mine ? trpc.activity.mine : trpc.activity.list;
 
   const query = procedure.useInfiniteQuery(
     {
-      tournamentId:
-        tournamentId ??
-        (scope === "instance"
-          ? (filters.values.tournamentId ?? undefined)
-          : undefined),
       userId,
       actions: actions.length ? actions : undefined,
       search: search || undefined,
@@ -113,20 +106,15 @@ function Feed({ tournamentId, userId, mine, emptyDescription }: ActivityFeedProp
   const lookups = useMemo<ActivityLookups>(
     () => ({
       roles: Object.assign({}, ...(pages ?? []).map((page) => page.roles)),
-      tournaments: Object.assign(
-        {},
-        ...(pages ?? []).map((page) => page.tournaments),
-      ),
     }),
     [pages],
   );
   const days = groupActivity(events);
-  const showTournament = !tournamentId;
   const refreshing = query.isPlaceholderData;
 
   return (
     <div className="grid gap-3">
-      <ActivityFilters filters={filters} scope={scope} />
+      <ActivityFilters filters={filters} />
 
       {query.error ? (
         <ErrorAlert error={query.error} />
@@ -180,11 +168,7 @@ function Feed({ tournamentId, userId, mine, emptyDescription }: ActivityFeedProp
                   </header>
                   <ul className="isolate py-1.5">
                     {day.runs.map((run) => (
-                      <ActivityRunRow
-                        key={run.key}
-                        run={run}
-                        showTournament={showTournament}
-                      />
+                      <ActivityRunRow key={run.key} run={run} />
                     ))}
                   </ul>
                 </Card>

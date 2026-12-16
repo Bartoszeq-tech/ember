@@ -2,22 +2,19 @@
 
 import { createContext, useContext } from "react";
 import Link from "next/link";
-import { MailIcon } from "lucide-react";
-import { rolePath, tournamentPath, userPath } from "@/config/navigation";
+import { MailIcon, SquareKanbanIcon } from "lucide-react";
+import { boardPath, rolePath, userPath } from "@/config/navigation";
 import { usePermissions } from "@/features/access/hooks/use-permissions";
 import { roleColors, type RoleColor } from "@/features/roles/role-colors";
-import { TournamentIcon } from "@/features/tournaments/components/tournament-icon";
 import { cn } from "@/lib/utils";
 import type { EntityRef } from "../format";
 
 export type ActivityLookups = {
   roles: Record<string, { name: string; color: string }>;
-  tournaments: Record<string, { name: string; game: string }>;
 };
 
 export const ActivityLookupsContext = createContext<ActivityLookups>({
   roles: {},
-  tournaments: {},
 });
 
 export function useEntityHref() {
@@ -26,7 +23,7 @@ export function useEntityHref() {
     if (!entity.id) return null;
     if (entity.type === "user" && can("users.view")) return userPath(entity.id);
     if (entity.type === "role" && can("roles.view")) return rolePath(entity.id);
-    if (entity.type === "tournament") return tournamentPath(entity.id);
+    if (entity.type === "board") return boardPath(entity.id);
     return null;
   };
 }
@@ -99,40 +96,12 @@ export function RoleChip({ role }: { role: EntityRef }) {
   );
 }
 
-export function TournamentChip({
-  tournament,
-  game,
-}: {
-  tournament: EntityRef;
-  game?: string | null;
-}) {
-  const href = useEntityHref()(tournament);
-  const { tournaments } = useContext(ActivityLookupsContext);
-  const current = tournament.id ? tournaments[tournament.id] : undefined;
-  const name = current?.name ?? tournament.label ?? "Deleted tournament";
-
+export function BoardChip({ board }: { board: EntityRef }) {
+  const href = useEntityHref()(board);
   return (
-    <Chip
-      href={current ? href : null}
-      title={current ? undefined : "This tournament no longer exists"}
-      className={cn(
-        "bg-secondary pr-3 pl-1 text-secondary-foreground",
-        current && "hover:bg-foreground/10",
-        !current && "text-muted-foreground opacity-70",
-      )}
-    >
-      <TournamentIcon
-        tournament={{ game: current?.game ?? game ?? "" }}
-        className="size-4 rounded-sm [&_svg]:size-3"
-      />
-      <span
-        className={cn(
-          "truncate",
-          !current && "line-through decoration-muted-foreground/50",
-        )}
-      >
-        {name}
-      </span>
+    <Chip href={href} className="bg-secondary pr-3 pl-1.5 text-secondary-foreground hover:bg-foreground/10">
+      <SquareKanbanIcon className="size-3.5 shrink-0 text-primary" />
+      <span className="truncate">{board.label ?? "a deleted board"}</span>
     </Chip>
   );
 }
@@ -151,16 +120,9 @@ export function InvitationChip({ invitation }: { invitation: EntityRef }) {
   );
 }
 
-export function EntityChip({
-  entity,
-  game,
-}: {
-  entity: EntityRef;
-  game?: string | null;
-}) {
+export function EntityChip({ entity }: { entity: EntityRef }) {
   if (entity.type === "role") return <RoleChip role={entity} />;
-  if (entity.type === "tournament")
-    return <TournamentChip tournament={entity} game={game} />;
+  if (entity.type === "board") return <BoardChip board={entity} />;
   if (entity.type === "invitation")
     return <InvitationChip invitation={entity} />;
   return (

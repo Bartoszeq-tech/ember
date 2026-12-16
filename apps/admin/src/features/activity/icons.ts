@@ -1,4 +1,4 @@
-import type { AuditAction } from "@anymatch/contracts";
+import type { AuditAction } from "@ember/contracts";
 import {
   BadgeMinusIcon,
   BadgePlusIcon,
@@ -16,11 +16,11 @@ import {
   ShieldMinusIcon,
   ShieldOffIcon,
   ShieldPlusIcon,
+  SquareKanbanIcon,
   SquarePenIcon,
-  ToggleLeftIcon,
-  ToggleRightIcon,
   Trash2Icon,
-  TrophyIcon,
+  UserCogIcon,
+  UserMinusIcon,
   UserCheckIcon,
   UserPenIcon,
   UserPlusIcon,
@@ -72,10 +72,11 @@ export const actionIcons: Record<AuditAction, { icon: LucideIcon; tone: Activity
   "role.assigned": { icon: BadgePlusIcon, tone: "indigo" },
   "role.unassigned": { icon: BadgeMinusIcon, tone: "orange" },
 
-  "tournament.created": { icon: TrophyIcon, tone: "blue" },
-  "tournament.updated": { icon: SquarePenIcon, tone: "blue" },
-  "tournament.deleted": { icon: Trash2Icon, tone: "red" },
-
-  "instance.game_enabled": { icon: ToggleRightIcon, tone: "emerald" },
-  "instance.game_disabled": { icon: ToggleLeftIcon, tone: "slate" },
+  "board.created": { icon: SquareKanbanIcon, tone: "orange" },
+  "board.updated": { icon: SquarePenIcon, tone: "orange" },
+  "board.deleted": { icon: Trash2Icon, tone: "red" },
+  "board.member_added": { icon: UserPlusIcon, tone: "sky" },
+  "board.member_role_changed": { icon: UserCogIcon, tone: "sky" },
+  "board.member_removed": { icon: UserMinusIcon, tone: "slate" },
+  "board.left": { icon: LogOutIcon, tone: "slate" },
 };

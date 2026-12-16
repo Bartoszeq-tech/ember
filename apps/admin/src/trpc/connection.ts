@@ -1,7 +1,7 @@
 import { onlineManager } from "@tanstack/react-query";
 import { TRPCClientError, type TRPCLink } from "@trpc/client";
 import { observable } from "@trpc/server/observable";
-import type { AppRouter } from "@anymatch/api/router";
+import type { AppRouter } from "@ember/api/router";
 
 const RETRY_DELAYS = [1_000, 2_000, 5_000];
 

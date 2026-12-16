@@ -1,7 +1,6 @@
 export type PermissionDefinition = {
   key: string;
   description: string;
-  tournamentScoped: boolean;
   group: string;
 };
 

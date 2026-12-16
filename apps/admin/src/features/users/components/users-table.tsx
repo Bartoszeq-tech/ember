@@ -23,9 +23,6 @@ const MAX_VISIBLE_ROLES = 2;
 const SUMMARY_THRESHOLD = 6;
 const MAX_SWATCHES = 4;
 
-function scopeOf(role: UserRole) {
-  return role.tournament?.name ?? "Instance";
-}
 
 function RoleListPopover({ roles, title, children }: { roles: UserRole[]; title: string; children: React.ReactNode }) {
   return (
@@ -41,7 +38,7 @@ function RoleListPopover({ roles, title, children }: { roles: UserRole[]; title:
           <PopoverTitle>{title}</PopoverTitle>
           <div className="flex flex-wrap gap-1.5">
             {roles.map((role) => (
-              <RoleBadge key={role.assignmentId} role={role} scope={scopeOf(role)} />
+              <RoleBadge key={role.assignmentId} role={role} />
             ))}
           </div>
         </PopoverContent>
@@ -76,7 +73,7 @@ function RolesCell({ roles }: { roles: UserRole[] }) {
   return (
     <div className="flex items-center gap-1.5">
       {shown.map((role) => (
-        <RoleBadge key={role.assignmentId} role={role} scope={scopeOf(role)} />
+        <RoleBadge key={role.assignmentId} role={role} />
       ))}
       {hidden.length > 0 && (
         <RoleListPopover roles={hidden} title={`${hidden.length} more roles`}>
@@ -115,7 +112,7 @@ const columns: ColumnDef<UserRow>[] = [
   },
   {
     id: "roles",
-    accessorFn: (user) => user.roles.map((role) => `${role.name} ${role.tournament?.name ?? "Instance"}`).join(" "),
+    accessorFn: (user) => user.roles.map((role) => role.name).join(" "),
     sortingFn: (a, b) => a.original.roles.length - b.original.roles.length,
     header: ({ column }) => <DataTableSortHeader column={column} title="Roles" />,
     cell: ({ row }) => <RolesCell roles={row.original.roles} />,

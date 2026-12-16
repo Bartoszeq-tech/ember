@@ -6,16 +6,16 @@ import { siteConfig } from "@/config/site";
 export const discordEmbed = {
   component: {
     type: 17,
-    accent_color: 0x7c3aed,
+    accent_color: 0xf97316,
     components: [
       {
         type: 10,
-        content: `## ${siteConfig.name}\nAdmin dashboard for running esports tournaments`,
+        content: `## ${siteConfig.name}\nTask boards that keep your team's work moving`,
       },
       { type: 14, spacing: 1 },
       {
         type: 10,
-        content: "Brackets · Check-in · Match results · Standings",
+        content: "Boards · Lists · Cards · Team members",
       },
       { type: 10, content: "-# Sign in required" },
     ],

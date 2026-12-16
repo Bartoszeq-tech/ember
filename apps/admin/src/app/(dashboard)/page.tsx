@@ -1,41 +1,12 @@
 import type { Metadata } from "next";
-import { PageHeader } from "@/components/layout/page-header";
-import { UserAvatar } from "@/components/shared/user-avatar";
-import { userHandle } from "@/lib/users";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { RecentTournamentsCard } from "@/features/tournaments/components/recent-tournaments-card";
+import { Overview } from "@/features/boards/components/overview";
 import { getSession } from "@/lib/auth/session";
 
 export const metadata: Metadata = { title: "Overview" };
 
 export default async function OverviewPage() {
   const session = await getSession();
-  const user = session!.user;
+  const firstName = session!.user.name.trim().split(/\s+/)[0] || session!.user.name;
 
-  return (
-    <>
-      <PageHeader title={`Welcome back, ${user.name}`} description="Here's what's happening on your platform." />
-
-      <div className="grid gap-6 lg:grid-cols-3">
-        <div className="lg:col-span-2">
-          <RecentTournamentsCard />
-        </div>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Your account</CardTitle>
-            <CardDescription>Signed in details</CardDescription>
-          </CardHeader>
-          <CardContent className="flex items-center gap-3">
-            <UserAvatar user={user} className="size-10" />
-            <div className="grid min-w-0 leading-tight">
-              <span className="truncate font-medium">{user.name}</span>
-              <span className="truncate text-sm text-muted-foreground">{user.email}</span>
-              {userHandle(user) && <span className="truncate text-xs text-muted-foreground">@{userHandle(user)}</span>}
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-    </>
-  );
+  return <Overview firstName={firstName} />;
 }

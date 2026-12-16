@@ -51,8 +51,6 @@ const failureReasons: Record<string, string> = {
   INVALID_USERNAME_OR_PASSWORD: "wrong username or password",
   INVALID_EMAIL_OR_PASSWORD: "wrong email or password",
   ACCOUNT_SUSPENDED: "account is suspended",
-  signup_disabled: "no linked account",
-  account_not_linked: "account not linked",
   INVALID_CODE: "wrong code",
   INVALID_BACKUP_CODE: "wrong backup code",
   INVALID_TWO_FACTOR_COOKIE: "challenge expired",

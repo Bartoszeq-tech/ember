@@ -6,32 +6,21 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Spinner } from "@/components/ui/spinner";
 import { usePermission } from "@/features/access/hooks/use-permissions";
-import { RoleChecklist, type RoleGrant } from "@/features/roles/components/role-checklist";
+import { RoleChecklist } from "@/features/roles/components/role-checklist";
 import { getErrorMessage } from "@/trpc/errors";
 import { trpc } from "@/trpc/client";
 import type { UserDetail } from "@/trpc/types";
 import { useUser } from "./user-boundary";
 
-const grantKey = (grant: RoleGrant) => `${grant.roleId}:${grant.tournamentId ?? "instance"}`;
-
-function toGrants(user: UserDetail) {
-  return user.roles.map((role) => ({
-    roleId: role.roleId,
-    tournamentId: role.tournament?.id ?? null,
-    assignmentId: role.assignmentId,
-  }));
-}
 
 function UserRolesEditor({ user, canManage }: { user: UserDetail; canManage: boolean }) {
   const utils = trpc.useUtils();
-  const current = toGrants(user);
-  const [draft, setDraft] = useState<RoleGrant[]>(current);
+  const current = user.roles.map((role) => role.roleId);
+  const [draft, setDraft] = useState<string[]>(current);
   const [resets, setResets] = useState(0);
 
-  const draftKeys = new Set(draft.map(grantKey));
-  const currentKeys = new Set(current.map(grantKey));
-  const added = draft.filter((grant) => !currentKeys.has(grantKey(grant)));
-  const removed = current.filter((grant) => !draftKeys.has(grantKey(grant)));
+  const added = draft.filter((roleId) => !current.includes(roleId));
+  const removed = user.roles.filter((role) => !draft.includes(role.roleId));
   const dirty = added.length > 0 || removed.length > 0;
 
   const assign = trpc.roles.assign.useMutation();
@@ -42,10 +31,8 @@ function UserRolesEditor({ user, canManage }: { user: UserDetail; canManage: boo
     setSaving(true);
     try {
       await Promise.all([
-        ...removed.map((grant) => unassign.mutateAsync({ assignmentId: grant.assignmentId })),
-        ...added.map((grant) =>
-          assign.mutateAsync({ userId: user.id, roleId: grant.roleId, tournamentId: grant.tournamentId ?? undefined }),
-        ),
+        ...removed.map((role) => unassign.mutateAsync({ assignmentId: role.assignmentId })),
+        ...added.map((roleId) => assign.mutateAsync({ userId: user.id, roleId })),
       ]);
       toast.success(`Updated ${user.name}'s roles`);
     } catch (error) {
@@ -61,9 +48,7 @@ function UserRolesEditor({ user, canManage }: { user: UserDetail; canManage: boo
       <CardHeader>
         <CardTitle>Roles</CardTitle>
         <CardDescription>
-          {canManage
-            ? "Tick a role to grant it everywhere, or limit it to specific tournaments."
-            : "What this user can do, and where."}
+          {canManage ? "Tick the roles this user should have." : "What this user can do."}
         </CardDescription>
       </CardHeader>
       <CardContent>

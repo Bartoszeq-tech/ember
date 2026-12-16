@@ -1,10 +1,10 @@
-import { UPLOAD_IMAGE_TYPES, UPLOAD_PURPOSES, type UploadPurpose, type UploadResult } from "@anymatch/contracts";
+import { UPLOAD_IMAGE_TYPES, uploadPurposeSpec, type UploadPurpose, type UploadResult } from "@ember/contracts";
 
 export const formatMegabytes = (bytes: number) => `${Math.round(bytes / 1024 / 1024)} MB`;
 
 // Mirrors the server checks so obvious mistakes fail before the upload starts
 export function validateImage(file: File, purpose: UploadPurpose): string | null {
-  const { maxBytes } = UPLOAD_PURPOSES[purpose];
+  const { maxBytes } = uploadPurposeSpec(purpose);
   if (!(UPLOAD_IMAGE_TYPES as readonly string[]).includes(file.type)) {
     return "Use a PNG, JPEG, WebP, GIF or AVIF image";
   }

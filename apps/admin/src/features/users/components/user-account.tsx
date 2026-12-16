@@ -11,7 +11,7 @@ import {
   updateUserProfileInput,
   type UpdateUserEmailInput,
   type UpdateUserProfileInput,
-} from "@anymatch/contracts";
+} from "@ember/contracts";
 import { ErrorAlert } from "@/components/shared/error-alert";
 import { FormInput } from "@/components/shared/form-input";
 import { SettingRow } from "@/components/shared/setting-row";

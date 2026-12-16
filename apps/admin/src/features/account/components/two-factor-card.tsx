@@ -42,6 +42,7 @@ import { Input } from "@/components/ui/input";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
+import { siteConfig } from "@/config/site";
 import { cn } from "@/lib/utils";
 import { getErrorMessage } from "@/trpc/errors";
 import {
@@ -72,9 +73,9 @@ function useCopy() {
 }
 
 function downloadBackupCodes(codes: string[]) {
-  const text = `AnyMatch backup codes\n\n${codes.join("\n")}\n`;
+  const text = `${siteConfig.name} backup codes\n\n${codes.join("\n")}\n`;
   const url = URL.createObjectURL(new Blob([text], { type: "text/plain" }));
-  const link = Object.assign(document.createElement("a"), { href: url, download: "anymatch-backup-codes.txt" });
+  const link = Object.assign(document.createElement("a"), { href: url, download: "ember-backup-codes.txt" });
   link.click();
   URL.revokeObjectURL(url);
 }
@@ -162,7 +163,7 @@ function WizardHeader({
           <IconTile icon={icon} tone={tone} />
           {step !== undefined && (
             <div className="grid flex-1 gap-1.5">
-              <span className="font-heading text-[0.625rem] font-semibold tracking-wider text-muted-foreground uppercase">
+              <span className="text-[0.625rem] font-semibold tracking-wider text-muted-foreground uppercase">
                 Step {step + 1} of {setupSteps.length}
                 <span className="text-muted-foreground/50"> · </span>
                 <span className="text-foreground">{setupSteps[step]}</span>
@@ -306,7 +307,7 @@ function SetupWizard({ requiresPassword, onClose }: { requiresPassword: boolean;
           icon={ScanQrCodeIcon}
           step={0}
           title="Scan the QR code"
-          description="Open your authenticator app and scan this code to add AnyMatch."
+          description="Open your authenticator app and scan this code to add Ember."
         />
         {/* Always white so the code keeps its contrast for cameras in dark mode */}
         <div className="mx-auto rounded-xl bg-white p-3 shadow-xs ring-1 ring-foreground/10">
@@ -345,7 +346,7 @@ function SetupWizard({ requiresPassword, onClose }: { requiresPassword: boolean;
           icon={SmartphoneIcon}
           step={1}
           title="Enter the code"
-          description="Type the 6-digit code your app shows for AnyMatch to finish linking it."
+          description="Type the 6-digit code your app shows for Ember to finish linking it."
         />
         {confirm.error && (
           <ErrorAlert

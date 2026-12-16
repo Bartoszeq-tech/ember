@@ -1,4 +1,4 @@
-export const AUDIT_GROUPS = ["auth", "access", "tournaments", "instance"] as const;
+export const AUDIT_GROUPS = ["auth", "access", "boards"] as const;
 export type AuditGroup = (typeof AUDIT_GROUPS)[number];
 
 export type AuditSeverity = "info" | "notice" | "critical";
@@ -37,19 +37,21 @@ export const AUDIT_ACTIONS = defineActions({
   "role.assigned": { group: "access", severity: "critical" },
   "role.unassigned": { group: "access", severity: "critical" },
 
-  "tournament.created": { group: "tournaments", severity: "info" },
-  "tournament.updated": { group: "tournaments", severity: "info" },
-  "tournament.deleted": { group: "tournaments", severity: "critical" },
+  "board.created": { group: "boards", severity: "info" },
+  "board.updated": { group: "boards", severity: "info" },
+  "board.deleted": { group: "boards", severity: "critical" },
+  "board.member_added": { group: "boards", severity: "info" },
+  "board.member_role_changed": { group: "boards", severity: "notice" },
+  "board.member_removed": { group: "boards", severity: "notice" },
+  "board.left": { group: "boards", severity: "info" },
 
-  "instance.game_enabled": { group: "instance", severity: "notice" },
-  "instance.game_disabled": { group: "instance", severity: "notice" },
 });
 
 export type AuditAction = keyof typeof AUDIT_ACTIONS;
 
 export const AUDIT_ACTION_KEYS = Object.keys(AUDIT_ACTIONS) as [AuditAction, ...AuditAction[]];
 
-export const AUDIT_TARGET_TYPES = ["user", "role", "tournament", "invitation"] as const;
+export const AUDIT_TARGET_TYPES = ["user", "role", "invitation", "board"] as const;
 export type AuditTargetType = (typeof AUDIT_TARGET_TYPES)[number];
 
 export const AUDIT_ACTOR_TYPES = ["user", "system", "anonymous"] as const;

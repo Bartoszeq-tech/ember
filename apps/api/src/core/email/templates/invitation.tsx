@@ -7,18 +7,18 @@ export type InvitationEmailProps = {
   expiresInDays: number;
 };
 
-export const invitationSubject = ({ inviterName }: InvitationEmailProps) => `${inviterName} invited you to AnyMatch`;
+export const invitationSubject = ({ inviterName }: InvitationEmailProps) => `${inviterName} invited you to Ember`;
 
 export default function InvitationEmail({ inviterName, url, expiresInDays }: InvitationEmailProps) {
   return (
     <EmailLayout
-      preview={`${inviterName} invited you to help run tournaments on AnyMatch.`}
+      preview={`${inviterName} invited you to collaborate on Ember.`}
       eyebrow="Invitation"
       title="You're invited"
     >
       <Paragraph>Hi,</Paragraph>
       <Paragraph>
-        {inviterName} invited you to the AnyMatch admin panel. Click the button below to set your password and
+        {inviterName} invited you to join them on Ember. Click the button below to set your password and
         finish setting up your account.
       </Paragraph>
       <PrimaryButton href={url}>Accept invitation</PrimaryButton>

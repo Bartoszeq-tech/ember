@@ -1,13 +1,5 @@
 import { Schema, model, type InferSchemaType } from "mongoose";
 
-const invitationRoleSchema = new Schema(
-  {
-    role: { type: Schema.Types.ObjectId, ref: "Role", required: true },
-    tournament: { type: Schema.Types.ObjectId, ref: "Tournament", default: null },
-  },
-  { _id: false },
-);
-
 const invitationSchema = new Schema(
   {
     email: { type: String, required: true },
@@ -16,7 +8,7 @@ const invitationSchema = new Schema(
     displayUsername: { type: String, required: true },
     name: { type: String, required: true },
     locale: { type: String, required: true },
-    roles: { type: [invitationRoleSchema], default: [] },
+    roles: [{ type: Schema.Types.ObjectId, ref: "Role" }],
     tokenHash: { type: String, required: true },
     status: { type: String, enum: ["pending", "accepted", "revoked"], default: "pending" },
     expiresAt: { type: Date, required: true },

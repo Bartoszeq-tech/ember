@@ -1,7 +1,6 @@
 import {
   Body,
   Container,
-  Font,
   Head,
   Heading,
   Html,
@@ -25,16 +24,6 @@ export function EmailLayout({ preview, eyebrow, title, children }: EmailLayoutPr
       <Head>
         <meta name="color-scheme" content="light only" />
         <meta name="supported-color-schemes" content="light" />
-        <Font
-          fontFamily="Chakra Petch"
-          fallbackFontFamily="Helvetica"
-          webFont={{
-            url: "https://fonts.gstatic.com/s/chakrapetch/v13/cIflMapbsEk7TDLdtEz1BwkeJI91R5_F.woff2",
-            format: "woff2",
-          }}
-          fontWeight={700}
-          fontStyle="normal"
-        />
       </Head>
       <Preview>{preview}</Preview>
       <Body style={styles.body}>
@@ -43,7 +32,7 @@ export function EmailLayout({ preview, eyebrow, title, children }: EmailLayoutPr
             <table role="presentation" cellPadding={0} cellSpacing={0} border={0}>
               <tbody>
                 <tr>
-                  <td style={styles.mark}>{brand.name.charAt(0)}</td>
+                  <td style={styles.mark}>{brand.name.charAt(0).toLowerCase()}</td>
                   <td style={styles.wordmark}>{brand.name}</td>
                 </tr>
               </tbody>
@@ -83,7 +72,7 @@ const styles = {
     margin: "0 auto",
   },
   header: {
-    backgroundColor: colors.arena,
+    backgroundColor: colors.header,
     borderRadius: `${radius} ${radius} 0 0`,
     padding: "20px 32px",
   },
@@ -94,19 +83,18 @@ const styles = {
     color: colors.primaryForeground,
     borderRadius: radius,
     fontFamily: fonts.heading,
-    fontSize: "18px",
+    fontSize: "20px",
     fontWeight: 700,
-    lineHeight: "32px",
+    lineHeight: "30px",
     textAlign: "center" as const,
   },
   wordmark: {
     paddingLeft: "12px",
-    color: colors.arenaForeground,
+    color: colors.headerForeground,
     fontFamily: fonts.heading,
-    fontSize: "18px",
+    fontSize: "20px",
     fontWeight: 700,
-    letterSpacing: "0.08em",
-    textTransform: "uppercase" as const,
+    letterSpacing: "-0.01em",
   },
   stripe: {
     backgroundColor: colors.primary,
@@ -137,8 +125,7 @@ const styles = {
     fontSize: "24px",
     fontWeight: 700,
     lineHeight: "1.25",
-    letterSpacing: "0.03em",
-    textTransform: "uppercase" as const,
+    letterSpacing: "-0.01em",
   },
   footer: {
     padding: "20px 32px 0",

@@ -1,4 +1,4 @@
 export const siteConfig = {
-  name: "AnyMatch",
-  description: "AnyMatch tournament platform admin",
+  name: "Ember",
+  description: "Boards, lists and cards that keep your team's work moving.",
 } as const;

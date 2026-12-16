@@ -4,7 +4,9 @@ import { useEffect, useState } from "react";
 import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { httpBatchLink, httpSubscriptionLink, loggerLink, splitLink } from "@trpc/client";
 import { authRoutes } from "@/lib/auth/routes";
+import { CLIENT_ID_HEADER } from "@ember/contracts";
 import { trpc } from "./client";
+import { clientId } from "./client-id";
 import { checkConnection, isConnectionError, subscriptionConnectionLink, watchConnection } from "./connection";
 import { hasErrorCode } from "./errors";
 
@@ -61,6 +63,7 @@ export function TRPCProvider({ children }: { children: React.ReactNode }) {
           ],
           false: httpBatchLink({
             url: "/trpc",
+            headers: { [CLIENT_ID_HEADER]: clientId },
             fetch(url, options) {
               return fetch(url, {
                 ...options,

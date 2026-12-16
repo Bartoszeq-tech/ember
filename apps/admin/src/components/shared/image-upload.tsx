@@ -1,9 +1,9 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { ImageUpIcon, InfoIcon, UploadIcon } from "lucide-react";
+import { ImageUpIcon, InfoIcon, Trash2Icon, UploadIcon } from "lucide-react";
 import { toast } from "sonner";
-import { UPLOAD_IMAGE_TYPES, UPLOAD_PURPOSES, type UploadPurpose } from "@anymatch/contracts";
+import { UPLOAD_IMAGE_TYPES, uploadPurposeSpec, type UploadPurpose } from "@ember/contracts";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@/components/ui/popover";
 import { Spinner } from "@/components/ui/spinner";
@@ -18,14 +18,16 @@ type ImageUploadProps = {
   // Receives the uploaded asset id, or null when removed; the upload counts as saved once this resolves
   onChange: (assetId: string | null) => Promise<unknown>;
   disabled?: boolean;
+  // Background of the drop area while no image is set, e.g. the color the image will sit on
+  emptyClassName?: string;
   className?: string;
 };
 
-export function ImageUpload({ purpose, targetId, value, onChange, disabled, className }: ImageUploadProps) {
+export function ImageUpload({ purpose, targetId, value, onChange, disabled, emptyClassName, className }: ImageUploadProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [pending, setPending] = useState(false);
   const [dragging, setDragging] = useState(false);
-  const spec = UPLOAD_PURPOSES[purpose];
+  const spec = uploadPurposeSpec(purpose);
   const busy = disabled || pending;
 
   async function run(action: () => Promise<unknown>) {
@@ -54,12 +56,14 @@ export function ImageUpload({ purpose, targetId, value, onChange, disabled, clas
     });
   }
 
+  const browse = () => inputRef.current?.click();
+
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+    <div className={cn("grid gap-2", className)}>
       <button
         type="button"
         disabled={busy}
-        onClick={() => inputRef.current?.click()}
+        onClick={browse}
         onDragOver={(event) => {
           event.preventDefault();
           if (!busy) setDragging(true);
@@ -72,55 +76,55 @@ export function ImageUpload({ purpose, targetId, value, onChange, disabled, clas
         }}
         style={{ aspectRatio: `${spec.width} / ${spec.height}` }}
         className={cn(
-          "group/upload relative flex h-20 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-muted text-muted-foreground transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed",
-          value
-            ? "ring-1 ring-foreground/10"
-            : "border border-dashed border-foreground/20 enabled:hover:border-foreground/40",
-          dragging && "border-solid border-foreground/50 bg-muted/60",
-          className,
+          "group/upload relative isolate flex w-full items-center justify-center overflow-hidden rounded-xl bg-muted ring-1 ring-foreground/10 transition-shadow outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed",
+          !value && emptyClassName,
+          dragging && "ring-2 ring-primary",
         )}
         aria-label={value ? "Replace image" : "Upload image"}
       >
         {value ? (
-          <>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={value} alt="" className="size-full object-cover" />
-            <span className="absolute inset-0 flex items-center justify-center bg-black/45 text-white opacity-0 transition-opacity group-enabled/upload:group-hover/upload:opacity-100">
-              <UploadIcon className="size-4" />
-            </span>
-          </>
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={value} alt="" className="absolute inset-0 -z-10 size-full object-cover" />
         ) : (
-          <ImageUpIcon className="size-5" />
+          // Over a colored placeholder the hint sits on a dimmed, dashed panel so it reads on any color
+          <span
+            className={cn(
+              "absolute inset-2 -z-10 rounded-lg border-2 border-dashed transition-colors",
+              emptyClassName
+                ? "border-white/60 bg-black/10 group-enabled/upload:group-hover/upload:bg-black/20"
+                : "border-foreground/15 group-enabled/upload:group-hover/upload:border-foreground/30",
+            )}
+          />
         )}
-        <span className="absolute right-1 bottom-1 rounded bg-background/85 px-1 py-px font-mono text-[0.625rem] leading-tight text-muted-foreground tabular-nums backdrop-blur-sm">
-          {spec.width}×{spec.height}
+
+        <span
+          className={cn(
+            "flex flex-col items-center gap-1.5 text-center text-sm font-medium transition-opacity",
+            value || emptyClassName ? "text-white drop-shadow" : "text-muted-foreground",
+            value && "opacity-0 group-enabled/upload:group-hover/upload:opacity-100 group-focus-visible/upload:opacity-100",
+            (dragging || pending) && "opacity-100",
+          )}
+        >
+          {value ? <UploadIcon className="size-5" /> : <ImageUpIcon className="size-6" />}
+          {dragging ? "Drop to upload" : value ? "Replace image" : "Drop an image or click to upload"}
         </span>
+        {value && (
+          <span className="absolute inset-0 -z-5 bg-black/45 opacity-0 transition-opacity group-enabled/upload:group-hover/upload:opacity-100 group-focus-visible/upload:opacity-100" />
+        )}
+
         {pending && (
-          <span className="absolute inset-0 flex items-center justify-center bg-background/70">
+          <span className="absolute inset-0 flex items-center justify-center bg-background/70 backdrop-blur-[1px]">
             <Spinner />
           </span>
         )}
       </button>
 
-      <div className="flex min-w-0 flex-col gap-1.5">
-        <div className="flex gap-2">
-          <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => inputRef.current?.click()}>
-            {value ? "Replace" : "Upload"}
-          </Button>
-          {value && (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              disabled={busy}
-              onClick={() => void run(() => onChange(null))}
-            >
-              Remove
-            </Button>
-          )}
-        </div>
-        <span className="flex items-center gap-1 text-xs text-muted-foreground">
-          Drop an image or browse, up to {formatMegabytes(spec.maxBytes)}
+      <div className="flex items-center justify-between gap-3">
+        <span className="flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
+          <span className="tabular-nums">
+            {spec.width}×{spec.height}
+          </span>
+          · up to {formatMegabytes(spec.maxBytes)}
           <Popover>
             <PopoverTrigger
               openOnHover
@@ -151,6 +155,16 @@ export function ImageUpload({ purpose, targetId, value, onChange, disabled, clas
             </PopoverContent>
           </Popover>
         </span>
+        <div className="flex shrink-0 gap-1.5">
+          {value && (
+            <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={() => void run(() => onChange(null))}>
+              <Trash2Icon /> Remove
+            </Button>
+          )}
+          <Button type="button" variant="outline" size="sm" disabled={busy} onClick={browse}>
+            <UploadIcon /> {value ? "Replace" : "Upload"}
+          </Button>
+        </div>
       </div>
 
       <input

@@ -1,5 +1,5 @@
 import { Schema, model, type InferSchemaType } from "mongoose";
-import { AUDIT_ACTOR_TYPES, AUDIT_TARGET_TYPES } from "@anymatch/contracts";
+import { AUDIT_ACTOR_TYPES, AUDIT_TARGET_TYPES } from "@ember/contracts";
 
 const actorSchema = new Schema(
   {
@@ -43,7 +43,6 @@ const auditEventSchema = new Schema(
     action: { type: String, required: true },
     actor: { type: actorSchema, required: true },
     target: { type: targetSchema, default: null },
-    tournament: { type: Schema.Types.ObjectId, ref: "Tournament", default: null },
     changes: { type: [changeSchema], default: undefined },
     meta: { type: Schema.Types.Mixed, default: undefined },
     request: { type: requestSchema, default: null },
@@ -51,7 +50,6 @@ const auditEventSchema = new Schema(
   { timestamps: { createdAt: "at", updatedAt: false }, versionKey: false },
 );
 
-auditEventSchema.index({ tournament: 1, _id: -1 });
 auditEventSchema.index({ "actor.id": 1, _id: -1 });
 auditEventSchema.index({ "target.type": 1, "target.id": 1, _id: -1 });
 auditEventSchema.index({ action: 1, _id: -1 });

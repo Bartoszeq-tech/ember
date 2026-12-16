@@ -9,7 +9,7 @@ export default function RolesPage() {
     <>
       <PageHeader
         title="Roles"
-        description="Roles bundle permissions and can be granted instance-wide or per tournament."
+        description="Roles bundle permissions. Assign them to users to control what they can do."
         actions={<CreateRoleButton />}
       />
       <RolesTable />

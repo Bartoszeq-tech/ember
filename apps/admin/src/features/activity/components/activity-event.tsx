@@ -5,8 +5,6 @@ import { BotIcon, ChevronDownIcon, UserRoundIcon } from "lucide-react";
 import { UserBadge } from "@/components/shared/user-badge";
 import { Badge } from "@/components/ui/badge";
 import { describeUserAgent } from "@/features/account/user-agent";
-import { GameIcon } from "@/features/games/components/game-icon";
-import { useGame } from "@/features/games/hooks/use-game";
 import { cn } from "@/lib/utils";
 import {
   clockTime,
@@ -24,7 +22,6 @@ import { actionIcons, toneClasses } from "../icons";
 import {
   EntityChip,
   RoleChip,
-  TournamentChip,
   useEntityHref,
 } from "./activity-entities";
 import {
@@ -39,7 +36,6 @@ import {
 
 const INLINE_META = new Set([
   "role",
-  "tournament",
   "roles",
   "user",
   "method",
@@ -117,16 +113,8 @@ const Muted = ({
   <span className={cn("text-muted-foreground", className)}>{children}</span>
 );
 
-function Sentence({
-  event,
-  count,
-  showTournament,
-}: {
-  event: ActivityEvent;
-  count: number;
-  showTournament: boolean;
-}) {
-  const { actor, target, tournament, meta } = event;
+function Sentence({ event, count }: { event: ActivityEvent; count: number }) {
+  const { actor, target, meta } = event;
   const failed = event.action === "auth.sign_in_failed";
   const showTarget =
     target &&
@@ -150,29 +138,17 @@ function Sentence({
           ? "failed to sign in as"
           : (actionPhrases[event.action] ?? event.action)}
       </Muted>
-      {!target && event.action.startsWith("instance.game_") && typeof meta.game === "string" && (
-        <GameName gameId={meta.game} />
-      )}
       {(showTarget || (failed && target)) &&
         target &&
         (target.type === "user" ? (
           <Person person={{ ...target, name: target.label }} />
         ) : (
-          <EntityChip
-            entity={target}
-            game={typeof meta.game === "string" ? meta.game : null}
-          />
+          <EntityChip entity={target} />
         ))}
-      {showTournament && tournament && target?.type !== "tournament" && (
+      {event.action.startsWith("board.member_") && isEntityRef(meta.user) && (
         <>
-          <Muted>in</Muted>
-          <TournamentChip
-            tournament={{
-              type: "tournament",
-              id: tournament.id,
-              label: tournament.name,
-            }}
-          />
+          <Muted>·</Muted>
+          <span className="font-medium">{meta.user.label ?? "a deleted user"}</span>
         </>
       )}
       {failed && !target && typeof meta.identifier === "string" && (
@@ -192,16 +168,6 @@ function Sentence({
         </Badge>
       )}
     </div>
-  );
-}
-
-function GameName({ gameId }: { gameId: string }) {
-  const game = useGame(gameId);
-  return (
-    <span className="inline-flex items-center gap-1.5 font-medium">
-      {game && <GameIcon game={game} className="size-4" />}
-      {game?.name ?? gameId}
-    </span>
   );
 }
 
@@ -247,59 +213,18 @@ function ChangeLine({ change }: { change: ActivityEvent["changes"][number] }) {
   );
 }
 
-type RoleEntry = {
-  role: EntityRef;
-  tournament: EntityRef | null;
-  instance: boolean;
-};
-
-function roleEntries(
-  event: ActivityEvent,
-  showTournament: boolean,
-): RoleEntry[] {
-  const { role, tournament, roles } = event.meta;
-  const entries: RoleEntry[] = [];
-
-  if (isEntityRef(role)) {
-    const inSentence = showTournament && !!event.tournament;
-    entries.push({
-      role,
-      tournament: isEntityRef(tournament) && !inSentence ? tournament : null,
-      instance: false,
-    });
-  }
-  if (Array.isArray(roles)) {
-    for (const entry of roles as { role?: unknown; tournament?: unknown }[]) {
-      if (isEntityRef(entry.role)) {
-        const scope = isEntityRef(entry.tournament) ? entry.tournament : null;
-        entries.push({ role: entry.role, tournament: scope, instance: !scope });
-      }
-    }
-  }
-  return entries;
+function roleEntries(event: ActivityEvent): EntityRef[] {
+  const { role, roles } = event.meta;
+  return [role, ...(Array.isArray(roles) ? roles : [])].filter(isEntityRef);
 }
 
-function RoleBadges({ entries }: { entries: RoleEntry[] }) {
+function RoleBadges({ entries }: { entries: EntityRef[] }) {
   if (!entries.length) return null;
 
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
-      {entries.map(({ role, tournament, instance }, index) => (
-        <span
-          key={index}
-          className="flex min-w-0 flex-wrap items-center gap-2 text-sm"
-        >
-          <RoleChip role={role} />
-          {tournament && (
-            <>
-              <span className="text-muted-foreground">in</span>
-              <TournamentChip tournament={tournament} />
-            </>
-          )}
-          {instance && (
-            <span className="text-xs text-muted-foreground">Instance-wide</span>
-          )}
-        </span>
+    <div className="flex flex-wrap items-center gap-2">
+      {entries.map((role, index) => (
+        <RoleChip key={index} role={role} />
       ))}
     </div>
   );
@@ -400,20 +325,14 @@ function RunOccurrences({ events }: { events: ActivityEvent[] }) {
   );
 }
 
-export function ActivityRunRow({
-  run,
-  showTournament,
-}: {
-  run: ActivityRun;
-  showTournament: boolean;
-}) {
+export function ActivityRunRow({ run }: { run: ActivityRun }) {
   const [open, setOpen] = useState(false);
   const latest = run.events[0]!;
   const earliest = run.events.at(-1)!;
   const isRun = run.events.length > 1;
   const at = new Date(latest.at);
   const detailsId = `activity-${run.key}`;
-  const roles = roleEntries(latest, showTournament);
+  const roles = roleEntries(latest);
   const hasBody = open && (latest.changes.length > 0 || roles.length > 0);
 
   return (
@@ -434,11 +353,7 @@ export function ActivityRunRow({
           <ActionIcon action={latest.action} />
         </span>
         <div className="grid min-w-0 flex-1 gap-1.5">
-          <Sentence
-            event={latest}
-            count={run.events.length}
-            showTournament={showTournament}
-          />
+          <Sentence event={latest} count={run.events.length} />
           {open && latest.changes.length > 0 && (
             <ul className="grid gap-0.5 text-sm">
               {latest.changes.map((change) => (

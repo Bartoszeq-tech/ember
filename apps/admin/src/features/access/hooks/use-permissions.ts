@@ -5,18 +5,14 @@ import { trpc } from "@/trpc/client";
 export function usePermissions() {
   const query = trpc.me.permissions.useQuery();
 
-  function can(permission: string, tournamentId?: string) {
-    if (!query.data) {
-      return false;
-    }
-    const granted = (tournamentId && query.data.tournaments[tournamentId]) || query.data.instance;
-    return granted.includes(permission);
+  function can(permission: string) {
+    return query.data?.includes(permission) ?? false;
   }
 
   return { can, isLoading: query.isLoading, error: query.error };
 }
 
-export function usePermission(permission: string, tournamentId?: string) {
+export function usePermission(permission: string) {
   const { can, isLoading } = usePermissions();
-  return { allowed: can(permission, tournamentId), isLoading };
+  return { allowed: can(permission), isLoading };
 }

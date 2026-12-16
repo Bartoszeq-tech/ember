@@ -1,7 +1,7 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import { ObjectId } from "mongodb";
-import type { AuditAction } from "@anymatch/contracts";
-import { AuditEventModel, connectDb, disconnectDb, RoleModel, TournamentModel } from "@anymatch/db";
+import type { AuditAction } from "@ember/contracts";
+import { AuditEventModel, connectDb, disconnectDb, RoleModel } from "@ember/db";
 import { auth } from "../core/auth/index.js";
 import { env } from "../core/config/env.js";
 import { mongoClient } from "../core/db/client.js";
@@ -25,7 +25,7 @@ const COUNT = Number(args.get("count") ?? 800);
 const DAYS = Number(args.get("days") ?? 90);
 const SEED_PREFIX = "seed-";
 
-type Ref = { type: "user" | "role" | "tournament" | "invitation"; id: string; label: string | null };
+type Ref = { type: "user" | "role" | "invitation"; id: string; label: string | null };
 type Person = { id: string; name: string; username: string; email: string; ip: string; userAgent: string };
 
 const userAgents = [
@@ -47,11 +47,6 @@ const fictionalStaff = [
   ["Diego Alvarez", "diego"],
   ["Hana Sato", "hana"],
   ["Oskar Nowak", "oskarn"],
-];
-
-const deletedTournaments = [
-  { id: new ObjectId().toHexString(), name: "Winter Clash 2025", game: "cs2" },
-  { id: new ObjectId().toHexString(), name: "Spring Showdown Qualifier", game: "valorant" },
 ];
 
 const rand = <T>(items: readonly T[]): T => items[Math.floor(Math.random() * items.length)]!;
@@ -112,7 +107,7 @@ try {
       id: new ObjectId().toHexString(),
       name: name!,
       username: username!,
-      email: `${username}@anymatch.gg`,
+      email: `${username}@ember.test`,
       ip: randomIp(),
       userAgent: rand(userAgents),
     })),
@@ -122,18 +117,11 @@ try {
     ref: { type: "role" as const, id: String(role._id), label: role.name },
     permissions: role.permissions,
   }));
-  const tournaments = (await TournamentModel.find({}, "name game").lean()).map((tournament) => ({
-    id: String(tournament._id),
-    name: tournament.name,
-    game: tournament.game,
-  }));
-  const allTournaments = [...tournaments, ...deletedTournaments];
-  if (roles.length === 0 || tournaments.length === 0) {
-    console.warn("Create at least one role and tournament first, so seeded events can link to them");
+  if (roles.length === 0) {
+    console.warn("Create at least one role first, so seeded events can link to it");
   }
 
   const userRef = (person: Person): Ref => ({ type: "user", id: person.id, label: person.name });
-  const tournamentRef = (tournament: { id: string; name: string }): Ref => ({ type: "tournament", id: tournament.id, label: tournament.name });
   const actorOf = (person: Person) => ({ type: "user", id: person.id, name: person.name, username: person.username });
   const requestOf = (person: Person | null, ip?: string) => ({
     id: `${SEED_PREFIX}${randomUUID()}`,
@@ -145,7 +133,7 @@ try {
   const push = (
     at: Date,
     action: AuditAction,
-    fields: { actor?: Person | null; target?: Ref | null; tournamentId?: string | null; changes?: unknown[]; meta?: Record<string, unknown>; ip?: string },
+    fields: { actor?: Person | null; target?: Ref | null; changes?: unknown[]; meta?: Record<string, unknown>; ip?: string },
   ) => {
     const actor = fields.actor === undefined ? rand(admins) : fields.actor;
     events.push({
@@ -153,7 +141,6 @@ try {
       action,
       actor: actor ? actorOf(actor) : { type: "anonymous", id: null, name: null, username: null },
       target: fields.target ?? null,
-      tournament: fields.tournamentId ? new ObjectId(fields.tournamentId) : null,
       ...(fields.changes?.length && { changes: fields.changes }),
       ...(fields.meta && { meta: fields.meta }),
       request: requestOf(actor, fields.ip),
@@ -168,7 +155,7 @@ try {
         push(at, "auth.sign_in", {
           actor: person,
           target: userRef(person),
-          meta: { method: weighted([["username", 4], ["email", 3], ["discord", 3], ["twitch", 1], ["two-factor", 2]]) },
+          meta: { method: weighted([["username", 4], ["email", 3], ["two-factor", 2]]) },
         });
       },
       34,
@@ -177,7 +164,7 @@ try {
       (at) => {
         const known = chance(0.7);
         const person = rand(people);
-        const method = weighted([["username", 3], ["email", 2], ["discord", 1]]);
+        const method = weighted([["username", 3], ["email", 2]]);
         push(at, "auth.sign_in_failed", {
           actor: null,
           target: known ? userRef(person) : null,
@@ -194,25 +181,11 @@ try {
     ],
     [
       (at) => {
-        const tournament = rand(tournaments.length ? tournaments : allTournaments);
-        const renamed = `${tournament.name}${rand([" — Finals", " (EU)", " Season 2", " Qualifiers"])}`;
-        push(at, "tournament.updated", {
-          target: tournamentRef(tournament),
-          tournamentId: tournament.id,
-          changes: [chance(0.5) ? { field: "name", from: tournament.name, to: renamed } : { field: "name", from: renamed, to: tournament.name }],
-        });
-      },
-      8,
-    ],
-    [
-      (at) => {
         const person = rand(people);
         const role = rand(roles);
-        const tournament = chance(0.6) ? rand(allTournaments) : null;
         push(at, chance(0.65) ? "role.assigned" : "role.unassigned", {
           target: userRef(person),
-          tournamentId: tournament?.id ?? null,
-          meta: { role: role?.ref, ...(tournament && { tournament: tournamentRef(tournament) }) },
+          meta: { role: role?.ref },
         });
       },
       9,
@@ -221,11 +194,11 @@ try {
       (at) => {
         const editable = roles.filter((candidate) => !candidate.permissions.includes("*"));
         const role = rand(editable.length ? editable : roles);
-        const pool = ["users.view", "users.manage", "roles.view", "roles.manage", "tournaments.create", "tournaments.update", "tournaments.delete", "activity.view"];
+        const pool = ["users.view", "users.manage", "roles.view", "roles.manage", "activity.view", "instance.settings.manage"];
         const before = role.permissions.filter((permission) => permission !== "*");
         const after = [...new Set([...before.filter(() => chance(0.75)), ...pool.filter(() => chance(0.2))])];
         const changes: unknown[] = [{ field: "permissions", from: before, to: after }];
-        if (chance(0.25)) changes.push({ field: "description", from: "", to: "Match admins for a single event" });
+        if (chance(0.25)) changes.push({ field: "description", from: "", to: "Helps manage team members" });
         if (chance(0.2)) changes.push({ field: "color", from: "blue", to: rand(["green", "amber", "violet"]) });
         push(at, "role.updated", { target: role.ref, changes });
       },
@@ -234,11 +207,10 @@ try {
     [
       (at) => {
         const [first] = rand(fictionalStaff);
-        const email = `${first!.split(" ")[0]!.toLowerCase()}.${between(1, 99)}@${rand(["gmail.com", "outlook.com", "esports.org"])}`;
+        const email = `${first!.split(" ")[0]!.toLowerCase()}.${between(1, 99)}@${rand(["gmail.com", "outlook.com", "example.org"])}`;
         const invitation: Ref = { type: "invitation", id: new ObjectId().toHexString(), label: email };
         const action = weighted<AuditAction>([["invitation.created", 5], ["invitation.resent", 2], ["invitation.link_created", 2], ["invitation.revoked", 1]]);
         const role = rand(roles);
-        const tournament = chance(0.5) ? rand(tournaments) : undefined;
         push(at, action, {
           target: invitation,
           meta:
@@ -246,7 +218,7 @@ try {
               ? {
                   name: email.split("@")[0],
                   username: email.split(/[.@]/)[0],
-                  roles: role ? [{ role: role.ref, ...(tournament && { tournament: tournamentRef(tournament) }) }] : [],
+                  roles: role ? [role.ref] : [],
                   emailRequested: chance(0.7),
                 }
               : undefined,
@@ -312,18 +284,6 @@ try {
         });
       },
       6,
-    ],
-    [
-      (at) => {
-        const tournament = rand(allTournaments);
-        const created = !deletedTournaments.includes(tournament as (typeof deletedTournaments)[number]) || chance(0.5);
-        push(at, created ? "tournament.created" : "tournament.deleted", {
-          target: tournamentRef(tournament),
-          tournamentId: tournament.id,
-          meta: created ? { game: tournament.game } : { game: tournament.game, roleAssignmentsRemoved: between(0, 6) },
-        });
-      },
-      2,
     ],
     [
       (at) => {

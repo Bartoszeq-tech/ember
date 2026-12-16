@@ -1,0 +1,337 @@
+import {
+  cardFaces,
+  readCardFeatures,
+  DEFAULT_SECTION_NAME,
+  MAX_CARDS_PER_BOARD,
+  MAX_LISTS_PER_BOARD,
+  MAX_SECTIONS_PER_BOARD,
+  type CardFeatureKey,
+  type CreateCardInput,
+  type CreateListInput,
+  type CreateSectionInput,
+} from "@ember/contracts";
+import { BoardMemberModel, BoardModel, CardModel, ListModel, SectionModel, withTransaction } from "@ember/db";
+import { releaseCardImages } from "./card-images.js";
+import { cardFeatureHooks } from "./content.hooks.js";
+import type { Model, Types } from "mongoose";
+import { InvalidOperationError, NotFoundError } from "../../core/errors.js";
+import { deleteAssets } from "../../core/uploads/index.js";
+
+/**
+ * Items are ordered by a numeric `position`. A move only rewrites the moved item: it lands halfway between
+ * its new neighbours. When repeated moves leave no room between two neighbours, the siblings are renumbered.
+ */
+const GAP = 1024;
+const MIN_GAP = 1e-6;
+const ORDER = { position: 1, _id: 1 } as const;
+
+type Positioned = { _id: Types.ObjectId; position: number };
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type AnyModel = Model<any>;
+
+async function positionAt(model: AnyModel, filter: Record<string, unknown>, index: number, movingId?: string) {
+  const query = movingId ? { ...filter, _id: { $ne: movingId } } : filter;
+  const siblings = await model.find(query, "position").sort(ORDER).lean<Positioned[]>();
+  const at = Math.min(index, siblings.length);
+  const before = siblings[at - 1]?.position;
+  const after = siblings[at]?.position;
+
+  if (before === undefined && after === undefined) return GAP;
+  if (before === undefined) return after! - GAP;
+  if (after === undefined) return before + GAP;
+  if (after - before > MIN_GAP) return (before + after) / 2;
+
+  // No room left: spread the siblings out again, leaving a free slot at `at`
+  await model.bulkWrite(
+    siblings.map((sibling, i) => ({
+      updateOne: { filter: { _id: sibling._id }, update: { $set: { position: (i + (i >= at ? 2 : 1)) * GAP } } },
+    })),
+  );
+  return (at + 1) * GAP;
+}
+
+async function nextPosition(model: AnyModel, filter: Record<string, unknown>) {
+  const last = await model.findOne(filter, "position").sort({ position: -1 }).lean<Positioned>();
+  return (last?.position ?? 0) + GAP;
+}
+
+async function assertBelowLimit(model: AnyModel, boardId: string, limit: number, what: string) {
+  if ((await model.countDocuments({ board: boardId })) >= limit) {
+    throw new InvalidOperationError(`A board can have at most ${limit} ${what}`);
+  }
+}
+
+// ---- Lookups: which board an item belongs to, for access checks --------------------------------------
+
+async function boardOf(model: AnyModel, id: string, resource: string) {
+  const doc = await model.findById(id, "board").lean<{ board: Types.ObjectId }>();
+  if (!doc) {
+    throw new NotFoundError(resource);
+  }
+  return String(doc.board);
+}
+
+export const sectionBoard = (id: string) => boardOf(SectionModel, id, "Section");
+export const listBoard = (id: string) => boardOf(ListModel, id, "List");
+export const cardBoard = (id: string) => boardOf(CardModel, id, "Card");
+
+// ---- Reading -------------------------------------------------------------------------------------------
+
+// Everything on a board, nested and in display order
+export async function getBoardContent(boardId: string) {
+  const [sections, lists, cards] = await Promise.all([
+    SectionModel.find({ board: boardId }, "name").sort(ORDER).lean(),
+    ListModel.find({ board: boardId }, "section name").sort(ORDER).lean(),
+    CardModel.find({ board: boardId }, "list title done features").sort(ORDER).lean(),
+  ]);
+
+  type CardSummary = { id: string; title: string; done: boolean; faces: ReturnType<typeof cardFaces> };
+  const cardsByList = new Map<string, CardSummary[]>();
+  for (const card of cards) {
+    const key = String(card.list);
+    const summary = {
+      id: String(card._id),
+      title: card.title,
+      done: card.done ?? false,
+      faces: cardFaces(readCardFeatures(card.features)),
+    };
+    cardsByList.set(key, [...(cardsByList.get(key) ?? []), summary]);
+  }
+  const listsBySection = new Map<string, { id: string; name: string; cards: CardSummary[] }[]>();
+  for (const list of lists) {
+    const key = String(list.section);
+    listsBySection.set(key, [
+      ...(listsBySection.get(key) ?? []),
+      { id: String(list._id), name: list.name, cards: cardsByList.get(String(list._id)) ?? [] },
+    ]);
+  }
+
+  return {
+    sections: sections.map((section) => ({
+      id: String(section._id),
+      name: section.name,
+      lists: listsBySection.get(String(section._id)) ?? [],
+    })),
+  };
+}
+
+// Most cards the overview lists; past this it says there are more
+const ASSIGNED_LIMIT = 100;
+
+/**
+ * Open cards assigned to the user, on boards they still belong to, for the overview. Each comes with where it
+ * lives and its due date; the client groups them by due date.
+ */
+export async function listAssignedCards(userId: string) {
+  const boardIds = (await BoardMemberModel.find({ userId }, "board").lean()).map((membership) => membership.board);
+  if (!boardIds.length) return { cards: [], more: false };
+
+  const found = await CardModel.find({ board: { $in: boardIds }, done: false, "features.assignees": userId }, "board list title features")
+    .sort({ updatedAt: -1 })
+    .limit(ASSIGNED_LIMIT + 1)
+    .lean();
+  const cards = found.slice(0, ASSIGNED_LIMIT);
+  const [boards, lists] = await Promise.all([
+    BoardModel.find({ _id: { $in: [...new Set(cards.map((card) => String(card.board)))] } }, "name color").lean(),
+    ListModel.find({ _id: { $in: [...new Set(cards.map((card) => String(card.list)))] } }, "name").lean(),
+  ]);
+  const boardById = new Map(boards.map((board) => [String(board._id), board]));
+  const listNames = new Map(lists.map((list) => [String(list._id), list.name]));
+
+  return {
+    cards: cards.flatMap((card) => {
+      const board = boardById.get(String(card.board));
+      if (!board) return [];
+      const features = readCardFeatures(card.features);
+      return [
+        {
+          id: String(card._id),
+          title: card.title,
+          board: { id: String(board._id), name: board.name, color: board.color },
+          list: listNames.get(String(card.list)) ?? "",
+          due: features.dueDate?.date ?? null,
+          cover: features.cover?.color ?? null,
+        },
+      ];
+    }),
+    more: found.length > ASSIGNED_LIMIT,
+  };
+}
+
+// ---- Sections ------------------------------------------------------------------------------------------
+
+export async function createDefaultSection(boardId: string) {
+  await SectionModel.create({ board: boardId, name: DEFAULT_SECTION_NAME, position: GAP });
+}
+
+export async function createSection({ boardId, name }: CreateSectionInput) {
+  await assertBelowLimit(SectionModel, boardId, MAX_SECTIONS_PER_BOARD, "sections");
+  const section = await SectionModel.create({ board: boardId, name, position: await nextPosition(SectionModel, { board: boardId }) });
+  return { id: String(section._id), name: section.name };
+}
+
+export async function renameSection(id: string, name: string) {
+  await SectionModel.updateOne({ _id: id }, { $set: { name } });
+}
+
+export async function moveSection(id: string, boardId: string, index: number) {
+  await withTransaction(async () => {
+    const position = await positionAt(SectionModel, { board: boardId }, index, id);
+    await SectionModel.updateOne({ _id: id }, { $set: { position } });
+  });
+}
+
+// Card ids matching a filter, for cleaning up what belongs to cards before they're deleted
+const cardIdsWhere = async (filter: Record<string, unknown>) =>
+  (await CardModel.find(filter, "_id").lean()).map((card) => String(card._id));
+
+// Removes the section with all of its lists and their cards
+export async function deleteSection(id: string) {
+  const { result, images } = await withTransaction(async () => {
+    const lists = await ListModel.find({ section: id }, "_id").lean();
+    const listIds = lists.map((list) => list._id);
+    const images = await releaseCardImages(await cardIdsWhere({ list: { $in: listIds } }));
+    const { deletedCount: cards } = await CardModel.deleteMany({ list: { $in: listIds } });
+    await ListModel.deleteMany({ section: id });
+    await SectionModel.deleteOne({ _id: id });
+    return { result: { lists: listIds.length, cards }, images };
+  });
+  await deleteAssets(images);
+  return result;
+}
+
+// ---- Lists ---------------------------------------------------------------------------------------------
+
+export async function createList({ sectionId, name }: CreateListInput, boardId: string) {
+  await assertBelowLimit(ListModel, boardId, MAX_LISTS_PER_BOARD, "lists");
+  const list = await ListModel.create({
+    board: boardId,
+    section: sectionId,
+    name,
+    position: await nextPosition(ListModel, { section: sectionId }),
+  });
+  return { id: String(list._id), name: list.name };
+}
+
+export async function renameList(id: string, name: string) {
+  await ListModel.updateOne({ _id: id }, { $set: { name } });
+}
+
+// Moves a list within its section or into another section of the same board
+export async function moveList(id: string, boardId: string, sectionId: string, index: number) {
+  if ((await sectionBoard(sectionId)) !== boardId) {
+    throw new NotFoundError("Section");
+  }
+  await withTransaction(async () => {
+    const position = await positionAt(ListModel, { section: sectionId }, index, id);
+    await ListModel.updateOne({ _id: id }, { $set: { section: sectionId, position } });
+  });
+}
+
+export async function deleteList(id: string) {
+  const { result, images } = await withTransaction(async () => {
+    const images = await releaseCardImages(await cardIdsWhere({ list: id }));
+    const { deletedCount: cards } = await CardModel.deleteMany({ list: id });
+    await ListModel.deleteOne({ _id: id });
+    return { result: { cards }, images };
+  });
+  await deleteAssets(images);
+  return result;
+}
+
+// ---- Cards ---------------------------------------------------------------------------------------------
+
+export async function createCard({ listId, title }: CreateCardInput, boardId: string, userId: string) {
+  await assertBelowLimit(CardModel, boardId, MAX_CARDS_PER_BOARD, "cards");
+  const card = await CardModel.create({
+    board: boardId,
+    list: listId,
+    title,
+    position: await nextPosition(CardModel, { list: listId }),
+    createdBy: userId,
+  });
+  return { id: String(card._id), title: card.title };
+}
+
+export async function updateCard(id: string, title: string) {
+  await CardModel.updateOne({ _id: id }, { $set: { title } });
+}
+
+export async function setCardDone(id: string, done: boolean) {
+  await CardModel.updateOne({ _id: id }, { $set: { done } });
+}
+
+// Moves a card within its list or into any other list on the same board
+export async function moveCard(id: string, boardId: string, listId: string, index: number) {
+  if ((await listBoard(listId)) !== boardId) {
+    throw new NotFoundError("List");
+  }
+  await withTransaction(async () => {
+    const position = await positionAt(CardModel, { list: listId }, index, id);
+    await CardModel.updateOne({ _id: id }, { $set: { list: listId, position } });
+  });
+}
+
+// Everything about one card, for its window
+export async function getCard(id: string) {
+  const card = await CardModel.findById(id).lean();
+  if (!card) {
+    throw new NotFoundError("Card");
+  }
+  const [list, linking] = await Promise.all([
+    ListModel.findById(card.list, "name section").lean(),
+    // Other cards on the board that link to this one, shown in reverse ("blocked by", "required by", …)
+    CardModel.find({ board: card.board, "features.links.cardId": id }, "features").lean(),
+  ]);
+  const section = list ? await SectionModel.findById(list.section, "name").lean() : null;
+  const incomingLinks = linking.flatMap((other) =>
+    (readCardFeatures(other.features).links ?? [])
+      .filter((link) => link.cardId === id)
+      .map((link) => ({ cardId: String(other._id), type: link.type })),
+  );
+  return {
+    id: String(card._id),
+    title: card.title,
+    done: card.done ?? false,
+    list: { id: String(card.list), name: list?.name ?? "" },
+    section: { id: list ? String(list.section) : "", name: section?.name ?? "" },
+    features: readCardFeatures(card.features),
+    incomingLinks,
+    createdAt: card.createdAt.toISOString(),
+    updatedAt: card.updatedAt.toISOString(),
+  };
+}
+
+/**
+ * Saves one feature's data on a card, or removes it with null. Only that feature's field is written,
+ * so two people changing different features of the same card never overwrite each other.
+ */
+export async function setCardFeature(id: string, feature: CardFeatureKey, value: unknown) {
+  const path = `features.${feature}`;
+  const update = value === null ? { $unset: { [path]: 1 } } : { $set: { [path]: value } };
+  const { matchedCount } = await CardModel.updateOne({ _id: id }, update);
+  if (!matchedCount) {
+    throw new NotFoundError("Card");
+  }
+  await cardFeatureHooks[feature]?.afterSave?.(id, value);
+}
+
+export async function deleteCard(id: string) {
+  const images = await withTransaction(async () => {
+    const images = await releaseCardImages([id]);
+    await CardModel.deleteOne({ _id: id });
+    return images;
+  });
+  await deleteAssets(images);
+}
+
+// Used inside the transaction that deletes a whole board; delete the returned images once it commits
+export async function deleteBoardContent(boardId: string) {
+  const images = await releaseCardImages(await cardIdsWhere({ board: boardId }));
+  const [cards, lists, sections] = await Promise.all([
+    CardModel.deleteMany({ board: boardId }),
+    ListModel.deleteMany({ board: boardId }),
+    SectionModel.deleteMany({ board: boardId }),
+  ]);
+  return { cards: cards.deletedCount, lists: lists.deletedCount, sections: sections.deletedCount, images };
+}

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { acceptInvitationInput, createInvitationInput, objectId } from "@anymatch/contracts";
+import { acceptInvitationInput, createInvitationInput, objectId } from "@ember/contracts";
 import { router } from "../../core/trpc/init.js";
 import { assertCan, permissionProcedure, publicProcedure } from "../../core/trpc/procedures.js";
 import "./access.permissions.js";
@@ -22,7 +22,7 @@ export const invitationsRouter = router({
 
   create: manageProcedure.input(createInvitationInput).mutation(async ({ ctx, input }) => {
     // Inviting with roles is granting them, so it needs the same permission as assigning one
-    if (input.roles.length > 0) {
+    if (input.roleIds.length > 0) {
       await assertCan(ctx.session.user, "roles.manage");
     }
     return createInvitation(input, ctx.session.user.id);

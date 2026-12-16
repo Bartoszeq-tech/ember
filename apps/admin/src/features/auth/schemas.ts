@@ -1,4 +1,4 @@
-import { acceptInvitationInput, newPassword } from "@anymatch/contracts";
+import { acceptInvitationInput, newPassword } from "@ember/contracts";
 import { z } from "zod";
 
 export const newPasswordSchema = newPassword;

@@ -1,5 +1,5 @@
-import type { AuditAction, AuditTargetType } from "@anymatch/contracts";
-import { AuditEventModel, inTransaction } from "@anymatch/db";
+import type { AuditAction, AuditTargetType } from "@ember/contracts";
+import { AuditEventModel, inTransaction } from "@ember/db";
 import { getAuditScope, SYSTEM_ACTOR, type AuditActor } from "./scope.js";
 
 export type AuditTarget = { type: AuditTargetType; id: string; label?: string | null };
@@ -8,7 +8,6 @@ export type AuditChange = { field: string; from: unknown; to: unknown };
 
 type AuditInput = {
   target?: AuditTarget;
-  tournamentId?: string | null;
   changes?: AuditChange[];
   meta?: Record<string, unknown>;
   actor?: AuditActor;
@@ -25,7 +24,6 @@ export async function audit(action: AuditAction, input: AuditInput = {}) {
     action,
     actor: input.actor ?? scope?.actor ?? SYSTEM_ACTOR,
     target: input.target ? { ...input.target, label: input.target.label ?? null } : null,
-    tournament: input.tournamentId ?? null,
     changes: input.changes?.length ? input.changes : undefined,
     meta: input.meta && Object.keys(input.meta).length ? input.meta : undefined,
     request: scope?.request ?? null,
@@ -49,7 +47,7 @@ export async function audit(action: AuditAction, input: AuditInput = {}) {
   }
 
   scope?.log?.info(
-    { audit: { action, actorId: event.actor.id, target: event.target, tournamentId: event.tournament } },
+    { audit: { action, actorId: event.actor.id, target: event.target } },
     "audit event",
   );
 }
@@ -74,10 +72,10 @@ export const targets = {
     id: String(role._id),
     label: role.name ?? null,
   }),
-  tournament: (tournament: { _id: unknown; name?: string | null }): AuditTarget => ({
-    type: "tournament",
-    id: String(tournament._id),
-    label: tournament.name ?? null,
+  board: (board: { _id: unknown; name?: string | null }): AuditTarget => ({
+    type: "board",
+    id: String(board._id),
+    label: board.name ?? null,
   }),
   invitation: (invitation: { _id: unknown; email?: string | null }): AuditTarget => ({
     type: "invitation",

@@ -3,7 +3,7 @@
 import { useOptimistic, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useLocale } from "next-intl";
-import { localeNames, locales, type Locale } from "@anymatch/i18n";
+import { localeNames, locales, type Locale } from "@ember/i18n";
 import { IconSelect, type IconSelectItem } from "@/components/shared/icon-select";
 import { setLocale } from "@/i18n/actions";
 import { cn } from "@/lib/utils";

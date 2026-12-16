@@ -1,4 +1,4 @@
-import type { AuditAction, AuditGroup } from "@anymatch/contracts";
+import type { AuditAction, AuditGroup } from "@ember/contracts";
 
 // Read as "<actor> <phrase> <target>"; typed against the catalog so a new action can't ship without a label
 export const actionPhrases: Record<AuditAction, string> = {
@@ -31,12 +31,13 @@ export const actionPhrases: Record<AuditAction, string> = {
   "role.assigned": "assigned a role to",
   "role.unassigned": "removed a role from",
 
-  "tournament.created": "created the tournament",
-  "tournament.updated": "updated the tournament",
-  "tournament.deleted": "deleted the tournament",
-
-  "instance.game_enabled": "enabled a game module",
-  "instance.game_disabled": "disabled a game module",
+  "board.created": "created the board",
+  "board.updated": "updated the board",
+  "board.deleted": "deleted the board",
+  "board.member_added": "added a member to",
+  "board.member_role_changed": "changed a member's role on",
+  "board.member_removed": "removed a member from",
+  "board.left": "left the board",
 };
 
 // Self-service auth events name the actor already, so repeating them as the target reads badly
@@ -80,19 +81,19 @@ export const actionNames: Record<AuditAction, string> = {
   "role.assigned": "Role assigned",
   "role.unassigned": "Role removed",
 
-  "tournament.created": "Tournament created",
-  "tournament.updated": "Tournament updated",
-  "tournament.deleted": "Tournament deleted",
-
-  "instance.game_enabled": "Game module enabled",
-  "instance.game_disabled": "Game module disabled",
+  "board.created": "Board created",
+  "board.updated": "Board updated",
+  "board.deleted": "Board deleted",
+  "board.member_added": "Board member added",
+  "board.member_role_changed": "Board member role changed",
+  "board.member_removed": "Board member removed",
+  "board.left": "Left a board",
 };
 
 export const groupLabels: Record<AuditGroup, string> = {
   auth: "Sign-in & security",
   access: "Users & roles",
-  tournaments: "Tournaments",
-  instance: "Instance settings",
+  boards: "Boards",
 };
 
 export const fieldLabels: Record<string, string> = {
@@ -102,21 +103,26 @@ export const fieldLabels: Record<string, string> = {
   description: "Description",
   color: "Color",
   permissions: "Permissions",
-  logo: "Logo",
+  role: "Role",
   banner: "Banner",
 };
 
-export const imageFields = new Set(["logo", "banner"]);
+// Fields holding an uploaded image id; their changes read as "uploaded", "replaced" or "removed"
+export const imageFields = new Set<string>(["banner"]);
 
 export const metaLabels: Record<string, string> = {
   method: "Method",
   reason: "Reason",
   identifier: "Tried",
-  game: "Game",
   count: "Sessions",
   sessionsEnded: "Sessions ended",
   assignmentsRemoved: "Assignments removed",
   roleAssignmentsRemoved: "Assignments removed",
+  membersRemoved: "Members removed",
+  boardMembershipsRemoved: "Board memberships removed",
+  listsRemoved: "Lists removed",
+  cardsRemoved: "Cards removed",
+  role: "Role",
   emailRequested: "Emailed",
   email: "Email",
   username: "Username",
@@ -127,7 +133,4 @@ export const signInMethods: Record<string, string> = {
   email: "Email & password",
   username: "Username & password",
   "two-factor": "Two-factor code",
-  discord: "Discord",
-  twitch: "Twitch",
-  social: "Social sign-in",
 };

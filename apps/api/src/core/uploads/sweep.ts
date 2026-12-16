@@ -1,5 +1,5 @@
 import type { FastifyBaseLogger } from "fastify";
-import { AssetModel } from "@anymatch/db";
+import { AssetModel } from "@ember/db";
 import { shutdownSignal } from "../lifecycle.js";
 import { deleteAssets } from "./assets.js";
 

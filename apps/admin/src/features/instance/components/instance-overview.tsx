@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { HistoryIcon, type LucideIcon, TrophyIcon, TriangleAlertIcon, UsersIcon } from "lucide-react";
+import { HistoryIcon, type LucideIcon, ShieldCheckIcon, TriangleAlertIcon, UsersIcon } from "lucide-react";
 import { ErrorAlert } from "@/components/shared/error-alert";
 import { Sparkline } from "@/components/shared/sparkline";
 import { Badge } from "@/components/ui/badge";
@@ -76,22 +76,22 @@ function StatTile({
 }
 
 function StatTiles({ overview }: { overview: Overview }) {
-  const { tournaments, games, users, activity } = overview;
+  const { roles, invitations, users, activity } = overview;
   return (
     <div className="grid gap-4 sm:grid-cols-3">
-      <StatTile
-        icon={TrophyIcon}
-        label="Tournaments"
-        value={numberFormat.format(tournaments.total)}
-        detail={`${games.enabled} of ${games.total} games enabled`}
-        href="/tournaments"
-      />
       <StatTile
         icon={UsersIcon}
         label="Users"
         value={numberFormat.format(users.total)}
         detail={users.suspended ? `${users.suspended} suspended` : `${plural(users.activeSessions, "active session")}`}
         href="/users"
+      />
+      <StatTile
+        icon={ShieldCheckIcon}
+        label="Roles"
+        value={numberFormat.format(roles.total)}
+        detail={plural(invitations.pending, "pending invitation")}
+        href="/roles"
       />
       <StatTile
         icon={HistoryIcon}
@@ -220,7 +220,7 @@ function DetailRow({ label, children }: { label: string; children: React.ReactNo
   );
 }
 
-const signInLabels: Record<string, string> = { password: "Password", discord: "Discord", twitch: "Twitch" };
+const signInLabels: Record<string, string> = { password: "Password" };
 
 function ConfigurationCard({ system, uploads }: { system: Overview["system"]; uploads: Overview["uploads"] }) {
   const production = system.environment === "production";

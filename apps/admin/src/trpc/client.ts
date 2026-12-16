@@ -1,6 +1,6 @@
 "use client";
 
 import { createTRPCReact } from "@trpc/react-query";
-import type { AppRouter } from "@anymatch/api/router";
+import type { AppRouter } from "@ember/api/router";
 
 export const trpc = createTRPCReact<AppRouter>();

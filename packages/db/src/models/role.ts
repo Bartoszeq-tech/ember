@@ -1,4 +1,4 @@
-import { DEFAULT_ROLE_COLOR, ROLE_COLORS } from "@anymatch/contracts";
+import { DEFAULT_ROLE_COLOR, ROLE_COLORS } from "@ember/contracts";
 import { Schema, model, type InferSchemaType } from "mongoose";
 
 const roleSchema = new Schema(

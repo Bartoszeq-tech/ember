@@ -1,4 +1,4 @@
-import type { RoleColor } from "@anymatch/contracts";
+import type { RoleColor } from "@ember/contracts";
 
 export type { RoleColor };
 

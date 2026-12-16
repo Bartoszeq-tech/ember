@@ -19,11 +19,9 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { rolePath, rolesPath } from "@/config/navigation";
 import { usePermission } from "@/features/access/hooks/use-permissions";
 import { trpc } from "@/trpc/client";
-import type { PermissionGroup, Role } from "@/trpc/types";
-import { summarizeRoleScope } from "../role-scope";
+import type { Role } from "@/trpc/types";
 import { DeleteRoleDialog } from "./delete-role-dialog";
 import { RoleBadge } from "./role-badge";
-import { ScopeBadge } from "./scope-badge";
 
 type RoleActionsProps = {
   role: Role;
@@ -67,7 +65,6 @@ function RoleActions({ role, canManage, onDelete }: RoleActionsProps) {
 }
 
 function buildColumns(
-  groups: PermissionGroup[],
   canManage: boolean,
   onDelete: (role: Role) => void,
 ): ColumnDef<Role>[] {
@@ -110,20 +107,6 @@ function buildColumns(
       ),
     },
     {
-      id: "scope",
-      header: "Applies to",
-      enableSorting: false,
-      cell: ({ row }) => {
-        const summary = summarizeRoleScope(row.original, groups);
-        return (
-          <div className="flex flex-wrap gap-1.5">
-            {summary.hasInstance && <ScopeBadge tournamentScoped={false} />}
-            {summary.hasTournament && <ScopeBadge tournamentScoped />}
-          </div>
-        );
-      },
-    },
-    {
       id: "users",
       accessorKey: "memberCount",
       header: ({ column }) => <DataTableSortHeader column={column} title="Users" />,
@@ -157,7 +140,6 @@ export function CreateRoleButton() {
 export function RolesTable() {
   const router = useRouter();
   const roles = trpc.roles.list.useQuery();
-  const groups = trpc.roles.permissionGroups.useQuery();
   const { allowed: canManage } = usePermission("roles.manage");
 
   const [deleting, setDeleting] = useState<Role | null>(null);
@@ -165,24 +147,23 @@ export function RolesTable() {
 
   const columns = useMemo(
     () =>
-      buildColumns(groups.data ?? [], canManage, (role) => {
+      buildColumns(canManage, (role) => {
         setDeleting(role);
         setDeleteOpen(true);
       }),
-    [groups.data, canManage],
+    [canManage],
   );
 
-  const error = roles.error ?? groups.error;
-  if (error) {
-    return <ErrorAlert error={error} />;
+  if (roles.error) {
+    return <ErrorAlert error={roles.error} />;
   }
 
   return (
     <>
       <DataTable
         columns={columns}
-        data={groups.data ? roles.data : undefined}
-        isLoading={roles.isPending || groups.isPending}
+        data={roles.data}
+        isLoading={roles.isPending}
         searchPlaceholder="Search by name…"
         onRowClick={(role) => router.push(rolePath(role.id))}
       />

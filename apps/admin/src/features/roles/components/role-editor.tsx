@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { notFound, useRouter } from "next/navigation";
-import { ALL_PERMISSIONS, roleInput, type RoleInput } from "@anymatch/contracts";
+import { ALL_PERMISSIONS, roleInput, type RoleInput } from "@ember/contracts";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CheckIcon, LockIcon, SearchIcon, Trash2Icon, UsersIcon } from "lucide-react";
 import { Controller, useForm, useWatch } from "react-hook-form";
@@ -16,7 +16,6 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { rolesPath } from "@/config/navigation";
@@ -27,17 +26,11 @@ import { hasErrorCode } from "@/trpc/errors";
 import type { Role } from "@/trpc/types";
 import { roleColorKeys, roleColors, type RoleColor } from "../role-colors";
 import { DeleteRoleDialog } from "./delete-role-dialog";
-import { PermissionPicker, type PermissionScopeFilter } from "./permission-picker";
+import { PermissionPicker } from "./permission-picker";
 import { RoleBadge } from "./role-badge";
 
 const FORM_ID = "role-form";
 const emptyValues: RoleInput = { name: "", description: "", color: "slate", permissions: [] };
-
-const scopeItems: { value: PermissionScopeFilter; label: string }[] = [
-  { value: "all", label: "All scopes" },
-  { value: "instance", label: "Instance" },
-  { value: "tournament", label: "Tournament" },
-];
 
 function valuesFor(role: Role | null): RoleInput {
   return role
@@ -88,7 +81,6 @@ function RoleForm({ role }: { role: Role | null }) {
   const readOnly = role?.system === true || (!permissionLoading && !canManage);
 
   const [search, setSearch] = useState("");
-  const [scope, setScope] = useState<PermissionScopeFilter>("all");
 
   const form = useForm<RoleInput>({
     resolver: zodResolver(roleInput),
@@ -132,7 +124,7 @@ function RoleForm({ role }: { role: Role | null }) {
     <form id={FORM_ID} onSubmit={form.handleSubmit(onSubmit)} noValidate className="flex flex-col gap-6">
       <PageHeader
         title={isEditing ? role.name : "New role"}
-        description="A role is a set of permissions. Whether it applies to the whole instance or one tournament is chosen when you assign it."
+        description="A role is a set of permissions. Everyone the role is assigned to gets all of them."
       />
 
       {role?.system && (
@@ -208,7 +200,7 @@ function RoleForm({ role }: { role: Role | null }) {
           <CardHeader>
             <CardTitle>Permissions</CardTitle>
             <CardDescription>
-              Grouped by module. Tournament permissions only take effect inside the tournament the role is assigned to.
+              Grouped by module.
             </CardDescription>
           </CardHeader>
           <CardContent className="grid gap-4">
@@ -223,22 +215,6 @@ function RoleForm({ role }: { role: Role | null }) {
                   className="pl-8"
                 />
               </div>
-              <Select
-                items={scopeItems}
-                value={scope}
-                onValueChange={(value) => setScope((value as PermissionScopeFilter | null) ?? "all")}
-              >
-                <SelectTrigger className="w-full sm:w-40" aria-label="Filter by scope">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {scopeItems.map((item) => (
-                    <SelectItem key={item.value} value={item.value}>
-                      {item.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
               <span className="shrink-0 text-sm text-muted-foreground tabular-nums sm:pl-2">{selectedSummary}</span>
             </div>
 
@@ -253,7 +229,6 @@ function RoleForm({ role }: { role: Role | null }) {
                     onChange={field.onChange}
                     disabled={readOnly}
                     search={search}
-                    scope={scope}
                   />
                   {groups.error && <ErrorAlert error={groups.error} />}
                   {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
@@ -314,7 +289,7 @@ function DeleteRoleCard({ role }: { role: Role }) {
       <CardHeader>
         <CardTitle>Delete role</CardTitle>
         <CardDescription>
-          Removes the role and takes it away from every user who holds it, in every tournament.
+          Removes the role and takes it away from every user who holds it.
         </CardDescription>
       </CardHeader>
       <CardFooter className="justify-end border-t">

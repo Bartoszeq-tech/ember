@@ -1,9 +1,10 @@
 import type { FastifyInstance } from "fastify";
-import { connectDb } from "@anymatch/db";
+import { connectDb } from "@ember/db";
 import { buildApp } from "./app.js";
 import { env } from "./core/config/env.js";
 import { mongoClient } from "./core/db/client.js";
 import { signalShutdown } from "./core/lifecycle.js";
+import { closeRealtime } from "./core/realtime/index.js";
 import { startAssetSweeper } from "./core/uploads/index.js";
 
 const SHUTDOWN_TIMEOUT_MS = 10_000;
@@ -30,6 +31,7 @@ async function shutdown(signal: string) {
   try {
     signalShutdown();
     await server?.close();
+    await closeRealtime();
     await mongoClient.close();
     log.info("Shutdown complete");
     process.exit(0);

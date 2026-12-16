@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { objectIdPattern } from "@anymatch/contracts";
+import { objectIdPattern } from "@ember/contracts";
 import { RoleEditor } from "@/features/roles/components/role-editor";
 
 export const metadata: Metadata = { title: "Edit role" };

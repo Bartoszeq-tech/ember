@@ -1,0 +1,256 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import {
+  BoldIcon,
+  CheckIcon,
+  CodeIcon,
+  HeadingIcon,
+  ImageIcon,
+  ItalicIcon,
+  LinkIcon,
+  ListChecksIcon,
+  ListIcon,
+  ListOrderedIcon,
+  QuoteIcon,
+  StrikethroughIcon,
+  XIcon,
+} from "lucide-react";
+import { UPLOAD_IMAGE_TYPES } from "@ember/contracts";
+import { toast } from "sonner";
+import { Markdown } from "@/components/shared/markdown";
+import { SegmentedControl } from "@/components/shared/segmented-control";
+import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
+import { uploadImage, validateImage } from "@/lib/uploads";
+import { cn } from "@/lib/utils";
+import { getErrorMessage } from "@/trpc/errors";
+
+type MarkdownEditorProps = {
+  initial: string;
+  // The card pictures are uploaded for
+  cardId: string;
+  maxLength: number;
+  placeholder?: string;
+  onSave: (value: string) => void;
+  onClose: () => void;
+};
+
+type Edit = { before: string; after?: string; placeholder?: string; line?: boolean };
+
+/**
+ * Writes Markdown with a toolbar and a preview. Pictures can be added with the button, pasted or dropped in;
+ * they upload right away and land in the text as ![name](url).
+ * Ctrl/Cmd+Enter saves, Escape cancels, Ctrl/Cmd+B, I and K format. Leaving the editor with changes saves them.
+ */
+export function MarkdownEditor({ initial, cardId, maxLength, placeholder, onSave, onClose }: MarkdownEditorProps) {
+  const [value, setValue] = useState(initial);
+  const [mode, setMode] = useState<"write" | "preview">("write");
+  const [uploads, setUploads] = useState(0);
+  const fieldRef = useRef<HTMLTextAreaElement>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const latest = useRef({ value, initial, closed: false, onSave });
+  latest.current = { ...latest.current, value, initial, onSave };
+
+  useEffect(() => {
+    fieldRef.current?.focus();
+    const length = fieldRef.current?.value.length ?? 0;
+    fieldRef.current?.setSelectionRange(length, length);
+    // Unsaved text is kept when the editor goes away, e.g. the card window is closed while typing
+    const state = latest.current;
+    return () => {
+      if (!state.closed && state.value.trim() && state.value.trim() !== state.initial.trim()) state.onSave(state.value.trim());
+    };
+  }, []);
+
+  function finish(save: boolean) {
+    latest.current.closed = true;
+    if (save && value.trim() && value.trim() !== initial.trim()) onSave(value.trim());
+    onClose();
+  }
+
+  // Wraps the selection (or a placeholder) in markers, or prefixes each selected line
+  function apply({ before, after = "", placeholder: hint = "", line }: Edit) {
+    const field = fieldRef.current;
+    if (!field) return;
+    const { selectionStart: start, selectionEnd: end } = field;
+    let next: string;
+    let cursor: [number, number];
+    if (line) {
+      const lineStart = value.lastIndexOf("\n", start - 1) + 1;
+      const block = value.slice(lineStart, end) || hint;
+      const prefixed = block
+        .split("\n")
+        .map((text, index) => before.replace("1.", `${index + 1}.`) + text)
+        .join("\n");
+      next = value.slice(0, lineStart) + prefixed + value.slice(Math.max(end, lineStart));
+      cursor = [lineStart, lineStart + prefixed.length];
+    } else {
+      const selected = value.slice(start, end) || hint;
+      next = value.slice(0, start) + before + selected + after + value.slice(end);
+      cursor = [start + before.length, start + before.length + selected.length];
+    }
+    setValue(next);
+    requestAnimationFrame(() => {
+      field.focus();
+      field.setSelectionRange(...cursor);
+    });
+  }
+
+  function insertAtCursor(text: string) {
+    const field = fieldRef.current;
+    const at = field?.selectionStart ?? value.length;
+    setValue((current) => current.slice(0, at) + text + current.slice(at));
+    return at;
+  }
+
+  async function upload(files: Iterable<File>) {
+    for (const file of files) {
+      const problem = validateImage(file, "card.image");
+      if (problem) {
+        toast.error(problem);
+        continue;
+      }
+      const name = file.name.replace(/\.[^.]+$/, "").replace(/[[\]]/g, "") || "image";
+      const marker = `![Uploading ${name}…]()`;
+      insertAtCursor(`${marker}\n`);
+      setUploads((count) => count + 1);
+      try {
+        const asset = await uploadImage("card.image", cardId, file);
+        setValue((current) => current.replace(marker, `![${name}](${asset.url})`));
+      } catch (error) {
+        setValue((current) => current.replace(`${marker}\n`, ""));
+        toast.error(getErrorMessage(error, "Upload failed"));
+      } finally {
+        setUploads((count) => count - 1);
+      }
+    }
+  }
+
+  const tools: { label: string; icon: typeof BoldIcon; edit: Edit; shortcut?: string }[] = [
+    { label: "Bold", icon: BoldIcon, edit: { before: "**", after: "**", placeholder: "bold text" }, shortcut: "b" },
+    { label: "Italic", icon: ItalicIcon, edit: { before: "_", after: "_", placeholder: "italic text" }, shortcut: "i" },
+    { label: "Strikethrough", icon: StrikethroughIcon, edit: { before: "~~", after: "~~", placeholder: "text" } },
+    { label: "Heading", icon: HeadingIcon, edit: { before: "## ", line: true, placeholder: "Heading" } },
+    { label: "Bulleted list", icon: ListIcon, edit: { before: "- ", line: true, placeholder: "Item" } },
+    { label: "Numbered list", icon: ListOrderedIcon, edit: { before: "1. ", line: true, placeholder: "Item" } },
+    { label: "Task list", icon: ListChecksIcon, edit: { before: "- [ ] ", line: true, placeholder: "Task" } },
+    { label: "Quote", icon: QuoteIcon, edit: { before: "> ", line: true, placeholder: "Quote" } },
+    { label: "Code", icon: CodeIcon, edit: { before: "`", after: "`", placeholder: "code" } },
+    { label: "Link", icon: LinkIcon, edit: { before: "[", after: "](https://)", placeholder: "link text" }, shortcut: "k" },
+  ];
+
+  return (
+    <div
+      className="overflow-hidden rounded-lg border bg-background shadow-xs focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50"
+      onPointerDown={(event) => event.stopPropagation()}
+    >
+      <div className="flex flex-wrap items-center gap-0.5 border-b bg-muted/40 p-1">
+        <SegmentedControl
+          size="sm"
+          label="Editor mode"
+          value={mode}
+          onChange={setMode}
+          options={[
+            { value: "write", label: "Write" },
+            { value: "preview", label: "Preview" },
+          ]}
+          className="mr-1"
+        />
+        {mode === "write" &&
+          tools.map(({ label, icon: Icon, edit, shortcut }) => (
+            <Button
+              key={label}
+              variant="ghost"
+              size="icon-xs"
+              aria-label={label}
+              title={shortcut ? `${label} (Ctrl+${shortcut.toUpperCase()})` : label}
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => apply(edit)}
+            >
+              <Icon />
+            </Button>
+          ))}
+        {mode === "write" && (
+          <Button
+            variant="ghost"
+            size="icon-xs"
+            aria-label="Add image"
+            title="Add image (or paste / drop one)"
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={() => fileRef.current?.click()}
+          >
+            <ImageIcon />
+          </Button>
+        )}
+        <span className="ml-auto flex items-center gap-0.5">
+          {uploads > 0 && <Spinner className="mr-1 size-3.5 text-muted-foreground" />}
+          <Button size="icon-xs" aria-label="Save" title="Save (Ctrl+Enter)" disabled={uploads > 0} onClick={() => finish(true)}>
+            <CheckIcon />
+          </Button>
+          <Button variant="ghost" size="icon-xs" aria-label="Cancel" title="Cancel (Esc)" onClick={() => finish(false)}>
+            <XIcon />
+          </Button>
+        </span>
+      </div>
+
+      {mode === "write" ? (
+        <textarea
+          ref={fieldRef}
+          value={value}
+          maxLength={maxLength}
+          placeholder={placeholder}
+          aria-label={placeholder ?? "Text"}
+          onChange={(event) => setValue(event.target.value)}
+          onPaste={(event) => {
+            const images = [...event.clipboardData.files].filter((file) => file.type.startsWith("image/"));
+            if (images.length) {
+              event.preventDefault();
+              void upload(images);
+            }
+          }}
+          onDragOver={(event) => event.dataTransfer.types.includes("Files") && event.preventDefault()}
+          onDrop={(event) => {
+            if (event.dataTransfer.files.length) {
+              event.preventDefault();
+              void upload(event.dataTransfer.files);
+            }
+          }}
+          onKeyDown={(event) => {
+            event.stopPropagation();
+            const mod = event.ctrlKey || event.metaKey;
+            if (event.key === "Escape") {
+              event.preventDefault();
+              finish(false);
+            } else if (mod && event.key === "Enter") {
+              event.preventDefault();
+              if (!uploads) finish(true);
+            } else if (mod) {
+              const tool = tools.find((entry) => entry.shortcut === event.key.toLowerCase());
+              if (tool) {
+                event.preventDefault();
+                apply(tool.edit);
+              }
+            }
+          }}
+          className="field-sizing-content block max-h-[60svh] min-h-40 w-full resize-none bg-transparent px-3 py-2 font-mono text-sm outline-none placeholder:font-sans placeholder:text-muted-foreground"
+        />
+      ) : (
+        <div className={cn("max-h-[60svh] min-h-40 overflow-y-auto px-3 py-2")}>
+          {value.trim() ? <Markdown>{value}</Markdown> : <p className="text-sm text-muted-foreground">Nothing to preview.</p>}
+        </div>
+      )}
+      <input
+        ref={fileRef}
+        type="file"
+        accept={UPLOAD_IMAGE_TYPES.join(",")}
+        multiple
+        className="hidden"
+        onChange={(event) => {
+          if (event.target.files) void upload([...event.target.files]);
+          event.target.value = "";
+        }}
+      />
+    </div>
+  );
+}

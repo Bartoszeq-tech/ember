@@ -32,7 +32,7 @@ const envSchema = z.object({
   MONGODB_URI: z
     .string()
     .url()
-    .default("mongodb://localhost:27017/anymatch?replicaSet=rs0"),
+    .default("mongodb://localhost:27017/ember?replicaSet=rs0"),
 
   REDIS_URL: z
     .string()
@@ -52,18 +52,13 @@ const envSchema = z.object({
     .url()
     .optional(),
 
-  DISCORD_CLIENT_ID: z.string(),
-  DISCORD_CLIENT_SECRET: z.string(),
-
-  TWITCH_CLIENT_ID: z.string(),
-  TWITCH_CLIENT_SECRET: z.string(),
 
   // **************************************************
   // * Email Configuration
   // **************************************************
   EMAIL_TRANSPORT: z.enum(["console", "resend"]).default("console"),
   RESEND_API_KEY: z.string().startsWith("re_").optional(),
-  EMAIL_FROM: z.string().default("AnyMatch <onboarding@resend.dev>"),
+  EMAIL_FROM: z.string().default("Ember <onboarding@resend.dev>"),
 
   // **************************************************
   // * File Storage Configuration
@@ -110,7 +105,7 @@ export class EnvError extends Error {
 }
 
 export function parseEnv(source: Record<string, string | undefined>): Env {
-  // Treat blank entries in .env (e.g. `DISCORD_CLIENT_ID=`) as unset, and trim stray whitespace
+  // Treat blank entries in .env (e.g. `RESEND_API_KEY=`) as unset, and trim stray whitespace
   const raw: RawEnv = {};
   for (const [key, value] of Object.entries(source)) {
     const trimmed = value?.trim();

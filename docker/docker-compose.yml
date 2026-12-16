@@ -1,9 +1,9 @@
-name: anymatch
+name: ember
 
 services:
   mongo:
     image: mongo:7
-    container_name: anymatch-mongo
+    container_name: ember-mongo
     # Single-node replica set, required for transactions
     command: ["--replSet", "rs0", "--bind_ip_all"]
     ports:
@@ -25,7 +25,7 @@ services:
 
   redis:
     image: redis:7-alpine
-    container_name: anymatch-redis
+    container_name: ember-redis
     ports:
       - "6379:6379"
     volumes:
@@ -39,12 +39,12 @@ services:
   # Optional S3-compatible storage for testing STORAGE_DRIVER=s3: docker compose --profile s3 up -d
   minio:
     image: minio/minio:latest
-    container_name: anymatch-minio
+    container_name: ember-minio
     profiles: ["s3"]
     command: ["server", "/data", "--console-address", ":9001"]
     environment:
-      MINIO_ROOT_USER: anymatch
-      MINIO_ROOT_PASSWORD: anymatch-secret
+      MINIO_ROOT_USER: ember
+      MINIO_ROOT_PASSWORD: ember-secret
     ports:
       - "9000:9000"
       - "9001:9001"
@@ -60,9 +60,9 @@ services:
       - sh
       - -c
       - |
-        until mc alias set local http://minio:9000 anymatch anymatch-secret; do sleep 1; done
-        mc mb --ignore-existing local/anymatch
-        mc anonymous set download local/anymatch
+        until mc alias set local http://minio:9000 ember ember-secret; do sleep 1; done
+        mc mb --ignore-existing local/ember
+        mc anonymous set download local/ember
 
 volumes:
   mongo_data:

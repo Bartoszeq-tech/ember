@@ -1,14 +1,12 @@
 "use client";
 
-import { ALL_PERMISSIONS } from "@anymatch/contracts";
+import { ALL_PERMISSIONS } from "@ember/contracts";
 import { ShieldCheckIcon } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import type { PermissionGroup } from "@/trpc/types";
-import { ScopeBadge } from "./scope-badge";
 
-export type PermissionScopeFilter = "all" | "instance" | "tournament";
 
 type PermissionPickerProps = {
   groups: PermissionGroup[] | undefined;
@@ -16,13 +14,9 @@ type PermissionPickerProps = {
   onChange: (value: string[]) => void;
   disabled?: boolean;
   search?: string;
-  scope?: PermissionScopeFilter;
 };
 
-function matches(permission: PermissionGroup["permissions"][number], group: PermissionGroup, search: string, scope: PermissionScopeFilter) {
-  if (scope !== "all" && permission.tournamentScoped !== (scope === "tournament")) {
-    return false;
-  }
+function matches(permission: PermissionGroup["permissions"][number], group: PermissionGroup, search: string) {
   const haystack = `${permission.key} ${permission.description} ${group.label}`.toLowerCase();
   return haystack.includes(search);
 }
@@ -33,7 +27,6 @@ export function PermissionPicker({
   onChange,
   disabled = false,
   search = "",
-  scope = "all",
 }: PermissionPickerProps) {
   const fullAccess = value.includes(ALL_PERMISSIONS);
   const selected = new Set(value);
@@ -42,7 +35,7 @@ export function PermissionPicker({
   const visibleGroups = groups
     ?.map((group) => ({
       group,
-      visible: group.permissions.filter((permission) => matches(permission, group, query, scope)),
+      visible: group.permissions.filter((permission) => matches(permission, group, query)),
     }))
     .filter((entry) => entry.visible.length > 0);
 
@@ -152,7 +145,6 @@ function PermissionGroupSection({ group, visible, selected, fullAccess, disabled
                 <span className="text-sm">{permission.description}</span>
                 <code className="truncate font-mono text-xs text-muted-foreground">{permission.key}</code>
               </span>
-              <ScopeBadge tournamentScoped={permission.tournamentScoped} />
             </label>
           </li>
         ))}

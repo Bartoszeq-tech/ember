@@ -1,10 +1,9 @@
-import { DEFAULT_ROLE_COLOR } from "@anymatch/contracts";
-import type { Role, RoleAssignment, Tournament } from "@anymatch/db";
+import { DEFAULT_ROLE_COLOR } from "@ember/contracts";
+import type { Role, RoleAssignment } from "@ember/db";
 
-export type PopulatedAssignment = Omit<RoleAssignment, "role" | "tournament"> & {
+export type PopulatedAssignment = Omit<RoleAssignment, "role"> & {
   _id: unknown;
   role: (Pick<Role, "name" | "color"> & { _id: unknown }) | null;
-  tournament: (Pick<Tournament, "name"> & { _id: unknown }) | null;
 };
 
 export function toRoleAssignmentDtos(assignments: PopulatedAssignment[]) {
@@ -16,9 +15,6 @@ export function toRoleAssignmentDtos(assignments: PopulatedAssignment[]) {
           roleId: String(assignment.role._id),
           name: assignment.role.name,
           color: assignment.role.color ?? DEFAULT_ROLE_COLOR,
-          tournament: assignment.tournament
-            ? { id: String(assignment.tournament._id), name: assignment.tournament.name }
-            : null,
           assignedAt: assignment.createdAt.toISOString(),
         },
       ]

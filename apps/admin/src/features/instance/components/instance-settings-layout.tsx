@@ -7,7 +7,7 @@ import { instanceSettingsNavigation } from "@/config/navigation";
 export function InstanceSettingsLayout({ children }: { children: React.ReactNode }) {
   return (
     <>
-      <PageHeader title="Settings" description="Configure how this AnyMatch instance works." />
+      <PageHeader title="Settings" description="Configure how this Ember instance works." />
       <div className="grid gap-6 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-8">
         <aside className="lg:sticky lg:top-20 lg:self-start">
           <SubNav label="Instance settings" items={instanceSettingsNavigation} />

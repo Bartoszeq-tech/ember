@@ -8,7 +8,6 @@ type SessionUser = { id: string; name: string; username?: string | null; display
 const SESSION_REVOKE_PATHS = new Set(["/revoke-session", "/revoke-sessions", "/revoke-other-sessions"]);
 
 function signInMethod(path: string) {
-  if (path.startsWith("/callback/")) return path.slice("/callback/".length);
   if (path.startsWith("/two-factor/")) return "two-factor";
   return path.slice("/sign-in/".length);
 }
@@ -19,14 +18,10 @@ function statusOf(returned: unknown) {
 }
 
 function failureReason(ctx: HookContext): string | null {
-  const returned = ctx.context.returned as { body?: { code?: string }; headers?: Headers } | undefined;
+  const returned = ctx.context.returned as { body?: { code?: string } } | undefined;
   const status = statusOf(returned);
   if (status !== null && status >= 400) {
     return returned?.body?.code ?? String(status);
-  }
-  const location = returned?.headers?.get?.("location");
-  if (location && ctx.path.startsWith("/callback/")) {
-    return new URL(location, "http://localhost").searchParams.get("error");
   }
   return null;
 }
@@ -44,7 +39,7 @@ async function recordAuthEvent(ctx: HookContext) {
   const newSession = ctx.context.newSession as { user: SessionUser } | null;
   const reason = failureReason(ctx);
 
-  const isSignIn = path.startsWith("/sign-in/") || path.startsWith("/callback/") || path.startsWith("/two-factor/verify-");
+  const isSignIn = path.startsWith("/sign-in/") || path.startsWith("/two-factor/verify-");
   if (isSignIn) {
     const method = signInMethod(path);
     if (reason) {

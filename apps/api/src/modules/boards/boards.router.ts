@@ -1,0 +1,144 @@
+import { z } from "zod";
+import {
+  addBoardMemberInput,
+  createBoardInput,
+  objectId,
+  setBoardFeatureSettingsInput,
+  updateBoardInput,
+  updateBoardMemberInput,
+} from "@ember/contracts";
+import { router } from "../../core/trpc/init.js";
+import { protectedProcedure } from "../../core/trpc/procedures.js";
+import type { BoardEvent } from "@ember/contracts";
+import { TRPCError } from "@trpc/server";
+import { shutdownSignal } from "../../core/lifecycle.js";
+import { listen } from "../../core/realtime/index.js";
+import { assertBoardRole, getBoardAccess } from "./boards.access.js";
+import { boardChannel, notifyBoard } from "./boards.events.js";
+import { getBoardContent, listAssignedCards } from "./content.service.js";
+import "./boards.permissions.js";
+import "./boards.uploads.js";
+import "./card-images.js";
+import {
+  addBoardMember,
+  createBoard,
+  deleteBoard,
+  getBoard,
+  listBoards,
+  listMemberCandidates,
+  removeBoardMember,
+  setBoardFeatureSettings,
+  updateBoard,
+  updateBoardMemberRole,
+} from "./boards.service.js";
+
+const byId = z.object({ id: objectId });
+
+export const boardsRouter = router({
+  list: protectedProcedure.query(({ ctx }) => listBoards(ctx.session.user.id)),
+
+  // Open cards assigned to the signed-in user across their boards, for the overview
+  assignedToMe: protectedProcedure.query(({ ctx }) => listAssignedCards(ctx.session.user.id)),
+
+  byId: protectedProcedure.input(byId).query(async ({ ctx, input }) => {
+    const access = await assertBoardRole(ctx.session.user.id, input.id, "observer");
+    return getBoard(access.board, { role: access.role!, member: access.member });
+  }),
+
+  // Sections, lists and cards, nested in display order
+  content: protectedProcedure.input(byId).query(async ({ ctx, input }) => {
+    await assertBoardRole(ctx.session.user.id, input.id, "observer");
+    return getBoardContent(input.id);
+  }),
+
+  /**
+   * Live changes to a board, for everyone who has it open. Events only say what changed; the page refetches.
+   * The stream ends when the viewer loses access (removed from the board, or the board is deleted).
+   */
+  events: protectedProcedure
+    .meta({ audit: false })
+    .input(z.object({ boardId: objectId }))
+    .subscription(async function* ({ ctx, input, signal }) {
+      const userId = ctx.session.user.id;
+      await assertBoardRole(userId, input.boardId, "observer");
+      const stop = AbortSignal.any([shutdownSignal, ...(signal ? [signal] : [])]);
+
+      try {
+        for await (const event of listen<BoardEvent>(boardChannel(input.boardId), stop)) {
+          yield event;
+          if (event.kind === "deleted") {
+            return;
+          }
+          if (event.kind === "members") {
+            const access = await getBoardAccess(userId, input.boardId).catch(() => null);
+            if (access?.role == null) {
+              return;
+            }
+          }
+        }
+      } catch (error) {
+        if (!stop.aborted) {
+          throw error;
+        }
+      }
+      if (shutdownSignal.aborted) {
+        throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "Server is shutting down" });
+      }
+    }),
+
+  create: protectedProcedure
+    .input(createBoardInput)
+    .mutation(({ ctx, input }) => createBoard(input, ctx.session.user.id)),
+
+  update: protectedProcedure.input(updateBoardInput.extend(byId.shape)).mutation(async ({ ctx, input: { id, ...fields } }) => {
+    await assertBoardRole(ctx.session.user.id, id, "admin");
+    const board = await updateBoard(id, fields, ctx.session.user.id);
+    notifyBoard(ctx, id, "board");
+    return board;
+  }),
+
+  delete: protectedProcedure.input(byId).mutation(async ({ ctx, input }) => {
+    await assertBoardRole(ctx.session.user.id, input.id, "admin");
+    await deleteBoard(input.id);
+    notifyBoard(ctx, input.id, "deleted");
+  }),
+
+  // Board-wide settings of a card feature (labels, custom fields, …); anyone who can edit cards can change them
+  setFeatureSettings: protectedProcedure
+    .meta({ audit: false })
+    .input(setBoardFeatureSettingsInput)
+    .mutation(async ({ ctx, input }) => {
+      await assertBoardRole(ctx.session.user.id, input.boardId, "member");
+      await setBoardFeatureSettings(input.boardId, input.feature, input.value);
+      notifyBoard(ctx, input.boardId, "board");
+    }),
+
+  memberCandidates: protectedProcedure
+    .input(z.object({ boardId: objectId, query: z.string().max(100).optional() }))
+    .query(async ({ ctx, input }) => {
+      await assertBoardRole(ctx.session.user.id, input.boardId, "admin");
+      return listMemberCandidates(input.boardId, input.query);
+    }),
+
+  addMember: protectedProcedure.input(addBoardMemberInput).mutation(async ({ ctx, input }) => {
+    await assertBoardRole(ctx.session.user.id, input.boardId, "admin");
+    await addBoardMember(input, ctx.session.user.id);
+    notifyBoard(ctx, input.boardId, "members");
+  }),
+
+  updateMember: protectedProcedure.input(updateBoardMemberInput).mutation(async ({ ctx, input }) => {
+    await assertBoardRole(ctx.session.user.id, input.boardId, "admin");
+    await updateBoardMemberRole(input);
+    notifyBoard(ctx, input.boardId, "members");
+  }),
+
+  // Admins remove anyone; every member can remove themselves (leave the board)
+  removeMember: protectedProcedure
+    .input(z.object({ boardId: objectId, userId: z.string().min(1) }))
+    .mutation(async ({ ctx, input }) => {
+      const self = input.userId === ctx.session.user.id;
+      await assertBoardRole(ctx.session.user.id, input.boardId, self ? "observer" : "admin");
+      await removeBoardMember(input.boardId, input.userId, ctx.session.user.id);
+      notifyBoard(ctx, input.boardId, "members");
+    }),
+});

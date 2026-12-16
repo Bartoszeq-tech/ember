@@ -52,8 +52,6 @@ const styles = {
     fontFamily: fonts.heading,
     fontSize: "14px",
     fontWeight: 700,
-    letterSpacing: "0.08em",
-    textTransform: "uppercase" as const,
     textDecoration: "none",
   },
   fallback: {

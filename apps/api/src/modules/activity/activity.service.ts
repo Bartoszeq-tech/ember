@@ -1,9 +1,8 @@
-import { AUDIT_ACTIONS, objectIdPattern, type AuditAction } from "@anymatch/contracts";
-import { AuditEventModel, RoleModel, TournamentModel, type AuditEvent } from "@anymatch/db";
+import { AUDIT_ACTIONS, objectIdPattern, type AuditAction } from "@ember/contracts";
+import { AuditEventModel, RoleModel, type AuditEvent } from "@ember/db";
 import { auth } from "../../core/auth/index.js";
 
 export type ActivityFilter = {
-  tournamentId?: string;
   userId?: string;
   actions?: AuditAction[];
   includeEmails?: boolean;
@@ -24,31 +23,17 @@ type UserProfile = { image: string | null; email: string | null };
 type Ref = { type?: unknown; id?: unknown };
 
 function collectRefs(event: StoredEvent) {
-  const meta = (event.meta ?? {}) as { role?: Ref; tournament?: Ref; roles?: { role?: Ref; tournament?: Ref }[] };
-  const refs: Ref[] = [event.target ?? {}, meta.role ?? {}, meta.tournament ?? {}];
-  for (const entry of Array.isArray(meta.roles) ? meta.roles : []) {
-    refs.push(entry.role ?? {}, entry.tournament ?? {});
-  }
-  const ids = (type: string) => refs.flatMap((ref) => (ref.type === type && typeof ref.id === "string" ? [ref.id] : []));
-  return {
-    roles: ids("role"),
-    tournaments: [...ids("tournament"), ...(event.tournament ? [String(event.tournament)] : [])],
-  };
+  const meta = (event.meta ?? {}) as { role?: Ref; roles?: Ref[] };
+  const refs: Ref[] = [event.target ?? {}, meta.role ?? {}, ...(Array.isArray(meta.roles) ? meta.roles : [])];
+  return refs.flatMap((ref) => (ref.type === "role" && typeof ref.id === "string" ? [ref.id] : []));
 }
 
 async function loadLookups(events: StoredEvent[]) {
   const refs = events.map(collectRefs);
-  const roleIds = [...new Set(refs.flatMap((ref) => ref.roles))].filter((id) => objectIdPattern.test(id));
-  const tournamentIds = [...new Set(refs.flatMap((ref) => ref.tournaments))].filter((id) => objectIdPattern.test(id));
-  const [roles, tournaments] = await Promise.all([
-    roleIds.length ? RoleModel.find({ _id: { $in: roleIds } }, "name color").lean() : [],
-    tournamentIds.length ? TournamentModel.find({ _id: { $in: tournamentIds } }, "name game").lean() : [],
-  ]);
+  const roleIds = [...new Set(refs.flat())].filter((id) => objectIdPattern.test(id));
+  const roles = roleIds.length ? await RoleModel.find({ _id: { $in: roleIds } }, "name color").lean() : [];
   return {
     roles: Object.fromEntries(roles.map((role) => [String(role._id), { name: role.name, color: role.color }])),
-    tournaments: Object.fromEntries(
-      tournaments.map((tournament) => [String(tournament._id), { name: tournament.name, game: tournament.game }]),
-    ),
   };
 }
 
@@ -72,14 +57,9 @@ async function loadProfiles(events: StoredEvent[], includeEmails: boolean) {
   return new Map(users.map((user) => [user.id, { image: user.image ?? null, email: includeEmails ? user.email : null }]));
 }
 
-function toActivityDto(
-  event: StoredEvent,
-  tournaments: Record<string, { name: string }>,
-  profiles: Map<string, UserProfile>,
-) {
+function toActivityDto(event: StoredEvent, profiles: Map<string, UserProfile>) {
   const profile = (id: string | null | undefined) => (id ? profiles.get(id) : undefined);
   const action = event.action as AuditAction;
-  const tournamentId = event.tournament ? String(event.tournament) : null;
   return {
     id: String(event._id),
     action,
@@ -105,7 +85,6 @@ function toActivityDto(
         exists: event.target.type !== "user" || profiles.has(event.target.id),
       }
       : null,
-    tournament: tournamentId ? { id: tournamentId, name: tournaments[tournamentId]?.name ?? null } : null,
     changes: (event.changes ?? []).map((change) => ({ field: change.field, from: change.from as unknown, to: change.to as unknown })),
     meta: (event.meta ?? {}) as Record<string, unknown>,
     request: event.request
@@ -117,7 +96,6 @@ function toActivityDto(
 export type ActivityEvent = ReturnType<typeof toActivityDto>;
 
 export async function listActivity({
-  tournamentId,
   userId,
   actions,
   includeEmails = false,
@@ -128,9 +106,6 @@ export async function listActivity({
 }: ActivityFilter) {
   const query: Record<string, unknown> = {};
   const and: Record<string, unknown>[] = [];
-  if (tournamentId) {
-    query.tournament = tournamentId;
-  }
   if (userId) {
     and.push({ $or: [{ "actor.id": userId }, { "target.type": "user", "target.id": userId }] });
   }
@@ -165,9 +140,8 @@ export async function listActivity({
   const [lookups, profiles] = await Promise.all([loadLookups(page), loadProfiles(page, includeEmails)]);
 
   return {
-    items: page.map((event) => toActivityDto(event, lookups.tournaments, profiles)),
+    items: page.map((event) => toActivityDto(event, profiles)),
     roles: lookups.roles,
-    tournaments: lookups.tournaments,
     nextCursor: events.length > limit ? String(page.at(-1)!._id) : null,
   };
 }

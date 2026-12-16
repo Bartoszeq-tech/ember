@@ -7,7 +7,7 @@ import {
   AUDIT_GROUPS,
   auditActionsInGroup,
   type AuditAction,
-} from "@anymatch/contracts";
+} from "@ember/contracts";
 import {
   ChevronDownIcon,
   ListFilterIcon,
@@ -30,7 +30,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { TournamentSelect } from "@/features/tournaments/components/tournament-select";
 import { cn } from "@/lib/utils";
 import { actionIcons, toneClasses } from "../icons";
 import { actionNames, groupLabels } from "../labels";
@@ -49,7 +48,6 @@ const rangeItems = [
 export type ActivityFilterValues = {
   search: string;
   actions: AuditAction[];
-  tournamentId: string | null;
   sinceDays: number | null;
 };
 
@@ -66,7 +64,6 @@ export function useActivityFilters() {
   const values: ActivityFilterValues = {
     search: params.get("q") ?? "",
     actions: (params.get("events") ?? "").split(",").filter(isAction),
-    tournamentId: params.get("tournament"),
     sinceDays: Number.isInteger(since) && since > 0 ? since : null,
   };
 
@@ -75,7 +72,6 @@ export function useActivityFilters() {
     const query = new URLSearchParams();
     if (next.search) query.set("q", next.search);
     if (next.actions.length) query.set("events", next.actions.join(","));
-    if (next.tournamentId) query.set("tournament", next.tournamentId);
     if (next.sinceDays) query.set("since", String(next.sinceDays));
     const search = query.toString();
     router.replace(search ? `${pathname}?${search}` : pathname, {
@@ -86,7 +82,6 @@ export function useActivityFilters() {
   const active = !!(
     values.search ||
     values.actions.length ||
-    values.tournamentId ||
     values.sinceDays
   );
   return { values, update, active };
@@ -246,12 +241,10 @@ function EventPicker({
 
 type ActivityFiltersProps = {
   filters: ReturnType<typeof useActivityFilters>;
-  scope: "instance" | "tournament" | "user";
 };
 
 export function ActivityFilters({
   filters: { values, update, active },
-  scope,
 }: ActivityFiltersProps) {
   const [search, setSearch] = useState(values.search);
 
@@ -266,10 +259,6 @@ export function ActivityFilters({
     return () => clearTimeout(timeout);
   }, [search]);
 
-  const groups =
-    scope === "tournament"
-      ? AUDIT_GROUPS.filter((group) => group !== "auth")
-      : AUDIT_GROUPS;
   const selectedNames =
     values.actions.length > 1 && values.actions.length <= 4
       ? values.actions
@@ -283,7 +272,7 @@ export function ActivityFilters({
           <Input
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            placeholder="Search people, tournaments, roles or IP addresses…"
+            placeholder="Search people, roles or IP addresses…"
             aria-label="Search activity"
             className="pl-8"
           />
@@ -292,17 +281,8 @@ export function ActivityFilters({
           <EventPicker
             selected={values.actions}
             onChange={(actions) => update({ actions })}
-            groups={groups}
+            groups={AUDIT_GROUPS}
           />
-          {scope === "instance" && (
-            <TournamentSelect
-              allOption
-              value={values.tournamentId}
-              onValueChange={(tournamentId) => update({ tournamentId })}
-              placeholder="All tournaments"
-              className="sm:w-56"
-            />
-          )}
           <Select
             items={rangeItems}
             value={values.sinceDays ? String(values.sinceDays) : ALL}
@@ -364,7 +344,6 @@ export function ActivityFilters({
                 update({
                   search: "",
                   actions: [],
-                  tournamentId: null,
                   sinceDays: null,
                 });
               }}

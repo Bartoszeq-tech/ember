@@ -3,31 +3,26 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChevronLeftIcon } from "lucide-react";
+import { BrandLogo, BrandWordmark } from "@/components/shared/brand-logo";
 import {
   Sidebar,
   SidebarContent,
   SidebarFooter,
-  SidebarGroup,
   SidebarHeader,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
-  SidebarSeparator,
 } from "@/components/ui/sidebar";
 import {
   filterNavigation,
-  getTournamentNavigation,
   isNavItemActive,
   mainNavigation,
   type NavSection as NavSectionConfig,
 } from "@/config/navigation";
 import { usePermissions } from "@/features/access/hooks/use-permissions";
-import { useCurrentTournament } from "@/features/tournaments/hooks/use-current-tournament";
 import type { SessionUser } from "@/lib/auth/session";
 import { NavSection } from "./nav-section";
 import { NavUser } from "./nav-user";
-import { TournamentSwitcher } from "./tournament-switcher";
 
 function useOpenGroup(sections: NavSectionConfig[]) {
   const pathname = usePathname();
@@ -46,25 +41,25 @@ function useOpenGroup(sections: NavSectionConfig[]) {
   return [openGroup, setOpenGroup] as const;
 }
 
-function BackToTournaments() {
+function SidebarBrand() {
   return (
-    <>
-      <SidebarGroup>
-        <SidebarMenu>
-          <SidebarMenuItem>
-            <SidebarMenuButton
-              tooltip="All tournaments"
-              className="text-sidebar-foreground/60 hover:text-sidebar-foreground"
-              render={<Link href="/tournaments" />}
-            >
-              <ChevronLeftIcon className="transition-transform duration-200 group-hover/menu-button:-translate-x-0.5" />
-              <span>All tournaments</span>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-        </SidebarMenu>
-      </SidebarGroup>
-      <SidebarSeparator className="mx-0" />
-    </>
+    <SidebarMenu>
+      <SidebarMenuItem>
+        {/* The menu shrinks icons inside its buttons to 16px; the brand sets its own sizes instead: 28px beside the
+            name, and filling the 32px button when collapsed, centred on the same line as the nav icons below */}
+        <SidebarMenuButton
+          size="lg"
+          className="h-10 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:rounded-lg"
+          tooltip="Home"
+          render={<Link href="/" />}
+        >
+          <BrandLogo className="hidden size-8! group-data-[collapsible=icon]:block" />
+          <span className="flex flex-1 items-center pl-1 group-data-[collapsible=icon]:hidden">
+            <BrandWordmark className="h-7 w-auto [&_svg]:size-7!" />
+          </span>
+        </SidebarMenuButton>
+      </SidebarMenuItem>
+    </SidebarMenu>
   );
 }
 
@@ -73,24 +68,17 @@ type AppSidebarProps = React.ComponentProps<typeof Sidebar> & {
 };
 
 export function AppSidebar({ user, ...props }: AppSidebarProps) {
-  const { id: tournamentId, tournament } = useCurrentTournament();
   const { can } = usePermissions();
-
-  // Inside a tournament the sidebar is dedicated to its pages; the rest of the app is one click back
-  const sections = filterNavigation(
-    tournamentId ? getTournamentNavigation(tournamentId, tournament.data?.game) : mainNavigation,
-    (permission) => can(permission, tournamentId),
-  );
+  const sections = filterNavigation(mainNavigation, can);
   const [openGroup, setOpenGroup] = useOpenGroup(sections);
 
   return (
     <Sidebar collapsible="icon" {...props}>
       {/* Same height as AppHeader so the bottom borders form one line */}
       <SidebarHeader className="h-14 justify-center border-b border-sidebar-border py-0">
-        <TournamentSwitcher />
+        <SidebarBrand />
       </SidebarHeader>
       <SidebarContent>
-        {tournamentId && <BackToTournaments />}
         {sections.map((section) => (
           <NavSection
             key={section.label}

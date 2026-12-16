@@ -1,11 +1,13 @@
 {
-  "name": "anymatch",
+  "name": "ember",
   "version": "0.1.0",
   "private": true,
   "packageManager": "pnpm@9.15.0",
   "scripts": {
     "dev": "turbo dev",
     "build": "turbo build",
+    "build:admin": "turbo build --filter=@ember/admin",
+    "build:api": "turbo build --filter=@ember/api",
     "lint": "turbo lint",
     "test": "turbo test",
     "docker:up": "docker compose -f docker/docker-compose.yml up -d --wait",

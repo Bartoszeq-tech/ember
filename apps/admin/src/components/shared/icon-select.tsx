@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 export type IconSelectItem<T extends string> = {
   value: T;
   label: string;
-  // Rendered in a size-6 slot, matching game module icons
+  // Rendered in a size-6 slot
   icon: React.ReactNode;
 };
 
@@ -29,7 +29,7 @@ function ItemLabel({ item }: { item: IconSelectItem<string> }) {
   );
 }
 
-// Short, unsearchable option lists styled like the game module picker
+// Short, unsearchable option lists where each option has an icon
 export function IconSelect<T extends string>({ id, items, value, onValueChange, disabled, className }: IconSelectProps<T>) {
   const selected = items.find((item) => item.value === value) ?? null;
 

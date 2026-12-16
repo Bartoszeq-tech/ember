@@ -16,10 +16,10 @@ export function ErrorAlert({ title, error, message, className }: ErrorAlertProps
 
   return (
     <Alert variant="destructive" className={cn("grid-cols-[auto_1fr] items-center gap-x-3 py-2.5 pl-2.5", className)}>
-      <div className="row-span-2 flex size-8 items-center justify-center self-center bg-destructive/15 clip-notch [--notch:0.375rem] [&_svg]:size-4">
+      <div className="row-span-2 flex size-8 items-center justify-center self-center rounded-md bg-destructive/15 [&_svg]:size-4">
         <Icon />
       </div>
-      <AlertTitle className="font-heading text-xs font-semibold tracking-wider uppercase">
+      <AlertTitle className="font-heading text-sm font-semibold">
         {title ?? (forbidden ? "Access denied" : "Something went wrong")}
       </AlertTitle>
       <AlertDescription>

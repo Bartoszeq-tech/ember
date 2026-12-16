@@ -5,7 +5,7 @@ import { apiUrl } from "./src/lib/env";
 const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 
 const nextConfig: NextConfig = {
-  transpilePackages: ["@anymatch/api"],
+  transpilePackages: ["@ember/api"],
   devIndicators: {
     position: "top-right",
   },

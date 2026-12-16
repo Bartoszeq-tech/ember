@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { AUDIT_ACTION_KEYS, objectId } from "@anymatch/contracts";
+import { AUDIT_ACTION_KEYS, objectId } from "@ember/contracts";
 import { can } from "../../core/rbac/can.js";
 import { router } from "../../core/trpc/init.js";
 import { assertCan, protectedProcedure } from "../../core/trpc/procedures.js";
@@ -7,7 +7,6 @@ import "./activity.permissions.js";
 import { listActivity } from "./activity.service.js";
 
 const listInput = z.object({
-  tournamentId: objectId.optional(),
   userId: z.string().min(1).optional(),
   actions: z.array(z.enum(AUDIT_ACTION_KEYS)).max(AUDIT_ACTION_KEYS.length).optional(),
   search: z.string().trim().max(100).optional(),
@@ -27,7 +26,7 @@ function toFilter({ sinceDays, cursor, search, ...filter }: z.infer<typeof listI
 
 export const activityRouter = router({
   list: protectedProcedure.input(listInput).query(async ({ ctx, input }) => {
-    await assertCan(ctx.session.user, "activity.view", input.tournamentId);
+    await assertCan(ctx.session.user, "activity.view");
     return listActivity({ ...toFilter(input), includeEmails: await can(ctx.session.user, "users.view") });
   }),
 

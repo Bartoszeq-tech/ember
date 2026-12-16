@@ -1,5 +1,5 @@
-import { DEFAULT_ROLE_COLOR } from "@anymatch/contracts";
-import type { Role } from "@anymatch/db";
+import { DEFAULT_ROLE_COLOR } from "@ember/contracts";
+import type { Role } from "@ember/db";
 
 export function toRoleDto(role: Role & { _id: unknown }, memberCount: number) {
   return {

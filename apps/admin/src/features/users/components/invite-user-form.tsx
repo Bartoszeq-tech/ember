@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLocale } from "next-intl";
-import { createInvitationInput, type CreateInvitationInput } from "@anymatch/contracts";
+import { createInvitationInput, type CreateInvitationInput } from "@ember/contracts";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { SendIcon } from "lucide-react";
 import { Controller, useForm } from "react-hook-form";
@@ -37,7 +37,7 @@ export function InviteUserForm() {
 
   const form = useForm<CreateInvitationInput>({
     resolver: zodResolver(createInvitationInput),
-    defaultValues: { email: "", username: "", name: "", locale, roles: [], sendEmail: true },
+    defaultValues: { email: "", username: "", name: "", locale, roleIds: [], sendEmail: true },
   });
 
   const create = trpc.invitations.create.useMutation({
@@ -149,7 +149,7 @@ export function InviteUserForm() {
             <CardContent>
               <Controller
                 control={form.control}
-                name="roles"
+                name="roleIds"
                 render={({ field }) => (
                   <RoleChecklist value={field.value} onChange={field.onChange} disabled={create.isPending} />
                 )}

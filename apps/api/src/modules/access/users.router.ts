@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { suspendUserInput, updateUserEmailInput, updateUserProfileInput } from "@anymatch/contracts";
+import { suspendUserInput, updateUserEmailInput, updateUserProfileInput } from "@ember/contracts";
 import { router } from "../../core/trpc/init.js";
 import { permissionProcedure } from "../../core/trpc/procedures.js";
 import "./access.permissions.js";

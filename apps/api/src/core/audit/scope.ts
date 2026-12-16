@@ -1,6 +1,6 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import type { FastifyBaseLogger } from "fastify";
-import type { AuditActorType } from "@anymatch/contracts";
+import type { AuditActorType } from "@ember/contracts";
 
 export type AuditActor = {
   type: AuditActorType;

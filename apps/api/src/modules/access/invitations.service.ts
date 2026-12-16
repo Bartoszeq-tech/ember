@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
-import type { AcceptInvitationInput, CreateInvitationInput } from "@anymatch/contracts";
-import { InvitationModel, RoleAssignmentModel, RoleModel, TournamentModel, withTransaction } from "@anymatch/db";
+import type { AcceptInvitationInput, CreateInvitationInput } from "@ember/contracts";
+import { InvitationModel, RoleAssignmentModel, RoleModel, withTransaction } from "@ember/db";
 import { audit, targets, userActor } from "../../core/audit/index.js";
 import { auth } from "../../core/auth/index.js";
 import { env } from "../../core/config/env.js";
@@ -76,8 +76,7 @@ async function findPendingInvitation(id: string) {
 export async function listInvitations() {
   const invitations = await InvitationModel.find({ status: "pending" })
     .sort({ createdAt: -1 })
-    .populate("roles.role", "name color")
-    .populate("roles.tournament", "name")
+    .populate("roles", "name color")
     .lean<PopulatedInvitation[]>();
 
   const inviterIds = [...new Set(invitations.map((invitation) => invitation.invitedBy))];
@@ -104,20 +103,12 @@ export async function createInvitation({ sendEmail: shouldEmail, ...input }: Cre
   }
   await assertUsernameFree(username);
 
-  const roles = [
-    ...new Map(input.roles.map((role) => [`${role.roleId}:${role.tournamentId}`, role])).values(),
-  ];
-  const roleIds = [...new Set(roles.map((role) => role.roleId))];
-  const tournamentIds = [...new Set(roles.flatMap((role) => (role.tournamentId ? [role.tournamentId] : [])))];
-  const [roleDocs, tournamentDocs] = await Promise.all([
-    RoleModel.find({ _id: { $in: roleIds } }, "name").lean(),
-    TournamentModel.find({ _id: { $in: tournamentIds } }, "name").lean(),
-  ]);
-  if (roleDocs.length !== roleIds.length || tournamentDocs.length !== tournamentIds.length) {
-    throw new NotFoundError("Role or tournament");
+  const roleIds = [...new Set(input.roleIds)];
+  const roleDocs = await RoleModel.find({ _id: { $in: roleIds } }, "name").lean();
+  if (roleDocs.length !== roleIds.length) {
+    throw new NotFoundError("Role");
   }
   const roleNames = new Map(roleDocs.map((role) => [String(role._id), role.name]));
-  const tournamentNames = new Map(tournamentDocs.map((tournament) => [String(tournament._id), tournament.name]));
 
   const { url, fields } = issueToken();
   const invitation = await withTransaction(async () => {
@@ -128,19 +119,14 @@ export async function createInvitation({ sendEmail: shouldEmail, ...input }: Cre
       displayUsername: input.username,
       name: input.name,
       locale: input.locale,
-      roles: roles.map((role) => ({ role: role.roleId, tournament: role.tournamentId })),
+      roles: roleIds,
       invitedBy: inviterId,
     }).save();
     await audit("invitation.created", {
       target: targets.invitation(created),
       meta: {
         name: input.name,
-        roles: roles.map((role) => ({
-          role: { type: "role", id: role.roleId, label: roleNames.get(role.roleId) ?? null },
-          ...(role.tournamentId && {
-            tournament: { type: "tournament", id: role.tournamentId, label: tournamentNames.get(role.tournamentId) ?? null },
-          }),
-        })),
+        roles: roleIds.map((id) => ({ type: "role", id, label: roleNames.get(id) ?? null })),
         emailRequested: shouldEmail,
       },
     });
@@ -256,18 +242,9 @@ export async function acceptInvitation({ token, password, ...profile }: AcceptIn
       password: await ctx.password.hash(password),
     });
 
-    const [roleIds, tournamentIds] = await Promise.all([
-      RoleModel.distinct("_id", { _id: { $in: invitation.roles.map((role) => role.role) } }),
-      TournamentModel.distinct("_id", { _id: { $in: invitation.roles.flatMap((role) => role.tournament ?? []) } }),
-    ]);
-    const existingRoles = new Set(roleIds.map(String));
-    const existingTournaments = new Set(tournamentIds.map(String));
-    await RoleAssignmentModel.insertMany(
-      invitation.roles
-        .filter((role) => existingRoles.has(String(role.role)))
-        .filter((role) => role.tournament === null || existingTournaments.has(String(role.tournament)))
-        .map((role) => ({ userId: user.id, role: role.role, tournament: role.tournament })),
-    );
+    // Roles deleted since the invitation was sent are skipped
+    const roleIds = await RoleModel.distinct("_id", { _id: { $in: invitation.roles } });
+    await RoleAssignmentModel.insertMany(roleIds.map((role) => ({ userId: user.id, role })));
 
     await invitation.updateOne({ $set: { acceptedUserId: user.id } });
     await audit("invitation.accepted", {

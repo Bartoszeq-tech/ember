@@ -86,7 +86,7 @@ function RolesCard({ user }: { user: UserDetail }) {
           ) : (
             <div className="flex flex-wrap gap-1.5">
               {user.roles.map((role) => (
-                <RoleBadge key={role.assignmentId} role={role} scope={role.tournament?.name ?? "Instance"} />
+                <RoleBadge key={role.assignmentId} role={role} />
               ))}
             </div>
           )}

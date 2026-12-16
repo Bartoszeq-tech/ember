@@ -6,7 +6,7 @@ export type PasswordResetEmailProps = {
   url: string;
 };
 
-export const passwordResetSubject = () => "Reset your AnyMatch password";
+export const passwordResetSubject = () => "Reset your Ember password";
 
 export default function PasswordResetEmail({ name, url }: PasswordResetEmailProps) {
   return (

@@ -1,11 +1,13 @@
 import { randomUUID } from "node:crypto";
 import Fastify from "fastify";
 import cors from "@fastify/cors";
+import { CLIENT_ID_HEADER } from "@ember/contracts";
 import { fastifyTRPCPlugin, type FastifyTRPCPluginOptions } from "@trpc/server/adapters/fastify";
 import { registerAuthRoutes } from "./core/auth/routes.js";
 import { env } from "./core/config/env.js";
 import { registerStorageRoutes } from "./core/storage/index.js";
 import { createContext } from "./core/trpc/context.js";
+import { setRealtimeLogger } from "./core/realtime/index.js";
 import { registerUploadRoutes } from "./core/uploads/index.js";
 import { appRouter, type AppRouter } from "./router.js";
 
@@ -23,6 +25,8 @@ export async function buildApp() {
     trustProxy: env.TRUST_PROXY,
   });
 
+  setRealtimeLogger(server.log);
+
   server.addHook("onRequest", async (req, reply) => {
     reply.header("x-request-id", req.id);
   });
@@ -31,7 +35,7 @@ export async function buildApp() {
     origin: env.CORS_ORIGIN,
     credentials: true,
     methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
-    allowedHeaders: ["Content-Type", "Authorization", "X-Requested-With"],
+    allowedHeaders: ["Content-Type", "Authorization", "X-Requested-With", CLIENT_ID_HEADER],
   });
 
   await registerAuthRoutes(server);

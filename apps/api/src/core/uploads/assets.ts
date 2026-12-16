@@ -1,6 +1,6 @@
 import type { FastifyBaseLogger } from "fastify";
-import type { UploadPurpose } from "@anymatch/contracts";
-import { AssetModel } from "@anymatch/db";
+import type { UploadPurpose } from "@ember/contracts";
+import { AssetModel } from "@ember/db";
 import { InvalidOperationError } from "../errors.js";
 import { storage } from "../storage/index.js";
 

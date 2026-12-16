@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { isLocale } from "@anymatch/i18n";
+import { isLocale } from "@ember/i18n";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowLeftIcon, LinkIcon, MailOpenIcon } from "lucide-react";
 import { useForm } from "react-hook-form";
@@ -122,11 +122,11 @@ function InvitationForm({ token, invitation, signedInAs }: InvitationFormProps) 
     <div className="flex flex-col gap-6">
       <AuthHeading
         icon={<MailOpenIcon />}
-        title="Join AnyMatch"
+        title="Join Ember"
         description={
           <>
             Hi <strong className="font-semibold text-foreground">{invitation.username}</strong>, you&apos;ve been
-            invited to AnyMatch. Set up your account to get started.
+            invited to Ember. Set up your account to get started.
           </>
         }
       />

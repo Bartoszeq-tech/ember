@@ -1,5 +1,5 @@
 import sharp from "sharp";
-import type { UploadPurposeSpec } from "@anymatch/contracts";
+import type { UploadPurposeSpec } from "@ember/contracts";
 
 // SVG is deliberately missing: it can carry scripts, and sharp would happily rasterize it
 const ACCEPTED_FORMATS = new Set(["jpeg", "png", "webp", "gif", "avif", "heif"]);
@@ -34,6 +34,7 @@ export async function processImage(input: Buffer, spec: UploadPurposeSpec): Prom
         width: spec.width,
         height: spec.height,
         fit: spec.fit,
+        withoutEnlargement: spec.fit === "inside",
         background: { r: 0, g: 0, b: 0, alpha: 0 },
       })
       .webp({ quality: 85 })

@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
-import { connectDb, disconnectDb, RoleAssignmentModel, RoleModel } from "@anymatch/db";
-import { ADMIN_ROLE_KEY, ALL_PERMISSIONS } from "@anymatch/contracts";
+import { connectDb, disconnectDb, RoleAssignmentModel, RoleModel } from "@ember/db";
+import { ADMIN_ROLE_KEY, ALL_PERMISSIONS } from "@ember/contracts";
 import { auth } from "../core/auth/index.js";
 import { env } from "../core/config/env.js";
 import { mongoClient } from "../core/db/client.js";
@@ -55,7 +55,7 @@ try {
       password: hash,
     });
 
-    await RoleAssignmentModel.create({ userId: user.id, role: adminRole._id, tournament: null });
+    await RoleAssignmentModel.create({ userId: user.id, role: adminRole._id });
 
     console.log("========================================");
     console.log("[auth] Default admin account created");

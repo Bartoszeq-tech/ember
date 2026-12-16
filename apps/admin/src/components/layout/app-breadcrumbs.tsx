@@ -3,7 +3,7 @@
 import { Fragment } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { objectIdPattern } from "@anymatch/contracts";
+import { objectIdPattern } from "@ember/contracts";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -13,7 +13,6 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
 import { segmentLabels } from "@/config/navigation";
-import { useCurrentTournament } from "@/features/tournaments/hooks/use-current-tournament";
 import { trpc } from "@/trpc/client";
 
 type Crumb = { label: string; href: string };
@@ -32,12 +31,19 @@ function useUserName(segments: string[]) {
   return userId ? { id: userId, name: user.data?.name ?? "User" } : null;
 }
 
+// Same for boards (shares the board page's cached query)
+function useBoardName(segments: string[]) {
+  const boardId = segments[0] === "boards" && objectIdPattern.test(segments[1] ?? "") ? segments[1] : undefined;
+  const board = trpc.boards.byId.useQuery({ id: boardId ?? "" }, { enabled: boardId !== undefined, retry: false });
+  return boardId ? { id: boardId, name: board.data?.name ?? "Board" } : null;
+}
+
 function useBreadcrumbs(): Crumb[] {
   const pathname = usePathname();
-  const { id: tournamentId, tournament } = useCurrentTournament();
   const segments = pathname.split("/").filter(Boolean);
   const role = useRoleName(segments);
   const user = useUserName(segments);
+  const board = useBoardName(segments);
 
   if (segments.length === 0) {
     return [{ label: "Overview", href: "/" }];
@@ -45,13 +51,13 @@ function useBreadcrumbs(): Crumb[] {
 
   return segments.map((segment, index) => ({
     label:
-      index === 1 && segment === tournamentId
-        ? (tournament.data?.name ?? "Tournament")
-        : segment === role?.id
-          ? role.name
-          : index === 1 && segment === user?.id
-            ? user.name
-            : (segmentLabels[segment] ?? decodeURIComponent(segment)),
+      segment === role?.id
+        ? role.name
+        : segment === board?.id
+          ? board.name
+        : index === 1 && segment === user?.id
+          ? user.name
+          : (segmentLabels[segment] ?? decodeURIComponent(segment)),
     href: `/${segments.slice(0, index + 1).join("/")}`,
   }));
 }

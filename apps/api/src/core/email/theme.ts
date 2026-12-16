@@ -1,25 +1,25 @@
 // Hex mirrors of the admin theme tokens (apps/admin/src/app/globals.css); email clients don't support oklch
 export const colors = {
-  background: "#fafafc",
+  background: "#fbf8f5",
   card: "#ffffff",
-  foreground: "#0e0e18",
-  muted: "#efeff5",
-  mutedForeground: "#61626f",
-  border: "#dddde5",
-  primary: "#7d3df3",
-  primaryForeground: "#fcfcfc",
-  arena: "#0e0f16",
-  arenaForeground: "#f6f6fa",
-  arenaMuted: "#9c9dab",
+  foreground: "#1f1712",
+  muted: "#f4eee9",
+  mutedForeground: "#6f625a",
+  border: "#e9e0d8",
+  primary: "#ea580c",
+  primaryForeground: "#fffaf5",
+  header: "#1f1712",
+  headerForeground: "#fbf6f1",
+  headerMuted: "#a8988c",
 } as const;
 
 export const fonts = {
   sans: "Inter, 'Segoe UI', Helvetica, Arial, sans-serif",
-  heading: "'Chakra Petch', 'Segoe UI', Helvetica, Arial, sans-serif",
+  heading: "'Bricolage Grotesque', Inter, 'Segoe UI', Helvetica, Arial, sans-serif",
 } as const;
 
-export const radius = "3px";
+export const radius = "10px";
 
 export const brand = {
-  name: "AnyMatch",
+  name: "Ember",
 } as const;

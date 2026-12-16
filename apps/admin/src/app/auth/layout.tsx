@@ -1,3 +1,4 @@
+import { siteConfig } from "@/config/site";
 import { AuthShowcase } from "@/features/auth/components/auth-showcase";
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
@@ -12,14 +13,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
       </div>
 
       <footer className="pt-6 text-xs text-muted-foreground">
-        <a
-          href="https://anymatch.app"
-          target="_blank"
-          rel="noreferrer"
-          className="transition-colors hover:text-foreground"
-        >
-          © {new Date().getFullYear()} AnyMatch
-        </a>
+        © {new Date().getFullYear()} {siteConfig.name}
       </footer>
     </main>
   );

@@ -1,12 +1,11 @@
-import { ADMIN_ROLE_KEY, type RoleInput } from "@anymatch/contracts";
+import { ADMIN_ROLE_KEY, type RoleInput } from "@ember/contracts";
 import {
   isDuplicateKeyError,
   RoleAssignmentModel,
   RoleModel,
-  TournamentModel,
   withTransaction,
   type ClientSession,
-} from "@anymatch/db";
+} from "@ember/db";
 import { audit, auditNoop, diff, targets } from "../../core/audit/index.js";
 import { auth } from "../../core/auth/index.js";
 import { ConflictError, InvalidOperationError, NotFoundError } from "../../core/errors.js";
@@ -85,29 +84,20 @@ export async function deleteRole(id: string) {
   });
 }
 
-export async function assignRole(input: { userId: string; roleId: string; tournamentId?: string }) {
+export async function assignRole(input: { userId: string; roleId: string }) {
   const ctx = await auth.$context;
-  const [user, role, tournament] = await Promise.all([
+  const [user, role] = await Promise.all([
     ctx.internalAdapter.findUserById(input.userId),
     RoleModel.findById(input.roleId, "name").lean(),
-    input.tournamentId ? TournamentModel.findById(input.tournamentId, "name").lean() : null,
   ]);
-  if (!user || !role || (input.tournamentId && !tournament)) {
-    throw new NotFoundError("User, role or tournament");
+  if (!user || !role) {
+    throw new NotFoundError("User or role");
   }
 
   try {
     return await withTransaction(async () => {
-      const assignment = await new RoleAssignmentModel({
-        userId: input.userId,
-        role: input.roleId,
-        tournament: input.tournamentId ?? null,
-      }).save();
-      await audit("role.assigned", {
-        target: targets.user(user),
-        tournamentId: input.tournamentId ?? null,
-        meta: { role: targets.role(role), ...(tournament && { tournament: targets.tournament(tournament) }) },
-      });
+      const assignment = await new RoleAssignmentModel({ userId: input.userId, role: input.roleId }).save();
+      await audit("role.assigned", { target: targets.user(user), meta: { role: targets.role(role) } });
       return { id: String(assignment._id) };
     });
   } catch (error) {
@@ -127,13 +117,9 @@ export async function unassignRole(assignmentId: string) {
       throw new NotFoundError("Role assignment");
     }
 
-    const isInstanceAdmin = assignment.role?.key === ADMIN_ROLE_KEY && assignment.tournament === null;
-    if (isInstanceAdmin) {
-      await RoleModel.updateOne({ _id: assignment.role!._id }, { $set: { updatedAt: new Date() } }, { session });
-      const adminCount = await RoleAssignmentModel.countDocuments({
-        role: assignment.role!._id,
-        tournament: null,
-      }).session(session);
+    if (assignment.role?.key === ADMIN_ROLE_KEY) {
+      await RoleModel.updateOne({ _id: assignment.role._id }, { $set: { updatedAt: new Date() } }, { session });
+      const adminCount = await RoleAssignmentModel.countDocuments({ role: assignment.role._id }).session(session);
       if (adminCount <= 1) {
         throw new InvalidOperationError("Cannot remove the last administrator");
       }
@@ -141,17 +127,10 @@ export async function unassignRole(assignmentId: string) {
 
     await assignment.deleteOne();
 
-    const [user, tournament] = await Promise.all([
-      (await auth.$context).internalAdapter.findUserById(assignment.userId),
-      assignment.tournament ? TournamentModel.findById(assignment.tournament, "name").lean() : null,
-    ]);
+    const user = await (await auth.$context).internalAdapter.findUserById(assignment.userId);
     await audit("role.unassigned", {
       target: targets.user({ id: assignment.userId, name: user?.name }),
-      tournamentId: assignment.tournament ? String(assignment.tournament) : null,
-      meta: {
-        ...(assignment.role && { role: targets.role(assignment.role) }),
-        ...(tournament && { tournament: targets.tournament(tournament) }),
-      },
+      meta: { ...(assignment.role && { role: targets.role(assignment.role) }) },
     });
   });
 }

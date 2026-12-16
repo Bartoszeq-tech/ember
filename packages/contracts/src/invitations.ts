@@ -1,4 +1,4 @@
-import { locales } from "@anymatch/i18n";
+import { locales } from "@ember/i18n";
 import { z } from "zod";
 import { objectId } from "./common.js";
 
@@ -24,17 +24,12 @@ export const email = z.string().trim().toLowerCase().email("Enter a valid email 
 
 export const displayName = z.string().trim().min(1, "Enter a display name").max(50, "Keep it under 50 characters");
 
-export const invitationRoleInput = z.object({
-  roleId: objectId,
-  tournamentId: objectId.nullable(),
-});
-
 export const createInvitationInput = z.object({
   email,
   username,
   name: displayName,
   locale: z.enum(locales),
-  roles: z.array(invitationRoleInput).max(50),
+  roleIds: z.array(objectId).max(50),
   sendEmail: z.boolean(),
 });
 
@@ -44,6 +39,5 @@ export const acceptInvitationInput = z.object({
   password: newPassword,
 });
 
-export type InvitationRoleInput = z.infer<typeof invitationRoleInput>;
 export type CreateInvitationInput = z.infer<typeof createInvitationInput>;
 export type AcceptInvitationInput = z.infer<typeof acceptInvitationInput>;

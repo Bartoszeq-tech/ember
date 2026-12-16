@@ -3,8 +3,8 @@ import multipart from "@fastify/multipart";
 import type { FastifyInstance, FastifyReply } from "fastify";
 import { fromNodeHeaders } from "better-auth/node";
 import { z } from "zod";
-import { objectId, UPLOAD_PURPOSES, uploadPurpose, type UploadResult } from "@anymatch/contracts";
-import { AssetModel } from "@anymatch/db";
+import { MAX_UPLOAD_BYTES, objectId, uploadPurpose, type UploadResult } from "@ember/contracts";
+import { AssetModel } from "@ember/db";
 import { auth } from "../auth/index.js";
 import { env } from "../config/env.js";
 import { storage } from "../storage/index.js";
@@ -13,8 +13,6 @@ import { InvalidImageError, processImage } from "./image.js";
 import { getUploadPurpose } from "./purposes.js";
 
 const uploadQuery = z.object({ purpose: uploadPurpose, target: objectId });
-
-const MAX_UPLOAD_BYTES = Math.max(...Object.values(UPLOAD_PURPOSES).map((spec) => spec.maxBytes));
 
 const allowedOrigins = new Set(
   [env.CORS_ORIGIN, env.BETTER_AUTH_URL].flatMap((url) => (url ? [new URL(url).origin] : [])),
@@ -79,7 +77,7 @@ export async function registerUploadRoutes(server: FastifyInstance) {
         throw error;
       }
 
-      const key = `${purpose.key.replaceAll(".", "/")}/${randomUUID()}.${image.extension}`;
+      const key = `${String(purpose.key).replaceAll(".", "/")}/${randomUUID()}.${image.extension}`;
       await storage.put(key, image.body, image.contentType);
 
       try {

@@ -1,4 +1,4 @@
-import { UPLOAD_PURPOSES, type UploadPurpose, type UploadPurposeSpec } from "@anymatch/contracts";
+import { uploadPurposeSpec, type UploadPurpose, type UploadPurposeSpec } from "@ember/contracts";
 
 type UploadPurposeHandler = {
   authorize(user: { id: string }, targetId: string): Promise<boolean>;
@@ -12,7 +12,7 @@ export function registerUploadPurpose(key: UploadPurpose, handler: UploadPurpose
   if (purposes.has(key)) {
     throw new Error(`Upload purpose "${key}" is already registered`);
   }
-  purposes.set(key, { ...UPLOAD_PURPOSES[key], ...handler, key });
+  purposes.set(key, { ...uploadPurposeSpec(key), ...handler, key });
 }
 
 export function getUploadPurpose(key: UploadPurpose) {

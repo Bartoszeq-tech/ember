@@ -1,12 +1,9 @@
-import { DEFAULT_ROLE_COLOR } from "@anymatch/contracts";
-import type { Invitation, Role, Tournament } from "@anymatch/db";
+import { DEFAULT_ROLE_COLOR } from "@ember/contracts";
+import type { Invitation, Role } from "@ember/db";
 
 export type PopulatedInvitation = Omit<Invitation, "roles"> & {
   _id: unknown;
-  roles: {
-    role: (Pick<Role, "name" | "color"> & { _id: unknown }) | null;
-    tournament: (Pick<Tournament, "name"> & { _id: unknown }) | null;
-  }[];
+  roles: ((Pick<Role, "name" | "color"> & { _id: unknown }) | null)[];
 };
 
 export function toInvitationDto(invitation: PopulatedInvitation, inviterName: string) {
@@ -16,17 +13,8 @@ export function toInvitationDto(invitation: PopulatedInvitation, inviterName: st
     username: invitation.displayUsername,
     name: invitation.name,
     locale: invitation.locale,
-    roles: invitation.roles.flatMap(({ role, tournament }) =>
-      role
-        ? [
-          {
-            roleId: String(role._id),
-            name: role.name,
-            color: role.color ?? DEFAULT_ROLE_COLOR,
-            tournament: tournament ? { id: String(tournament._id), name: tournament.name } : null,
-          },
-        ]
-        : [],
+    roles: invitation.roles.flatMap((role) =>
+      role ? [{ roleId: String(role._id), name: role.name, color: role.color ?? DEFAULT_ROLE_COLOR }] : [],
     ),
     invitedBy: { id: invitation.invitedBy, name: inviterName },
     expired: invitation.expiresAt <= new Date(),

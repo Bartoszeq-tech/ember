@@ -23,7 +23,8 @@ export default async function DashboardLayout({ children }: { children: React.Re
   return (
     <SidebarProvider defaultOpen={sidebarOpen}>
       <AppSidebar user={session.user} />
-      <SidebarInset>
+      {/* min-w-0 keeps wide content (like a board's rows of lists) scrolling inside itself instead of widening the page */}
+      <SidebarInset className="min-w-0">
         <AppHeader />
         <div className="flex flex-1 flex-col gap-6 p-4 md:p-6 lg:p-8">{children}</div>
         <AppFooter />

@@ -1,7 +1,7 @@
 "use server";
 
 import { cookies } from "next/headers";
-import { isLocale, LOCALE_COOKIE, type Locale } from "@anymatch/i18n";
+import { isLocale, LOCALE_COOKIE, type Locale } from "@ember/i18n";
 
 export async function setLocale(locale: Locale) {
   if (!isLocale(locale)) return;

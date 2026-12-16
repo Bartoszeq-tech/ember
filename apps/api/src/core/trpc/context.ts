@@ -1,6 +1,7 @@
 import type { CreateFastifyContextOptions } from "@trpc/server/adapters/fastify";
 import type { FastifyBaseLogger, FastifyRequest } from "fastify";
 import { fromNodeHeaders } from "better-auth/node";
+import { CLIENT_ID_HEADER } from "@ember/contracts";
 import type { AuditRequest } from "../audit/index.js";
 import { auth } from "../auth/index.js";
 
@@ -8,6 +9,8 @@ export type Context = {
   session: Awaited<ReturnType<typeof auth.api.getSession>>;
   request: AuditRequest;
   log: FastifyBaseLogger;
+  // Browser tab that sent the request (see BoardEvent), or null for other callers
+  clientId: string | null;
 };
 
 export function describeRequest(req: FastifyRequest): AuditRequest {
@@ -21,5 +24,11 @@ export async function createContext({
     headers: fromNodeHeaders(req.headers),
   });
 
-  return { session, request: describeRequest(req), log: req.log };
+  const clientId = req.headers[CLIENT_ID_HEADER];
+  return {
+    session,
+    request: describeRequest(req),
+    log: req.log,
+    clientId: typeof clientId === "string" && clientId.length <= 64 ? clientId : null,
+  };
 }

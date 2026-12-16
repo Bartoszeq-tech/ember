@@ -72,7 +72,7 @@ function UserHeader({ user }: { user: UserDetail }) {
       <UserAvatar user={user} className="size-14" fallbackClassName="font-heading text-lg font-semibold" />
       <div className="grid min-w-0 gap-1">
         <div className="flex min-w-0 items-center gap-2">
-          <h1 className="truncate font-heading text-lg font-semibold tracking-wide uppercase">{user.name}</h1>
+          <h1 className="truncate font-heading text-2xl font-semibold tracking-tight">{user.name}</h1>
           {user.suspended && <Badge variant="destructive">Suspended</Badge>}
         </div>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">

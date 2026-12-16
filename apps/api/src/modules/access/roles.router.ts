@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { ALL_PERMISSIONS, DEFAULT_ROLE_COLOR, objectId, roleInput } from "@anymatch/contracts";
+import { ALL_PERMISSIONS, DEFAULT_ROLE_COLOR, objectId, roleInput } from "@ember/contracts";
 import { listPermissionGroups } from "../../core/rbac/permissions.js";
 import { permissionKey } from "../../core/rbac/validators.js";
 import { router } from "../../core/trpc/init.js";
@@ -40,7 +40,7 @@ export const rolesRouter = router({
   delete: manageProcedure.input(z.object({ id: objectId })).mutation(({ input }) => deleteRole(input.id)),
 
   assign: manageProcedure
-    .input(z.object({ userId: z.string().min(1), roleId: objectId, tournamentId: objectId.optional() }))
+    .input(z.object({ userId: z.string().min(1), roleId: objectId }))
     .mutation(({ input }) => assignRole(input)),
 
   unassign: manageProcedure

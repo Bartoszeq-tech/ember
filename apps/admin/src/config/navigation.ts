@@ -1,28 +1,19 @@
 import {
   CircleUserRoundIcon,
-  ClipboardListIcon,
   DatabaseIcon,
-  Gamepad2Icon,
   GaugeIcon,
-  KeySquareIcon,
-  GitForkIcon,
-  PaletteIcon,
-  SlidersHorizontalIcon,
-  TriangleAlertIcon,
-  ScrollTextIcon,
-  UserPenIcon,
   HistoryIcon,
+  KeySquareIcon,
   LayoutDashboardIcon,
-  type LucideIcon,
   LockKeyholeIcon,
+  type LucideIcon,
   MonitorSmartphoneIcon,
   SettingsIcon,
   ShieldCheckIcon,
   SquareKanbanIcon,
-  TrophyIcon,
+  UserPenIcon,
   UsersIcon,
 } from "lucide-react";
-import { getGameAdmin } from "@/games";
 
 export type NavBadge = {
   label: string | number;
@@ -42,7 +33,7 @@ export type NavItem = {
   special?: boolean;
   // Shown in the nav but not linked until the page exists
   comingSoon?: boolean;
-  // Hidden unless the user holds this permission. In a tournament it's checked within that tournament
+  // Hidden unless the user holds this permission
   permission?: string;
   // Nested pages, rendered as a collapsible list under the item
   children?: Omit<NavItem, "children" | "icon">[];
@@ -53,12 +44,18 @@ export type NavSection = {
   items: NavItem[];
 };
 
+export const boardsPath = "/boards";
+
+export function boardPath(id: string) {
+  return `${boardsPath}/${id}`;
+}
+
 export const mainNavigation: NavSection[] = [
   {
     label: "General",
     items: [
       { title: "Overview", href: "/", icon: LayoutDashboardIcon, exact: true },
-      { title: "Tournaments", href: "/tournaments", icon: TrophyIcon, exact: true },
+      { title: "Boards", href: boardsPath, icon: SquareKanbanIcon },
     ],
   },
   {
@@ -76,50 +73,9 @@ export const instanceSettingsPath = "/settings";
 
 export const instanceSettingsNavigation: SubNavItem[] = [
   { title: "Overview", href: instanceSettingsPath, icon: GaugeIcon, exact: true },
-  { title: "Game modules", href: `${instanceSettingsPath}/games`, icon: Gamepad2Icon },
   { title: "Access", href: `${instanceSettingsPath}/access`, icon: KeySquareIcon, comingSoon: true },
   { title: "Data", href: `${instanceSettingsPath}/data`, icon: DatabaseIcon, comingSoon: true },
 ];
-
-export function tournamentPath(id: string) {
-  return `/tournaments/${id}`;
-}
-
-export function getTournamentNavigation(id: string, gameId?: string): NavSection[] {
-  const base = tournamentPath(id);
-  const gamePage = getGameAdmin(gameId)?.page;
-  return [
-    {
-      label: "Tournament",
-      items: [{ title: "Overview", href: base, icon: SquareKanbanIcon, exact: true }],
-    },
-    ...(gamePage
-      ? [{ label: "Game", items: [{ title: gamePage.title, href: `${base}/game`, icon: gamePage.icon }] }]
-      : []),
-    {
-      label: "Configuration",
-      items: [
-        { title: "Settings", href: `${base}/settings`, icon: SettingsIcon },
-        { title: "Activity log", href: `${base}/activity`, icon: ScrollTextIcon, permission: "activity.view" },
-      ],
-    },
-  ];
-}
-
-export function tournamentSettingsPath(id: string, section?: "branding" | "advanced") {
-  const base = `${tournamentPath(id)}/settings`;
-  return section ? `${base}/${section}` : base;
-}
-
-export function getTournamentSettingsNavigation(id: string): SubNavItem[] {
-  return [
-    { title: "General", href: tournamentSettingsPath(id), icon: SlidersHorizontalIcon, exact: true },
-    { title: "Branding", href: tournamentSettingsPath(id, "branding"), icon: PaletteIcon },
-    { title: "Format", href: `${tournamentSettingsPath(id)}/format`, icon: GitForkIcon, comingSoon: true },
-    { title: "Registration", href: `${tournamentSettingsPath(id)}/registration`, icon: ClipboardListIcon, comingSoon: true },
-    { title: "Advanced", href: tournamentSettingsPath(id, "advanced"), icon: TriangleAlertIcon },
-  ];
-}
 
 export const accountPath = "/account";
 
@@ -185,12 +141,8 @@ export function rolePath(id: string) {
 }
 
 export const segmentLabels: Record<string, string> = {
-  tournaments: "Tournaments",
-  game: "Game",
+  boards: "Boards",
   settings: "Settings",
-  branding: "Branding",
-  advanced: "Advanced",
-  games: "Game modules",
   users: "Users",
   roles: "Roles",
   new: "New",

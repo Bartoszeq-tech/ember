@@ -8,28 +8,16 @@ import { useForm } from "react-hook-form";
 import { ErrorAlert } from "@/components/shared/error-alert";
 import { FormInput } from "@/components/shared/form-input";
 import { Button } from "@/components/ui/button";
-import { FieldGroup, FieldSeparator } from "@/components/ui/field";
+import { FieldGroup } from "@/components/ui/field";
 import { Spinner } from "@/components/ui/spinner";
 import { authClient } from "@/lib/auth/client";
 import { authRoutes, homeRoute } from "@/lib/auth/routes";
 import { loginSchema, type LoginValues } from "../schemas";
 import { AuthHeading } from "./auth-heading";
-import { SocialSignIn } from "./social-sign-in";
 
-const oauthErrorMessages: Record<string, string> = {
-  signup_disabled:
-    "No matching account. Social login only works for existing admins with a verified matching email.",
-  account_not_linked: "This social account isn't linked to an admin account.",
-  ACCOUNT_SUSPENDED: "This account is suspended. Contact an administrator.",
-};
-
-function describeOAuthError(code: string) {
-  return oauthErrorMessages[code] ?? `Sign in failed (${code.replaceAll("_", " ")}).`;
-}
-
-export function LoginForm({ oauthError }: { oauthError?: string }) {
+export function LoginForm() {
   const router = useRouter();
-  const [error, setError] = useState<string | null>(oauthError ? describeOAuthError(oauthError) : null);
+  const [error, setError] = useState<string | null>(null);
 
   const form = useForm<LoginValues>({
     resolver: zodResolver(loginSchema),
@@ -61,7 +49,7 @@ export function LoginForm({ oauthError }: { oauthError?: string }) {
 
   return (
     <div className="flex flex-col gap-6">
-      <AuthHeading title="Welcome back" description="Sign in to manage your tournaments." />
+      <AuthHeading title="Welcome back" description="Sign in to pick up where you left off." />
 
       <form onSubmit={form.handleSubmit(onSubmit)} noValidate>
         <FieldGroup>
@@ -96,12 +84,6 @@ export function LoginForm({ oauthError }: { oauthError?: string }) {
             {isSubmitting && <Spinner />}
             {isSubmitting ? "Signing in…" : "Sign in"}
           </Button>
-
-          <FieldSeparator className="*:data-[slot=field-separator-content]:bg-card">
-            Or continue with
-          </FieldSeparator>
-
-          <SocialSignIn disabled={isSubmitting} onError={setError} />
         </FieldGroup>
       </form>
     </div>
