@@ -5,6 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import type { SessionUser } from "@/lib/auth/session";
 import { userHandle } from "@/lib/users";
 import { cn } from "@/lib/utils";
+import { AvatarCard } from "./avatar-card";
 import { PreferencesCard } from "./preferences-card";
 
 const memberSinceFormat = new Intl.DateTimeFormat("en", { month: "long", year: "numeric" });
@@ -104,6 +105,8 @@ export function ProfileOverview({ user }: { user: SessionUser }) {
           </dl>
         </CardContent>
       </Card>
+
+      <AvatarCard user={user} />
 
       <PreferencesCard />
     </div>

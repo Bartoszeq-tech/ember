@@ -1,6 +1,6 @@
 import { betterAuth } from "better-auth";
 import { mongodbAdapter } from "better-auth/adapters/mongodb";
-import { APIError } from "better-auth/api";
+import { APIError, createAuthMiddleware } from "better-auth/api";
 import { twoFactor, username } from "better-auth/plugins";
 import { env } from "../config/env.js";
 import { mongoClient } from "../db/client.js";
@@ -30,10 +30,24 @@ export const auth = betterAuth({
       suspended: { type: "boolean", required: false, defaultValue: false, input: false },
       suspendedAt: { type: "date", required: false, input: false },
       suspendedReason: { type: "string", required: false, input: false },
+      // `image` holds the resolved picture URL; these say where it comes from (see modules/me/avatar.service.ts)
+      avatarSource: { type: "string", required: false, input: false },
+      avatarAsset: { type: "string", required: false, input: false },
     },
   },
   session: {
     freshAge: 0,
+  },
+  hooks: {
+    // The picture is derived from avatarSource, so it's only set through me.updateAvatar
+    before: createAuthMiddleware(async (ctx) => {
+      if (ctx.path === "/update-user" && ctx.body && typeof ctx.body === "object" && "image" in ctx.body) {
+        throw new APIError("BAD_REQUEST", {
+          code: "IMAGE_NOT_EDITABLE",
+          message: "Change your profile picture in your account settings",
+        });
+      }
+    }),
   },
   databaseHooks: {
     session: {

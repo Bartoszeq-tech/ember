@@ -141,10 +141,14 @@ export {
   type UploadResult,
 } from "./uploads.js";
 export {
+  AVATAR_SOURCES,
   suspendUserInput,
+  updateAvatarInput,
   updateUserEmailInput,
   updateUserProfileInput,
+  type AvatarSource,
   type SuspendUserInput,
+  type UpdateAvatarInput,
   type UpdateUserEmailInput,
   type UpdateUserProfileInput,
 } from "./users.js";

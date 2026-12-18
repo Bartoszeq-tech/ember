@@ -9,6 +9,7 @@ import { audit, auditNoop, diff, targets } from "../../core/audit/index.js";
 import { auth } from "../../core/auth/index.js";
 import { env } from "../../core/config/env.js";
 import { ConflictError, InvalidOperationError, NotFoundError } from "../../core/errors.js";
+import { deleteAvatarUpload, refreshAvatarAfterEmailChange } from "../me/avatar.service.js";
 import { activeFilter, assertUsernameFree } from "./invitations.service.js";
 import { toRoleAssignmentDtos, type PopulatedAssignment } from "./users.mappers.js";
 
@@ -21,6 +22,7 @@ type ExtraFields = {
   suspended?: boolean | null;
   suspendedAt?: Date | string | null;
   suspendedReason?: string | null;
+  avatarAsset?: string | null;
 };
 
 function toUserDto(authUser: AuthUser, assignments: PopulatedAssignment[]) {
@@ -130,6 +132,7 @@ export async function updateUserEmail(id: string, input: UpdateUserEmailInput) {
   }
   // Set by an administrator, so there's no confirmation step to wait for
   await ctx.internalAdapter.updateUser(id, { email: input.email, emailVerified: true });
+  await refreshAvatarAfterEmailChange(id);
   await audit("user.email_changed", {
     target: targets.user(user),
     changes: [{ field: "email", from: user.email, to: input.email }],
@@ -241,6 +244,7 @@ export async function deleteUser(id: string, actorId: string) {
     RoleAssignmentModel.deleteMany({ userId: id }),
     BoardMemberModel.deleteMany({ userId: id }),
   ]);
+  await deleteAvatarUpload(user);
   await audit("user.deleted", {
     target: targets.user(user),
     meta: {

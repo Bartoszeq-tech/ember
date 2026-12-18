@@ -15,6 +15,7 @@ export const AUDIT_ACTIONS = defineActions({
   "auth.two_factor_enabled": { group: "auth", severity: "notice" },
   "auth.two_factor_disabled": { group: "auth", severity: "critical" },
   "auth.sessions_revoked": { group: "auth", severity: "info" },
+  "auth.avatar_changed": { group: "auth", severity: "info" },
 
   "user.profile_updated": { group: "access", severity: "info" },
   "user.email_changed": { group: "access", severity: "notice" },

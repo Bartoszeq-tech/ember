@@ -9,6 +9,7 @@ export const actionPhrases: Record<AuditAction, string> = {
   "auth.two_factor_enabled": "turned on two-factor authentication",
   "auth.two_factor_disabled": "turned off two-factor authentication",
   "auth.sessions_revoked": "signed out of their sessions",
+  "auth.avatar_changed": "changed their profile picture",
 
   "user.profile_updated": "updated the profile of",
   "user.email_changed": "changed the email of",
@@ -59,6 +60,7 @@ export const actionNames: Record<AuditAction, string> = {
   "auth.two_factor_enabled": "Two-factor turned on",
   "auth.two_factor_disabled": "Two-factor turned off",
   "auth.sessions_revoked": "Signed out of sessions",
+  "auth.avatar_changed": "Profile picture changed",
 
   "user.profile_updated": "Profile updated",
   "user.email_changed": "Email changed",

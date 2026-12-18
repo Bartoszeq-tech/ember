@@ -2,6 +2,7 @@ import type { AuditAction } from "@ember/contracts";
 import {
   BadgeMinusIcon,
   BadgePlusIcon,
+  ImageIcon,
   KeyRoundIcon,
   LinkIcon,
   LogInIcon,
@@ -50,6 +51,7 @@ export const actionIcons: Record<AuditAction, { icon: LucideIcon; tone: Activity
   "auth.two_factor_enabled": { icon: ShieldCheckIcon, tone: "emerald" },
   "auth.two_factor_disabled": { icon: ShieldOffIcon, tone: "red" },
   "auth.sessions_revoked": { icon: LogOutIcon, tone: "slate" },
+  "auth.avatar_changed": { icon: ImageIcon, tone: "sky" },
 
   "user.profile_updated": { icon: UserPenIcon, tone: "sky" },
   "user.email_changed": { icon: MailIcon, tone: "sky" },
