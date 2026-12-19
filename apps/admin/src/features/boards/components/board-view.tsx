@@ -3,7 +3,7 @@
 import { useCallback, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { CalendarDaysIcon, LogOutIcon, MoreHorizontalIcon, SettingsIcon, SquareKanbanIcon, TableIcon, TagsIcon, Trash2Icon, UsersIcon } from "lucide-react";
+import { CalendarDaysIcon, DownloadIcon, LogOutIcon, MoreHorizontalIcon, SettingsIcon, SquareKanbanIcon, TableIcon, TagsIcon, Trash2Icon, UsersIcon } from "lucide-react";
 import { HeaderActions } from "@/components/layout/header-actions";
 import { SegmentedControl } from "@/components/shared/segmented-control";
 import { ErrorAlert } from "@/components/shared/error-alert";
@@ -35,6 +35,7 @@ import { BoardTable } from "../table/board-table";
 import { BoardFilterProvider } from "../filter/board-filter";
 import { FilterBar } from "../filter/filter-bar";
 import { BoardContentProvider, useBoardContent } from "../content/board-content-provider";
+import { ExportBoardDialog } from "../transfer/export-board-dialog";
 import { MemberAvatars } from "./member-avatars";
 
 // Shows whether changes by others appear on their own
@@ -55,7 +56,7 @@ function LiveStatus() {
   );
 }
 
-type OpenDialog = "members" | "settings" | "delete" | "leave" | null;
+type OpenDialog = "members" | "settings" | "export" | "delete" | "leave" | null;
 
 function BoardNotFound() {
   return (
@@ -126,6 +127,11 @@ function BoardHeader({ board, meId }: { board: BoardDetail; meId: string }) {
                   <SettingsIcon /> Board settings
                 </DropdownMenuItem>
               )}
+              {isAdmin && (
+                <DropdownMenuItem onClick={() => setDialog("export")}>
+                  <DownloadIcon /> Export board
+                </DropdownMenuItem>
+              )}
               {board.isMember && (
                 <DropdownMenuItem onClick={() => setDialog("leave")}>
                   <LogOutIcon /> Leave board
@@ -145,6 +151,7 @@ function BoardHeader({ board, meId }: { board: BoardDetail; meId: string }) {
 
       <BoardMembersDialog board={board} meId={meId} open={dialog === "members"} onOpenChange={close} />
       {isAdmin && <BoardSettingsDialog board={board} open={dialog === "settings"} onOpenChange={close} />}
+      {isAdmin && <ExportBoardDialog board={board} open={dialog === "export"} onOpenChange={close} />}
       {isAdmin && <DeleteBoardDialog board={board} open={dialog === "delete"} onOpenChange={close} />}
       {board.isMember && <LeaveBoardDialog board={board} meId={meId} open={dialog === "leave"} onOpenChange={close} />}
     </header>

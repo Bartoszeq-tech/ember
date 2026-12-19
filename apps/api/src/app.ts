@@ -9,6 +9,7 @@ import { registerStorageRoutes } from "./core/storage/index.js";
 import { createContext } from "./core/trpc/context.js";
 import { setRealtimeLogger } from "./core/realtime/index.js";
 import { registerUploadRoutes } from "./core/uploads/index.js";
+import { registerBoardTransferRoutes } from "./modules/boards/transfer/transfer.routes.js";
 import { appRouter, type AppRouter } from "./router.js";
 
 export async function buildApp() {
@@ -41,6 +42,7 @@ export async function buildApp() {
   await registerAuthRoutes(server);
   await registerStorageRoutes(server);
   await registerUploadRoutes(server);
+  await registerBoardTransferRoutes(server);
 
   await server.register(fastifyTRPCPlugin, {
     prefix: "/trpc",

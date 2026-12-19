@@ -29,6 +29,21 @@ export type BoardRole = (typeof BOARD_ROLES)[number];
 
 export const BOARD_NAME_MAX_LENGTH = 100;
 
+// A whole board in one file (see the API's boards/transfer/archive.ts for the layout)
+export const BOARD_ARCHIVE_EXTENSION = ".ember";
+export const BOARD_ARCHIVE_CONTENT_TYPE = "application/vnd.ember.board";
+export const MAX_BOARD_IMPORT_BYTES = 200 * 1024 * 1024;
+
+export type BoardImportResult = {
+  id: string;
+  name: string;
+  cards: number;
+  members: number;
+  images: number;
+  // People in the file with no matching account here, and images that couldn't be read
+  skipped: { people: number; images: number };
+};
+
 const boardName = z
   .string()
   .trim()

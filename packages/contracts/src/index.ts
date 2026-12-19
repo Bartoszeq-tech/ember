@@ -91,14 +91,18 @@ export {
 } from "./board-content.js";
 export {
   addBoardMemberInput,
+  BOARD_ARCHIVE_CONTENT_TYPE,
+  BOARD_ARCHIVE_EXTENSION,
   BOARD_COLORS,
   BOARD_NAME_MAX_LENGTH,
   BOARD_ROLES,
   createBoardInput,
   DEFAULT_BOARD_COLOR,
+  MAX_BOARD_IMPORT_BYTES,
   updateBoardInput,
   updateBoardMemberInput,
   type AddBoardMemberInput,
+  type BoardImportResult,
   type BoardColor,
   type BoardRole,
   type CreateBoardInput,

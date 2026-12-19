@@ -18,5 +18,5 @@ export function middleware(request: NextRequest) {
 
 export const config = {
   // Skips API proxies, which answer for themselves, and files (anything with an extension) so images load without a session
-  matcher: ["/((?!api|trpc|uploads|files/|_next/static|_next/image|favicon.ico|.*\\..*).*)"],
+  matcher: ["/((?!api|trpc|uploads|transfer/|files/|_next/static|_next/image|favicon.ico|.*\\..*).*)"],
 };

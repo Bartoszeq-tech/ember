@@ -1,16 +1,14 @@
-import { randomUUID } from "node:crypto";
 import multipart from "@fastify/multipart";
 import type { FastifyInstance, FastifyReply } from "fastify";
 import { fromNodeHeaders } from "better-auth/node";
 import { z } from "zod";
 import { MAX_UPLOAD_BYTES, objectId, uploadPurpose, type UploadResult } from "@ember/contracts";
-import { AssetModel } from "@ember/db";
 import { auth } from "../auth/index.js";
 import { env } from "../config/env.js";
-import { storage } from "../storage/index.js";
 import { assetUrl } from "./assets.js";
-import { InvalidImageError, processImage } from "./image.js";
+import { InvalidImageError } from "./image.js";
 import { getUploadPurpose } from "./purposes.js";
+import { storeImage } from "./store.js";
 
 const uploadQuery = z.object({ purpose: uploadPurpose, target: objectId });
 
@@ -67,33 +65,13 @@ export async function registerUploadRoutes(server: FastifyInstance) {
         throw error;
       }
 
-      let image;
       try {
-        image = await processImage(input, purpose);
+        const asset = await storeImage(input, { purpose: purpose.key, targetId: query.data.target, userId: session.user.id });
+        return { id: String(asset._id), url: assetUrl(asset)! } satisfies UploadResult;
       } catch (error) {
         if (error instanceof InvalidImageError) {
           return fail(reply, 415, "UNSUPPORTED_MEDIA_TYPE", error.message);
         }
-        throw error;
-      }
-
-      const key = `${String(purpose.key).replaceAll(".", "/")}/${randomUUID()}.${image.extension}`;
-      await storage.put(key, image.body, image.contentType);
-
-      try {
-        const asset = await AssetModel.create({
-          key,
-          purpose: purpose.key,
-          target: query.data.target,
-          contentType: image.contentType,
-          size: image.body.length,
-          width: image.width,
-          height: image.height,
-          uploadedBy: session.user.id,
-        });
-        return { id: String(asset._id), url: assetUrl(asset)! } satisfies UploadResult;
-      } catch (error) {
-        await storage.delete(key).catch(() => { });
         throw error;
       }
     });

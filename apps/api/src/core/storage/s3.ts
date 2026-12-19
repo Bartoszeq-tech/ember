@@ -1,4 +1,4 @@
-import { DeleteObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { DeleteObjectCommand, GetObjectCommand, NoSuchKey, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { IMMUTABLE_CACHE_CONTROL, joinUrl, type StorageDriver } from "./driver.js";
 
 type S3DriverOptions = {
@@ -34,6 +34,18 @@ export function createS3Driver(options: S3DriverOptions): StorageDriver {
           CacheControl: IMMUTABLE_CACHE_CONTROL,
         }),
       );
+    },
+
+    async get(key) {
+      try {
+        const object = await client.send(new GetObjectCommand({ Bucket: options.bucket, Key: key }));
+        return object.Body ? Buffer.from(await object.Body.transformToByteArray()) : null;
+      } catch (error) {
+        if (error instanceof NoSuchKey) {
+          return null;
+        }
+        throw error;
+      }
     },
 
     async delete(key) {

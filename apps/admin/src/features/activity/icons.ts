@@ -2,6 +2,7 @@ import type { AuditAction } from "@ember/contracts";
 import {
   BadgeMinusIcon,
   BadgePlusIcon,
+  DownloadIcon,
   ImageIcon,
   KeyRoundIcon,
   LinkIcon,
@@ -77,6 +78,7 @@ export const actionIcons: Record<AuditAction, { icon: LucideIcon; tone: Activity
   "board.created": { icon: SquareKanbanIcon, tone: "orange" },
   "board.updated": { icon: SquarePenIcon, tone: "orange" },
   "board.deleted": { icon: Trash2Icon, tone: "red" },
+  "board.exported": { icon: DownloadIcon, tone: "orange" },
   "board.member_added": { icon: UserPlusIcon, tone: "sky" },
   "board.member_role_changed": { icon: UserCogIcon, tone: "sky" },
   "board.member_removed": { icon: UserMinusIcon, tone: "slate" },

@@ -41,6 +41,7 @@ export const AUDIT_ACTIONS = defineActions({
   "board.created": { group: "boards", severity: "info" },
   "board.updated": { group: "boards", severity: "info" },
   "board.deleted": { group: "boards", severity: "critical" },
+  "board.exported": { group: "boards", severity: "notice" },
   "board.member_added": { group: "boards", severity: "info" },
   "board.member_role_changed": { group: "boards", severity: "notice" },
   "board.member_removed": { group: "boards", severity: "notice" },

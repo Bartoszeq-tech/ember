@@ -1,5 +1,7 @@
 export interface StorageDriver {
   put(key: string, body: Buffer, contentType: string): Promise<void>;
+  // Null when there's no object under the key
+  get(key: string): Promise<Buffer | null>;
   // Succeeds when the object is already gone
   delete(key: string): Promise<void>;
   url(key: string): string;

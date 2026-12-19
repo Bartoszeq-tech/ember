@@ -34,6 +34,10 @@ const nextConfig: NextConfig = {
         destination: `${apiUrl}/uploads`,
       },
       {
+        source: "/transfer/:path*",
+        destination: `${apiUrl}/transfer/:path*`,
+      },
+      {
         source: "/files/:path*",
         destination: `${apiUrl}/files/:path*`,
       },
