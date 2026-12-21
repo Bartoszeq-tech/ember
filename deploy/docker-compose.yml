@@ -40,6 +40,11 @@ services:
     <<: *restart
     image: ${EMBER_IMAGE:-ghcr.io/bartoszeq-tech/ember}-api:${EMBER_TAG:-latest}
     env_file: .env
+    # The admin image reaches the API as "ember-api"; a plain "api" can resolve to another
+    # stack's container when admin also joins a shared network (e.g. Dokploy's)
+    networks:
+      default:
+        aliases: [ember-api]
     environment:
       NODE_ENV: production
       MONGODB_URI: mongodb://mongo:27017/ember?replicaSet=rs0

@@ -18,8 +18,10 @@ COPY . .
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm install --frozen-lockfile --offline
 
 ARG APP_COMMIT=""
-# The admin proxies to the API over the compose network; the browser never sees this URL
-ENV NEXT_PUBLIC_API_URL=http://api:4000 \
+# The admin proxies to the API over the compose network; the browser never sees this URL.
+# "ember-api" is a network alias (see deploy/docker-compose.yml): a bare "api" clashes with
+# other stacks on shared Docker networks such as Dokploy's
+ENV NEXT_PUBLIC_API_URL=http://ember-api:4000 \
     NEXT_OUTPUT=standalone \
     APP_COMMIT=$APP_COMMIT
 RUN pnpm build
