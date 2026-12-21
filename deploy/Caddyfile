@@ -1,4 +1,0 @@
-{$DOMAIN} {
-	# The admin serves the app and proxies /trpc, /api/auth and /files to the API
-	reverse_proxy admin:3000
-}

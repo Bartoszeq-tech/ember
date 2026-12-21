@@ -6,7 +6,6 @@ import { apiUrl } from "./src/lib/env";
 const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 
 const nextConfig: NextConfig = {
-  // The Docker build sets NEXT_OUTPUT=standalone: a self-contained server with only the files it needs
   ...(process.env.NEXT_OUTPUT === "standalone" && {
     output: "standalone",
     outputFileTracingRoot: path.resolve(process.cwd(), "../.."),

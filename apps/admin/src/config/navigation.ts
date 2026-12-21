@@ -17,7 +17,6 @@ import {
 
 export type NavBadge = {
   label: string | number;
-  // "attention" flags something waiting on staff, "new" highlights a fresh feature
   tone?: "default" | "attention" | "new";
 };
 
@@ -27,15 +26,10 @@ export type NavItem = {
   icon: LucideIcon;
   exact?: boolean;
   badge?: NavBadge;
-  // Pulsing indicator for pages tracking something happening right now
   live?: boolean;
-  // Highlighted with an animated gradient treatment; meant for at most one item per sidebar
   special?: boolean;
-  // Shown in the nav but not linked until the page exists
   comingSoon?: boolean;
-  // Hidden unless the user holds this permission
   permission?: string;
-  // Nested pages, rendered as a collapsible list under the item
   children?: Omit<NavItem, "children" | "icon">[];
 };
 
@@ -154,7 +148,6 @@ export const segmentLabels: Record<string, string> = {
   activity: "Activity",
 };
 
-// Drops items the user can't access, and groups and sections left empty by that
 export function filterNavigation(sections: NavSection[], can: (permission: string) => boolean): NavSection[] {
   const allowed = (item: { permission?: string }) => !item.permission || can(item.permission);
 

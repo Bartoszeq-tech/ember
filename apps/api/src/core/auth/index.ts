@@ -30,7 +30,6 @@ export const auth = betterAuth({
       suspended: { type: "boolean", required: false, defaultValue: false, input: false },
       suspendedAt: { type: "date", required: false, input: false },
       suspendedReason: { type: "string", required: false, input: false },
-      // `image` holds the resolved picture URL; these say where it comes from (see modules/me/avatar.service.ts)
       avatarSource: { type: "string", required: false, input: false },
       avatarAsset: { type: "string", required: false, input: false },
     },
@@ -39,7 +38,6 @@ export const auth = betterAuth({
     freshAge: 0,
   },
   hooks: {
-    // The picture is derived from avatarSource, so it's only set through me.updateAvatar
     before: createAuthMiddleware(async (ctx) => {
       if (ctx.path === "/update-user" && ctx.body && typeof ctx.body === "object" && "image" in ctx.body) {
         throw new APIError("BAD_REQUEST", {
@@ -52,7 +50,6 @@ export const auth = betterAuth({
   databaseHooks: {
     session: {
       create: {
-        // Every sign-in path (password, 2FA) ends by creating a session, so this is the one gate
         async before(session, context) {
           const user = await context?.context.internalAdapter.findUserById(session.userId);
           if (user && (user as typeof user & { suspended?: boolean }).suspended) {

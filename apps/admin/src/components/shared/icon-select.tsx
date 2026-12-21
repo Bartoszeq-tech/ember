@@ -7,7 +7,6 @@ import { cn } from "@/lib/utils";
 export type IconSelectItem<T extends string> = {
   value: T;
   label: string;
-  // Rendered in a size-6 slot
   icon: React.ReactNode;
 };
 

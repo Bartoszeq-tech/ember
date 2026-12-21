@@ -95,7 +95,7 @@ export function InviteUserForm() {
                 control={form.control}
                 name="username"
                 label="Username"
-                placeholder="bartoszeq"
+                placeholder="jdoe"
                 autoComplete="off"
               />
               <FormInput

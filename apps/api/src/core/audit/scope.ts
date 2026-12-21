@@ -56,7 +56,6 @@ export function getAuditScope() {
   return storage.getStore();
 }
 
-// For mutations that deliberately changed nothing, e.g. saving an unchanged form
 export function auditNoop() {
   const scope = storage.getStore();
   if (scope) {

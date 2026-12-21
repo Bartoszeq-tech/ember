@@ -52,18 +52,23 @@ which skip the packages and fail, or worse, build against a stale `dist/`. When 
 ## Deploying
 
 Every push to `master` builds `ghcr.io/bartoszeq-tech/ember-api` and `-admin` images (`.github/workflows/docker.yml`).
-The server runs `deploy/docker-compose.yml`: Mongo, Redis, API, admin, and Caddy for HTTPS. Only the admin is
-public; it proxies the API.
+The server runs `deploy/docker-compose.yml`: Mongo, Redis, API and admin. Only the admin is exposed, on port 3000
+(`EMBER_PORT`), and it proxies the API. HTTPS is up to you: point your reverse proxy (Caddy, nginx, Traefik, …) at it.
+
+No checkout needed, just two files from `deploy/`:
 
 ```bash
-git clone https://github.com/Bartoszeq-tech/ember.git && cd ember/deploy
-cp .env.example .env          # set DOMAIN, BETTER_AUTH_SECRET (openssl rand -hex 32), DEFAULT_ADMIN_EMAIL
+mkdir ember && cd ember
+curl -fsSLO https://raw.githubusercontent.com/Bartoszeq-tech/ember/master/deploy/docker-compose.yml
+curl -fsSL https://raw.githubusercontent.com/Bartoszeq-tech/ember/master/deploy/.env.example -o .env
+# edit .env: set PUBLIC_URL, BETTER_AUTH_SECRET (openssl rand -hex 32), DEFAULT_ADMIN_EMAIL
 docker compose up -d
 docker compose logs api | grep -A4 "admin account"   # first admin's password
 ```
 
-Update with `deploy/update.sh` (`git pull`, pull the images, restart). Use `./update.sh --build` to build on the
-server instead. To roll back, set `EMBER_TAG=sha-<commit>` in `.env` and run `docker compose up -d`.
+Update with `docker compose pull && docker compose up -d`. To roll back, set `EMBER_TAG=sha-<commit>` in `.env`
+and run `docker compose up -d`. To build the images yourself, run `docker build --target api` (or `admin`) from the
+repository root.
 
 ## Adding a feature module
 

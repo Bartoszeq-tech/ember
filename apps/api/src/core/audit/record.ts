@@ -13,11 +13,6 @@ type AuditInput = {
   actor?: AuditActor;
 };
 
-/**
- * Records an activity log event. Inside withTransaction it commits or rolls back with the change it
- * describes, and a failure fails the whole operation. Outside one (better-auth writes, which can't
- * join a transaction) the change has already happened, so a failure is logged instead of thrown.
- */
 export async function audit(action: AuditAction, input: AuditInput = {}) {
   const scope = getAuditScope();
   const event = {

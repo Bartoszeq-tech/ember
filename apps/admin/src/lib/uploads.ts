@@ -2,7 +2,6 @@ import { UPLOAD_IMAGE_TYPES, uploadPurposeSpec, type UploadPurpose, type UploadR
 
 export const formatMegabytes = (bytes: number) => `${Math.round(bytes / 1024 / 1024)} MB`;
 
-// Mirrors the server checks so obvious mistakes fail before the upload starts
 export function validateImage(file: File, purpose: UploadPurpose): string | null {
   const { maxBytes } = uploadPurposeSpec(purpose);
   if (!(UPLOAD_IMAGE_TYPES as readonly string[]).includes(file.type)) {

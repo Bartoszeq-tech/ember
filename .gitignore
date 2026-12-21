@@ -17,6 +17,9 @@ coverage
 # Uploaded files (local storage driver)
 /apps/api/storage/
 
+# Local tool settings
+.claude/
+
 # Misc
 *.log
 .DS_Store

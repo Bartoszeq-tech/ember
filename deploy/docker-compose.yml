@@ -1,5 +1,4 @@
-# Production stack. Run from this folder: docker compose up -d
-# Settings come from ./.env (copy .env.example).
+# Production stack: put this file and a .env (see .env.example) in one folder, then run docker compose up -d
 name: ember
 
 x-restart: &restart
@@ -40,9 +39,6 @@ services:
   api:
     <<: *restart
     image: ${EMBER_IMAGE:-ghcr.io/bartoszeq-tech/ember}-api:${EMBER_TAG:-latest}
-    build:
-      context: ..
-      target: api
     env_file: .env
     environment:
       NODE_ENV: production
@@ -51,8 +47,8 @@ services:
       API_HOST: 0.0.0.0
       API_PORT: "4000"
       TRUST_PROXY: "true"
-      CORS_ORIGIN: https://${DOMAIN}
-      BETTER_AUTH_URL: https://${DOMAIN}
+      CORS_ORIGIN: ${PUBLIC_URL}
+      BETTER_AUTH_URL: ${PUBLIC_URL}
       STORAGE_LOCAL_DIR: /app/apps/api/storage
     volumes:
       - uploads:/app/apps/api/storage
@@ -71,38 +67,14 @@ services:
   admin:
     <<: *restart
     image: ${EMBER_IMAGE:-ghcr.io/bartoszeq-tech/ember}-admin:${EMBER_TAG:-latest}
-    build:
-      context: ..
-      target: admin
-    # Only reachable from this machine; Caddy (or your own reverse proxy) serves it publicly
+    # The app and its API are both served here; put your own HTTPS reverse proxy in front of it
     ports:
-      - "127.0.0.1:${ADMIN_PORT:-3000}:3000"
+      - "${EMBER_PORT:-3000}:3000"
     depends_on:
       api:
         condition: service_healthy
-
-  # HTTPS with automatic Let's Encrypt certificates. Leave "caddy" out of COMPOSE_PROFILES
-  # in .env if the server already runs a reverse proxy on ports 80/443.
-  caddy:
-    <<: *restart
-    image: caddy:2-alpine
-    profiles: ["caddy"]
-    environment:
-      DOMAIN: ${DOMAIN}
-    ports:
-      - "80:80"
-      - "443:443"
-      - "443:443/udp"
-    volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile:ro
-      - caddy_data:/data
-      - caddy_config:/config
-    depends_on:
-      - admin
 
 volumes:
   mongo_data:
   redis_data:
   uploads:
-  caddy_data:
-  caddy_config:
