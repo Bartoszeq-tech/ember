@@ -7,7 +7,8 @@ x-restart: &restart
 services:
   mongo:
     <<: *restart
-    image: mongo:7
+    # 4.4 also runs on CPUs without AVX. It can't open data written by a newer major version
+    image: mongo:4.4
     # Single-node replica set, required for transactions
     command: ["--replSet", "rs0", "--bind_ip_all"]
     volumes:
@@ -15,10 +16,11 @@ services:
     healthcheck:
       test:
         - CMD
-        - mongosh
+        # The 4.4 image has no mongosh, and this older shell returns errors instead of throwing them
+        - mongo
         - --quiet
         - --eval
-        - "try { rs.status() } catch (e) { rs.initiate({ _id: 'rs0', members: [{ _id: 0, host: 'mongo:27017' }] }) }; if (!db.hello().isWritablePrimary) quit(1)"
+        - "if (rs.status().codeName === 'NotYetInitialized') rs.initiate({ _id: 'rs0', members: [{ _id: 0, host: 'mongo:27017' }] }); if (!db.isMaster().ismaster) quit(1)"
       interval: 5s
       timeout: 5s
       retries: 10
