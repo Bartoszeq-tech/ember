@@ -22,7 +22,7 @@ import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui
 import { Spinner } from "@/components/ui/spinner";
 import { trpc } from "@/trpc/client";
 import type { BoardDetail } from "@/trpc/types";
-import { boardColors } from "../board-styles";
+import { boardPaint } from "../board-styles";
 import { BoardColorPicker } from "./board-color-picker";
 
 const FORM_ID = "board-settings-form";
@@ -102,7 +102,7 @@ export function BoardSettingsDialog({ board, open, onOpenChange }: BoardSettings
                 targetId={board.id}
                 value={board.bannerUrl}
                 onChange={saveBanner}
-                emptyClassName={boardColors[color].background}
+                emptyPaint={boardPaint(color).background}
               />
             </Field>
           </FieldGroup>

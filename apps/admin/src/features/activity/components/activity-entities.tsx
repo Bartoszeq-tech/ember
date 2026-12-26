@@ -5,7 +5,7 @@ import Link from "next/link";
 import { MailIcon, SquareKanbanIcon } from "lucide-react";
 import { boardPath, rolePath, userPath } from "@/config/navigation";
 import { usePermissions } from "@/features/access/hooks/use-permissions";
-import { roleColors, type RoleColor } from "@/features/roles/role-colors";
+import { rolePaint } from "@/features/roles/role-colors";
 import { cn } from "@/lib/utils";
 import type { EntityRef } from "../format";
 
@@ -35,16 +35,18 @@ function Chip({
   href,
   title,
   className,
+  style,
   children,
 }: {
   href: string | null;
   title?: string;
   className?: string;
+  style?: React.CSSProperties;
   children: React.ReactNode;
 }) {
   if (!href) {
     return (
-      <span title={title} className={cn(chipClassName, className)}>
+      <span title={title} className={cn(chipClassName, className)} style={style}>
         {children}
       </span>
     );
@@ -54,7 +56,7 @@ function Chip({
       href={href}
       title={title}
       onClick={(event) => event.stopPropagation()}
-      className={cn(chipClassName, className)}
+      className={cn(chipClassName, className)} style={style}
     >
       {children}
     </Link>
@@ -65,8 +67,7 @@ export function RoleChip({ role }: { role: EntityRef }) {
   const href = useEntityHref()(role);
   const { roles } = useContext(ActivityLookupsContext);
   const current = role.id ? roles[role.id] : undefined;
-  const color =
-    roleColors[(current?.color as RoleColor) ?? "slate"] ?? roleColors.slate;
+  const color = rolePaint(current?.color ?? "slate");
   const name = current?.name ?? role.label ?? "Deleted role";
   const renamed = current && role.label && current.name !== role.label;
 
@@ -82,14 +83,16 @@ export function RoleChip({ role }: { role: EntityRef }) {
       }
       className={cn(
         "border pr-3 pl-2",
-        color.badge,
+        color.badge.className,
         href && current && "hover:brightness-110",
         !current && "opacity-60",
       )}
+      style={color.badge.style}
     >
       <span
         aria-hidden
-        className={cn("size-2 shrink-0 rounded-full", color.swatch)}
+        className={cn("size-2 shrink-0 rounded-full", color.swatch.className)}
+        style={color.swatch.style}
       />
       <span className="truncate">{name}</span>
     </Chip>

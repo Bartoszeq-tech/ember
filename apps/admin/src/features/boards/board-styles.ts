@@ -1,4 +1,5 @@
-import type { BoardColor, BoardRole } from "@ember/contracts";
+import { BOARD_COLORS, isCustomColor, type BoardRole } from "@ember/contracts";
+import { customColorLabel, customPaints, type Paint } from "@/lib/colors";
 
 type BoardColorStyle = {
   label: string;
@@ -9,7 +10,7 @@ type BoardColorStyle = {
 };
 
 // Tailwind needs the full class names written out, so each color is spelled in full
-export const boardColors: Record<BoardColor, BoardColorStyle> = {
+const boardColors: Record<(typeof BOARD_COLORS)[number], BoardColorStyle> = {
   orange: { label: "Ember", background: "bg-linear-to-br from-orange-400 to-orange-600", swatch: "bg-orange-500" },
   amber: { label: "Amber", background: "bg-linear-to-br from-amber-300 to-amber-500", swatch: "bg-amber-400" },
   lime: { label: "Lime", background: "bg-linear-to-br from-lime-400 to-lime-600", swatch: "bg-lime-500" },
@@ -27,6 +28,15 @@ export const boardColors: Record<BoardColor, BoardColorStyle> = {
   slate: { label: "Slate", background: "bg-linear-to-br from-slate-500 to-slate-700", swatch: "bg-slate-600" },
   stone: { label: "Stone", background: "bg-linear-to-br from-stone-500 to-stone-700", swatch: "bg-stone-600" },
 };
+
+// How a board's color looks, from the palette or custom
+export function boardPaint(color: string): { label: string; background: Paint; swatch: Paint } {
+  if (isCustomColor(color)) {
+    return { label: customColorLabel(color), background: customPaints.board(color), swatch: customPaints.boardSwatch(color) };
+  }
+  const { label, background, swatch } = boardColors[color as keyof typeof boardColors] ?? boardColors.slate;
+  return { label, background: { className: background }, swatch: { className: swatch } };
+}
 
 export const boardRoles: Record<BoardRole, { label: string; description: string }> = {
   admin: { label: "Admin", description: "Can change board settings and manage members" },

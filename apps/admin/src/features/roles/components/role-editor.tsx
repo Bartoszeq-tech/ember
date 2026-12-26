@@ -3,12 +3,13 @@
 import { useState } from "react";
 import Link from "next/link";
 import { notFound, useRouter } from "next/navigation";
-import { ALL_PERMISSIONS, roleInput, type RoleInput } from "@ember/contracts";
+import { ALL_PERMISSIONS, ROLE_COLORS, roleInput, type RoleInput } from "@ember/contracts";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CheckIcon, LockIcon, SearchIcon, Trash2Icon, UsersIcon } from "lucide-react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/layout/page-header";
+import { CustomColorPicker } from "@/components/shared/custom-color-picker";
 import { ErrorAlert } from "@/components/shared/error-alert";
 import { FormInput } from "@/components/shared/form-input";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -24,7 +25,7 @@ import { cn } from "@/lib/utils";
 import { trpc } from "@/trpc/client";
 import { hasErrorCode } from "@/trpc/errors";
 import type { Role } from "@/trpc/types";
-import { roleColorKeys, roleColors, type RoleColor } from "../role-colors";
+import { rolePaint, type RoleColor } from "../role-colors";
 import { DeleteRoleDialog } from "./delete-role-dialog";
 import { PermissionPicker } from "./permission-picker";
 import { RoleBadge } from "./role-badge";
@@ -253,7 +254,7 @@ function ColorPicker({ value, onChange, disabled = false }: ColorPickerProps) {
     <Field data-disabled={disabled || undefined}>
       <FieldLabel id="role-color-label">Color</FieldLabel>
       <div role="radiogroup" aria-labelledby="role-color-label" className="flex flex-wrap gap-2">
-        {roleColorKeys.map((color) => {
+        {ROLE_COLORS.map((color) => {
           const checked = color === value;
           return (
             <button
@@ -261,13 +262,13 @@ function ColorPicker({ value, onChange, disabled = false }: ColorPickerProps) {
               type="button"
               role="radio"
               aria-checked={checked}
-              aria-label={roleColors[color].label}
-              title={roleColors[color].label}
+              aria-label={rolePaint(color).label}
+              title={rolePaint(color).label}
               disabled={disabled}
               onClick={() => onChange(color)}
               className={cn(
                 "flex size-7 items-center justify-center rounded-full text-white ring-offset-2 ring-offset-card transition-shadow outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50",
-                roleColors[color].swatch,
+                rolePaint(color).swatch.className,
                 checked && "ring-2 ring-foreground/70",
               )}
             >
@@ -276,6 +277,7 @@ function ColorPicker({ value, onChange, disabled = false }: ColorPickerProps) {
           );
         })}
       </div>
+      <CustomColorPicker value={value} onChange={onChange} disabled={disabled} className="sm:max-w-60" />
     </Field>
   );
 }

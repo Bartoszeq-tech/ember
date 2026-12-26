@@ -1,4 +1,4 @@
-import { DEFAULT_ROLE_COLOR } from "@ember/contracts";
+import { DEFAULT_ROLE_COLOR, type RoleColor } from "@ember/contracts";
 import type { Role, RoleAssignment } from "@ember/db";
 
 export type PopulatedAssignment = Omit<RoleAssignment, "role"> & {
@@ -14,7 +14,7 @@ export function toRoleAssignmentDtos(assignments: PopulatedAssignment[]) {
           assignmentId: String(assignment._id),
           roleId: String(assignment.role._id),
           name: assignment.role.name,
-          color: assignment.role.color ?? DEFAULT_ROLE_COLOR,
+          color: (assignment.role.color ?? DEFAULT_ROLE_COLOR) as RoleColor,
           assignedAt: assignment.createdAt.toISOString(),
         },
       ]

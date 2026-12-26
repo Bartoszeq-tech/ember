@@ -16,7 +16,7 @@ import { useBoardContent } from "../content/board-content-provider";
 import { useFeatureSettings } from "../content/use-board-data";
 import { useEditing } from "../live/live-provider";
 import { EditingTag } from "../live/presence";
-import { labelColors } from "./colors";
+import { labelPaint } from "./colors";
 import { CustomFieldsSettings } from "./custom-fields-settings";
 import { DatePicker } from "./date-picker";
 import { formatDue, fromDay, toDay, type DateValue } from "./dates";
@@ -80,7 +80,7 @@ export function FieldValueChip({ field, value, compact }: { field: CustomFieldDe
   if (shown === undefined) return null;
   if (typeof shown === "object") {
     return (
-      <span title={`${field.name}: ${shown.name}`} className={cn("inline-flex h-5 max-w-full items-center truncate rounded px-1.5 text-xs font-medium", labelColors[shown.color].soft)}>
+      <span title={`${field.name}: ${shown.name}`} className={cn("inline-flex h-5 max-w-full items-center truncate rounded px-1.5 text-xs font-medium", labelPaint(shown.color).soft.className)} style={labelPaint(shown.color).soft.style}>
         {compact ? shown.name : `${field.name}: ${shown.name}`}
       </span>
     );
@@ -153,7 +153,7 @@ export function FieldEditor({ field, value, canEdit, onChange }: { field: Custom
           <SelectValue>
             {() =>
               option ? (
-                <span className={cn("rounded px-1.5 text-xs font-medium", labelColors[option.color].soft)}>{option.name}</span>
+                <span className={cn("rounded px-1.5 text-xs font-medium", labelPaint(option.color).soft.className)} style={labelPaint(option.color).soft.style}>{option.name}</span>
               ) : (
                 <span className="text-muted-foreground">None</span>
               )
@@ -166,7 +166,7 @@ export function FieldEditor({ field, value, canEdit, onChange }: { field: Custom
           </SelectItem>
           {field.options.map((entry) => (
             <SelectItem key={entry.id} value={entry.id}>
-              <span className={cn("rounded px-1.5 text-xs font-medium", labelColors[entry.color].soft)}>{entry.name}</span>
+              <span className={cn("rounded px-1.5 text-xs font-medium", labelPaint(entry.color).soft.className)} style={labelPaint(entry.color).soft.style}>{entry.name}</span>
             </SelectItem>
           ))}
         </SelectContent>

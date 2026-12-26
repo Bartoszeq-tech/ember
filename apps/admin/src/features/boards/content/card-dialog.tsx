@@ -13,7 +13,7 @@ import { formatRelative } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { hasErrorCode } from "@/trpc/errors";
 import { trpc } from "@/trpc/client";
-import { labelColors } from "../card-features/colors";
+import { labelPaint } from "../card-features/colors";
 import { cardFeatureUIs } from "../card-features/registry";
 import type { CardBasics, CardFeatureUI } from "../card-features/types";
 import { CardViewers, EditingTag } from "../live/presence";
@@ -300,7 +300,7 @@ function CardWindow({ cardId }: { cardId: string }) {
 
   return (
     <>
-      {cover && <div aria-hidden className={cn("h-16 shrink-0 rounded-t-xl", labelColors[cover.color].solid)} />}
+      {cover && <div aria-hidden className={cn("h-16 shrink-0 rounded-t-xl", labelPaint(cover.color).solid.className)} style={labelPaint(cover.color).solid.style} />}
       {data.archivedAt && (
         <div className={cn("flex flex-wrap items-center gap-2 border-b bg-muted px-4 py-2", !cover && "rounded-t-xl")}>
           <ArchiveIcon className="size-4 shrink-0 text-muted-foreground" />

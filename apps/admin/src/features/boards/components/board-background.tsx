@@ -1,6 +1,5 @@
-import type { BoardColor } from "@ember/contracts";
 import { cn } from "@/lib/utils";
-import { boardColors } from "../board-styles";
+import { boardPaint } from "../board-styles";
 
 type BoardBackgroundProps = {
   board: { color: string; bannerUrl?: string | null };
@@ -11,8 +10,9 @@ type BoardBackgroundProps = {
 
 // The board's color, with its banner image over it when one is set; fills its positioned parent
 export function BoardBackground({ board, shade = false, className }: BoardBackgroundProps) {
+  const { background } = boardPaint(board.color);
   return (
-    <span aria-hidden className={cn("absolute inset-0 overflow-hidden", boardColors[board.color as BoardColor].background, className)}>
+    <span aria-hidden className={cn("absolute inset-0 overflow-hidden", background.className, className)} style={background.style}>
       {board.bannerUrl && (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={board.bannerUrl} alt="" className="size-full object-cover" />

@@ -3,10 +3,12 @@
 import { useState } from "react";
 import { CARD_COVER_STYLES, LABEL_COLORS, type CardCoverStyle, type CardFeatureValue } from "@ember/contracts";
 import { CheckIcon, ChevronDownIcon, PaintBucketIcon, Trash2Icon } from "lucide-react";
+import { CustomColorPicker } from "@/components/shared/custom-color-picker";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import type { Paint } from "@/lib/colors";
 import { cn } from "@/lib/utils";
-import { labelColors } from "./colors";
+import { labelPaint } from "./colors";
 import { defineCardFeatureUI } from "./types";
 
 export type CardCover = CardFeatureValue<"cover">;
@@ -14,16 +16,16 @@ export type CardCover = CardFeatureValue<"cover">;
 const styleLabels: Record<CardCoverStyle, string> = { band: "Band", full: "Full card" };
 
 // The board card's look with a cover; see BoardCard. Full covers take the colour's own text colour
-export function coverClasses(cover: CardCover | undefined) {
-  if (!cover) return { band: null, card: undefined, full: false };
-  const color = labelColors[cover.color].solid;
+export function coverPaint(cover: CardCover | undefined) {
+  if (!cover) return { band: null, card: null, full: false };
+  const color = labelPaint(cover.color).solid;
   return cover.style === "full"
-    ? { band: null, card: cn(color, "ring-0 font-semibold"), full: true }
-    : { band: color, card: undefined, full: false };
+    ? { band: null, card: { ...color, className: cn(color.className, "ring-0 font-semibold") }, full: true }
+    : { band: color, card: null, full: false };
 }
 
 // A small drawing of a card with each style, so the choice shows what it does
-function StylePreview({ style, color }: { style: CardCoverStyle; color: string }) {
+function StylePreview({ style, color }: { style: CardCoverStyle; color: Paint }) {
   const lines = (
     <>
       <span className="h-1.5 w-4/5 rounded-full bg-current opacity-35" />
@@ -31,11 +33,11 @@ function StylePreview({ style, color }: { style: CardCoverStyle; color: string }
     </>
   );
   if (style === "full") {
-    return <span className={cn("flex h-14 w-full flex-col justify-end gap-1 rounded-md p-2", color)}>{lines}</span>;
+    return <span className={cn("flex h-14 w-full flex-col justify-end gap-1 rounded-md p-2", color.className)} style={color.style}>{lines}</span>;
   }
   return (
     <span className="flex h-14 w-full flex-col overflow-hidden rounded-md bg-card text-muted-foreground ring-1 ring-foreground/10">
-      <span className={cn("h-5 shrink-0", color)} />
+      <span className={cn("h-5 shrink-0", color.className)} style={color.style} />
       <span className="flex flex-1 flex-col justify-center gap-1 px-2">{lines}</span>
     </span>
   );
@@ -61,7 +63,7 @@ function CoverPicker({ value, onChange, onRemove }: { value: CardCover | null; o
                 style === option && "ring-2 ring-primary hover:ring-primary",
               )}
             >
-              <StylePreview style={option} color={labelColors[color].solid} />
+              <StylePreview style={option} color={labelPaint(color).solid} />
               {styleLabels[option]}
             </button>
           ))}
@@ -72,18 +74,19 @@ function CoverPicker({ value, onChange, onRemove }: { value: CardCover | null; o
         <div role="radiogroup" aria-label="Cover colour" className="grid grid-cols-5 gap-1.5">
           {LABEL_COLORS.map((option) => {
             const on = value?.color === option;
+            const { label, solid } = labelPaint(option);
             return (
               <button
                 key={option}
                 type="button"
                 role="radio"
                 aria-checked={on}
-                aria-label={labelColors[option].label}
-                title={labelColors[option].label}
+                aria-label={label}
+                title={label}
                 onClick={() => onChange({ color: option, style })}
                 className={cn(
                   "flex h-8 items-center justify-center rounded-md outline-none transition-transform hover:scale-105 focus-visible:ring-3 focus-visible:ring-ring/50",
-                  labelColors[option].solid,
+                  solid.className,
                   on && "ring-2 ring-foreground ring-offset-2 ring-offset-popover",
                 )}
               >
@@ -92,6 +95,7 @@ function CoverPicker({ value, onChange, onRemove }: { value: CardCover | null; o
             );
           })}
         </div>
+        <CustomColorPicker value={value?.color} onChange={(custom) => onChange({ color: custom, style })} />
       </div>
       {value && (
         <Button variant="ghost" size="sm" className="justify-self-start text-muted-foreground hover:text-destructive" onClick={onRemove}>
@@ -130,8 +134,8 @@ export const coverUI = defineCardFeatureUI<"cover">({
         >
           {value ? (
             <>
-              <span className={cn("h-4 w-6 shrink-0 rounded", labelColors[value.color].solid)} />
-              <span className="font-medium">{labelColors[value.color].label}</span>
+              <span className={cn("h-4 w-6 shrink-0 rounded", labelPaint(value.color).solid.className)} style={labelPaint(value.color).solid.style} />
+              <span className="font-medium">{labelPaint(value.color).label}</span>
               <span className="text-xs text-muted-foreground">{styleLabels[value.style]}</span>
             </>
           ) : (

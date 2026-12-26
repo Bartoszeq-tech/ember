@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import {
   CUSTOM_FIELD_NAME_MAX_LENGTH,
   CUSTOM_FIELD_TYPES,
+  LABEL_COLORS,
   MAX_CUSTOM_FIELD_OPTIONS,
   MAX_CUSTOM_FIELDS,
   type CustomFieldDefinition,
@@ -19,7 +20,7 @@ import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 import { plural } from "../content/confirm-delete-dialog";
 import { useBoardCardFaces, useFeatureSettings } from "../content/use-board-data";
-import { labelColors, localId } from "./colors";
+import { labelPaint, localId } from "./colors";
 import { fieldTypes, fieldValue } from "./custom-fields";
 import { ColorPicker } from "./labels";
 import { ConfirmDeleteButton, NameInput, settingsListClassName } from "./settings-parts";
@@ -97,7 +98,8 @@ function OptionColor({ option, onChange }: { option: Option; onChange: (color: L
             type="button"
             aria-label={`Colour of ${option.name}`}
             title="Change colour"
-            className={cn("size-5 shrink-0 rounded-full ring-offset-2 ring-offset-background outline-none hover:ring-2 hover:ring-foreground/20 focus-visible:ring-3 focus-visible:ring-ring/50", labelColors[option.color].solid)}
+            className={cn("size-5 shrink-0 rounded-full ring-offset-2 ring-offset-background outline-none hover:ring-2 hover:ring-foreground/20 focus-visible:ring-3 focus-visible:ring-ring/50", labelPaint(option.color).solid.className)}
+            style={labelPaint(option.color).solid.style}
           />
         }
       />
@@ -113,8 +115,7 @@ function OptionsEditor({ options, onChange }: { options: Option[]; onChange: (op
   const update = (id: string, patch: Partial<Option>) => onChange(options.map((entry) => (entry.id === id ? { ...entry, ...patch } : entry)));
   const add = () => {
     if (!name.trim()) return;
-    const colors = Object.keys(labelColors) as LabelColor[];
-    onChange([...options, { id: localId(), name: name.trim(), color: colors[options.length % colors.length]! }]);
+    onChange([...options, { id: localId(), name: name.trim(), color: LABEL_COLORS[options.length % LABEL_COLORS.length]! }]);
     setName("");
   };
 

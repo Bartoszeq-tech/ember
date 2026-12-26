@@ -3,31 +3,33 @@
 import { useState } from "react";
 import { LABEL_COLORS, LABEL_NAME_MAX_LENGTH, type CardFeatureSettings, type LabelColor } from "@ember/contracts";
 import { CheckIcon, PencilIcon, PlusIcon, SearchIcon, TagIcon, Trash2Icon } from "lucide-react";
+import { CustomColorPicker } from "@/components/shared/custom-color-picker";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 import { useFeatureSettings } from "../content/use-board-data";
-import { labelColors, localId } from "./colors";
+import { labelPaint, localId } from "./colors";
 import { LabelsSettings } from "./labels-settings";
 import { defineCardFeatureUI } from "./types";
 
 type Label = CardFeatureSettings<"labels">["labels"][number];
 
 export function LabelChip({ label, size = "default", className }: { label: Label; size?: "sm" | "default"; className?: string }) {
-  const color = labelColors[label.color];
+  const color = labelPaint(label.color);
   if (!label.name) {
-    return <span title={`${color.label} label`} className={cn("inline-block shrink-0 rounded-full", color.solid, size === "sm" ? "h-2 w-9" : "h-5 w-12", className)} />;
+    return <span title={`${color.label} label`} className={cn("inline-block shrink-0 rounded-full", color.solid.className, size === "sm" ? "h-2 w-9" : "h-5 w-12", className)} style={color.solid.style} />;
   }
   return (
     <span
       title={label.name}
       className={cn(
         "inline-flex max-w-full items-center truncate rounded font-medium",
-        color.solid,
+        color.solid.className,
         size === "sm" ? "h-4 px-1.5 text-[0.6875rem] leading-4" : "h-6 px-2 text-xs",
         className,
       )}
+      style={color.solid.style}
     >
       <span className="truncate">{label.name}</span>
     </span>
@@ -36,25 +38,28 @@ export function LabelChip({ label, size = "default", className }: { label: Label
 
 export function ColorPicker({ value, onChange, className }: { value: LabelColor; onChange: (color: LabelColor) => void; className?: string }) {
   return (
-    <div role="radiogroup" aria-label="Colour" className={cn("grid grid-cols-5 gap-1.5", className)}>
-      {LABEL_COLORS.map((color) => (
-        <button
-          key={color}
-          type="button"
-          role="radio"
-          aria-checked={value === color}
-          aria-label={labelColors[color].label}
-          title={labelColors[color].label}
-          onClick={() => onChange(color)}
-          className={cn(
-            "flex h-7 items-center justify-center rounded-md outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
-            labelColors[color].solid,
-            value === color && "ring-2 ring-foreground ring-offset-1 ring-offset-background",
-          )}
-        >
-          {value === color && <CheckIcon className="size-3.5" />}
-        </button>
-      ))}
+    <div className="grid gap-2">
+      <div role="radiogroup" aria-label="Colour" className={cn("grid grid-cols-5 gap-1.5", className)}>
+        {LABEL_COLORS.map((color) => (
+          <button
+            key={color}
+            type="button"
+            role="radio"
+            aria-checked={value === color}
+            aria-label={labelPaint(color).label}
+            title={labelPaint(color).label}
+            onClick={() => onChange(color)}
+            className={cn(
+              "flex h-7 items-center justify-center rounded-md outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+              labelPaint(color).solid.className,
+              value === color && "ring-2 ring-foreground ring-offset-1 ring-offset-background",
+            )}
+          >
+            {value === color && <CheckIcon className="size-3.5" />}
+          </button>
+        ))}
+      </div>
+      <CustomColorPicker value={value} onChange={onChange} />
     </div>
   );
 }
@@ -107,7 +112,7 @@ function LabelManager({ selected, onToggle, canEdit }: { selected?: string[]; on
   const labels = settings?.labels ?? [];
   const [query, setQuery] = useState("");
   const [editing, setEditing] = useState<Label | null>(null);
-  const shown = labels.filter((label) => label.name.toLowerCase().includes(query.trim().toLowerCase()) || labelColors[label.color].label.toLowerCase().includes(query.trim().toLowerCase()));
+  const shown = labels.filter((label) => label.name.toLowerCase().includes(query.trim().toLowerCase()) || labelPaint(label.color).label.toLowerCase().includes(query.trim().toLowerCase()));
 
   if (editing) {
     const exists = labels.some((label) => label.id === editing.id);
@@ -156,7 +161,7 @@ function LabelManager({ selected, onToggle, canEdit }: { selected?: string[]; on
                 </span>
               )}
               {canEdit && (
-                <Button variant="ghost" size="icon-xs" aria-label={`Edit ${label.name || labelColors[label.color].label} label`} onClick={() => setEditing(label)}>
+                <Button variant="ghost" size="icon-xs" aria-label={`Edit ${label.name || labelPaint(label.color).label} label`} onClick={() => setEditing(label)}>
                   <PencilIcon />
                 </Button>
               )}

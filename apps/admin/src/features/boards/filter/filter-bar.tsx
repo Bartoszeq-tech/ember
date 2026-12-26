@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
-import { labelColors } from "../card-features/colors";
+import { labelPaint } from "../card-features/colors";
 import { useCustomFields } from "../card-features/custom-fields";
 import { LabelChip } from "../card-features/labels";
 import { useBoardMembers, useFeatureSettings } from "../content/use-board-data";
@@ -152,7 +152,7 @@ export function FilterBar({ archive = false }: { archive?: boolean }) {
                 {labels.map((label) => (
                   <Choice
                     key={label.id}
-                    label={label.name || `${labelColors[label.color].label} label`}
+                    label={label.name || `${labelPaint(label.color).label} label`}
                     on={filter.labels.includes(label.id)}
                     onClick={() => set("labels", toggle(filter.labels, label.id))}
                   >
@@ -182,7 +182,7 @@ export function FilterBar({ archive = false }: { archive?: boolean }) {
                       on={picked.includes(option.id)}
                       onClick={() => set("fields", { ...filter.fields, [field.id]: toggle(picked, option.id) })}
                     >
-                      <span className={cn("rounded px-1.5 py-0.5 text-xs font-medium", labelColors[option.color].soft)}>{option.name}</span>
+                      <span className={cn("rounded px-1.5 py-0.5 text-xs font-medium", labelPaint(option.color).soft.className)} style={labelPaint(option.color).soft.style}>{option.name}</span>
                     </Choice>
                   ))}
                 </Group>

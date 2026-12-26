@@ -9,6 +9,7 @@ import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@/compone
 import { Spinner } from "@/components/ui/spinner";
 import { getErrorMessage } from "@/trpc/errors";
 import { formatMegabytes, uploadImage, validateImage } from "@/lib/uploads";
+import type { Paint } from "@/lib/colors";
 import { cn } from "@/lib/utils";
 
 type ImageUploadProps = {
@@ -19,11 +20,11 @@ type ImageUploadProps = {
   onChange: (assetId: string | null) => Promise<unknown>;
   disabled?: boolean;
   // Background of the drop area while no image is set, e.g. the color the image will sit on
-  emptyClassName?: string;
+  emptyPaint?: Paint;
   className?: string;
 };
 
-export function ImageUpload({ purpose, targetId, value, onChange, disabled, emptyClassName, className }: ImageUploadProps) {
+export function ImageUpload({ purpose, targetId, value, onChange, disabled, emptyPaint, className }: ImageUploadProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [pending, setPending] = useState(false);
   const [dragging, setDragging] = useState(false);
@@ -74,10 +75,10 @@ export function ImageUpload({ purpose, targetId, value, onChange, disabled, empt
           setDragging(false);
           handleFile(event.dataTransfer.files[0]);
         }}
-        style={{ aspectRatio: `${spec.width} / ${spec.height}` }}
+        style={{ aspectRatio: `${spec.width} / ${spec.height}`, ...(!value && emptyPaint?.style) }}
         className={cn(
           "group/upload relative isolate flex w-full items-center justify-center overflow-hidden rounded-xl bg-muted ring-1 ring-foreground/10 transition-shadow outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed",
-          !value && emptyClassName,
+          !value && emptyPaint?.className,
           dragging && "ring-2 ring-primary",
         )}
         aria-label={value ? "Replace image" : "Upload image"}
@@ -90,7 +91,7 @@ export function ImageUpload({ purpose, targetId, value, onChange, disabled, empt
           <span
             className={cn(
               "absolute inset-2 -z-10 rounded-lg border-2 border-dashed transition-colors",
-              emptyClassName
+              emptyPaint
                 ? "border-white/60 bg-black/10 group-enabled/upload:group-hover/upload:bg-black/20"
                 : "border-foreground/15 group-enabled/upload:group-hover/upload:border-foreground/30",
             )}
@@ -100,7 +101,7 @@ export function ImageUpload({ purpose, targetId, value, onChange, disabled, empt
         <span
           className={cn(
             "flex flex-col items-center gap-1.5 text-center text-sm font-medium transition-opacity",
-            value || emptyClassName ? "text-white drop-shadow" : "text-muted-foreground",
+            value || emptyPaint ? "text-white drop-shadow" : "text-muted-foreground",
             value && "opacity-0 group-enabled/upload:group-hover/upload:opacity-100 group-focus-visible/upload:opacity-100",
             (dragging || pending) && "opacity-100",
           )}

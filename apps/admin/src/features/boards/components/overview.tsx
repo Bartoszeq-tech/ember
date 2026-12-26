@@ -22,7 +22,7 @@ import { boardPath, boardsPath } from "@/config/navigation";
 import { cn } from "@/lib/utils";
 import { trpc } from "@/trpc/client";
 import type { RouterOutputs } from "@/trpc/types";
-import { boardColors } from "../board-styles";
+import { boardPaint } from "../board-styles";
 import { dueKey, formatDue, localDay, relativeDay } from "../card-features/dates";
 import { isOverdue, statusStyles, useMinute, type DueDate } from "../card-features/due-date";
 import { BoardTile } from "./boards-grid";
@@ -148,7 +148,7 @@ function AssignedRow({ card }: { card: AssignedCard }) {
         href={`${boardPath(card.board.id)}?card=${card.id}`}
         className="group/row flex items-center gap-3 rounded-lg px-2 py-2 outline-none transition-colors hover:bg-muted/60 focus-visible:ring-3 focus-visible:ring-ring/50"
       >
-        <span aria-hidden className={cn("h-8 w-1 shrink-0 rounded-full", boardColors[card.board.color as BoardColor]?.swatch ?? "bg-muted")} />
+        <span aria-hidden className={cn("h-8 w-1 shrink-0 rounded-full", boardPaint(card.board.color).swatch.className)} style={boardPaint(card.board.color).swatch.style} />
         <span className="grid min-w-0 flex-1 gap-0.5 leading-tight">
           <span className="truncate text-sm font-medium">{card.title}</span>
           <span className="truncate text-xs text-muted-foreground">

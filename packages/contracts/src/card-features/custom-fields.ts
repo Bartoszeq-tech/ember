@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { defineCardFeature, LOCAL_ID_PATTERN } from "./define.js";
-import { LABEL_COLORS } from "./labels.js";
+import { labelColor } from "./labels.js";
 
 export const CUSTOM_FIELD_TYPES = ["text", "number", "select", "checkbox", "date"] as const;
 export type CustomFieldType = (typeof CUSTOM_FIELD_TYPES)[number];
@@ -17,7 +17,7 @@ export const customFieldDefinition = z.object({
   type: z.enum(CUSTOM_FIELD_TYPES),
   // Choices of a "select" field; ignored by the other types
   options: z
-    .array(z.object({ id: localId, name: z.string().trim().min(1).max(CUSTOM_FIELD_NAME_MAX_LENGTH), color: z.enum(LABEL_COLORS) }))
+    .array(z.object({ id: localId, name: z.string().trim().min(1).max(CUSTOM_FIELD_NAME_MAX_LENGTH), color: labelColor }))
     .max(MAX_CUSTOM_FIELD_OPTIONS),
   // Whether a "date" field also takes a time; times saved while it was on are kept when it's turned off
   includeTime: z.boolean().optional(),

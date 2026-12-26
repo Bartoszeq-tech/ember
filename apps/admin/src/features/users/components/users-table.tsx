@@ -9,7 +9,7 @@ import { userPath } from "@/config/navigation";
 import { Badge } from "@/components/ui/badge";
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@/components/ui/popover";
 import { RoleBadge } from "@/features/roles/components/role-badge";
-import { roleColors } from "@/features/roles/role-colors";
+import { rolePaint } from "@/features/roles/role-colors";
 import { cn } from "@/lib/utils";
 import { trpc } from "@/trpc/client";
 import type { RouterOutputs } from "@/trpc/types";
@@ -59,7 +59,7 @@ function RolesCell({ roles }: { roles: UserRole[] }) {
         <Badge variant="outline" className="gap-2 hover:bg-muted">
           <span aria-hidden className="flex -space-x-0.5">
             {colors.map((color) => (
-              <span key={color} className={cn("size-2 rounded-full ring-2 ring-background", roleColors[color].swatch)} />
+              <span key={color} className={cn("size-2 rounded-full ring-2 ring-background", rolePaint(color).swatch.className)} style={rolePaint(color).swatch.style} />
             ))}
           </span>
           {roles.length} roles

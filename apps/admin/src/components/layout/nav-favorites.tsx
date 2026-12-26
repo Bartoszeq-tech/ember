@@ -2,10 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { BoardColor } from "@ember/contracts";
 import { SidebarGroup, SidebarGroupLabel, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "@/components/ui/sidebar";
 import { boardPath, isNavItemActive } from "@/config/navigation";
-import { boardColors } from "@/features/boards/board-styles";
+import { boardPaint } from "@/features/boards/board-styles";
 import { cn } from "@/lib/utils";
 import { trpc } from "@/trpc/client";
 
@@ -25,7 +24,8 @@ export function NavFavorites() {
               {/* The initial tells boards apart when the sidebar is collapsed to icons */}
               <span
                 aria-hidden
-                className={cn("flex size-4 shrink-0 items-center justify-center rounded text-[0.625rem] leading-none font-semibold text-white", boardColors[board.color as BoardColor]?.swatch ?? "bg-muted-foreground")}
+                className={cn("flex size-4 shrink-0 items-center justify-center rounded text-[0.625rem] leading-none font-semibold text-white", boardPaint(board.color).swatch.className)}
+                style={boardPaint(board.color).swatch.style}
               >
                 {[...board.name][0]?.toUpperCase()}
               </span>

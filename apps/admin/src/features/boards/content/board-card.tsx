@@ -7,7 +7,7 @@ import { CSS } from "@dnd-kit/utilities";
 import { cn } from "@/lib/utils";
 import type { CardData } from "@/trpc/types";
 import { CardFaceBadges, CardFacesTop } from "../card-features/card-faces";
-import { coverClasses } from "../card-features/cover";
+import { coverPaint } from "../card-features/cover";
 import { useBoardFilter } from "../filter/board-filter";
 import { CardActivity } from "../live/presence";
 import { isTemp, useBoardContent } from "./board-content-provider";
@@ -19,8 +19,9 @@ export const cardClassName =
 
 // Static look of a card, used for the copy that follows the pointer while dragging
 export function CardPreview({ card }: { card: CardData }) {
+  const cover = coverPaint(card.faces.cover).card;
   return (
-    <div className={cn(cardClassName, "w-68 rotate-2 cursor-grabbing shadow-lg ring-primary/40", coverClasses(card.faces.cover).card)}>
+    <div className={cn(cardClassName, "w-68 rotate-2 cursor-grabbing shadow-lg ring-primary/40", cover?.className)} style={cover?.style}>
       <CardFront card={card} />
     </div>
   );
@@ -29,10 +30,10 @@ export function CardPreview({ card }: { card: CardData }) {
 // Cover, title and badges. The done check shows on done cards, and on hover for people who can change it.
 // A full cover shows only the title, like the card's name painted on it
 export function CardFront({ card, onDoneChange }: { card: CardData; onDoneChange?: (done: boolean) => void }) {
-  const cover = coverClasses(card.faces.cover);
+  const cover = coverPaint(card.faces.cover);
   return (
     <>
-      {cover.band && <span aria-hidden className={cn("-mx-3 -mt-2 mb-2 block h-8", cover.band)} />}
+      {cover.band && <span aria-hidden className={cn("-mx-3 -mt-2 mb-2 block h-8", cover.band.className)} style={cover.band.style} />}
       {!cover.full && <CardFacesTop faces={card.faces} card={card} />}
       <span className="flex items-start">
         <span
@@ -62,6 +63,7 @@ export function CardFront({ card, onDoneChange }: { card: CardData; onDoneChange
 export function BoardCard({ card }: { card: CardData }) {
   const { canEdit, openCard, actions } = useBoardContent();
   const pending = isTemp(card.id);
+  const cover = coverPaint(card.faces.cover);
   // Positions are counted over all cards, so moving waits until the filter is cleared
   const { active: filtering } = useBoardFilter();
 
@@ -98,11 +100,12 @@ export function BoardCard({ card }: { card: CardData }) {
         className={cn(
           cardClassName,
           "cursor-pointer outline-none transition-[box-shadow,opacity] hover:ring-primary/40 focus-visible:ring-3 focus-visible:ring-ring/50",
-          coverClasses(card.faces.cover).card,
-          coverClasses(card.faces.cover).full && "hover:ring-2",
+          cover.card?.className,
+          cover.full && "hover:ring-2",
           pending && "cursor-default opacity-60",
           isDragging && "opacity-35",
         )}
+        style={cover.card?.style}
       >
         <CardFront card={card} onDoneChange={canEdit && !pending ? (done) => void actions.setCardDone(card.id, done) : undefined} />
       </div>

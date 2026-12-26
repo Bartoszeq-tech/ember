@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { colorFrom, type CustomColor } from "./colors.js";
 import { objectId } from "./common.js";
 
 // Ordered around the color wheel, then the neutrals; the order is how pickers show them
@@ -20,7 +21,8 @@ export const BOARD_COLORS = [
   "slate",
   "stone",
 ] as const;
-export type BoardColor = (typeof BOARD_COLORS)[number];
+export type BoardColor = (typeof BOARD_COLORS)[number] | CustomColor;
+export const boardColor = colorFrom(BOARD_COLORS);
 export const DEFAULT_BOARD_COLOR: BoardColor = "orange";
 
 // Ordered from least to most access: observers can only look, members can work on the board, admins also manage it
@@ -52,12 +54,12 @@ const boardName = z
 
 export const createBoardInput = z.object({
   name: boardName,
-  color: z.enum(BOARD_COLORS),
+  color: boardColor,
 });
 
 export const updateBoardInput = z.object({
   name: boardName.optional(),
-  color: z.enum(BOARD_COLORS).optional(),
+  color: boardColor.optional(),
   // Id of an asset uploaded through POST /uploads with purpose "board.banner", or null to remove the banner
   banner: objectId.nullable().optional(),
 });

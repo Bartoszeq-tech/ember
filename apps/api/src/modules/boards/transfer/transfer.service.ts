@@ -1,9 +1,9 @@
 import { ObjectId } from "mongodb";
 import { z } from "zod";
 import {
-  BOARD_COLORS,
   BOARD_NAME_MAX_LENGTH,
   BOARD_ROLES,
+  boardColor,
   CARD_TITLE_MAX_LENGTH,
   DEFAULT_BOARD_COLOR,
   LIST_NAME_MAX_LENGTH,
@@ -13,7 +13,6 @@ import {
   readBoardFeatureSettings,
   readCardFeatures,
   SECTION_NAME_MAX_LENGTH,
-  type BoardColor,
   type BoardImportResult,
   type BoardRole,
   type CardFeatures,
@@ -361,9 +360,7 @@ export async function importBoard(file: Buffer, { userId, restoreMembers }: Impo
       cardFeatures.push(await importFeatures(card, card.id.toString()));
     }
 
-    const color = (BOARD_COLORS as readonly string[]).includes(manifest.board.color ?? "")
-      ? (manifest.board.color as BoardColor)
-      : DEFAULT_BOARD_COLOR;
+    const color = boardColor.catch(DEFAULT_BOARD_COLOR).parse(manifest.board.color);
 
     const board = await withTransaction(async () => {
       const board = await new BoardModel({

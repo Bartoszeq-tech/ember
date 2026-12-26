@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { LABEL_NAME_MAX_LENGTH, MAX_LABELS_PER_BOARD, type CardFeatureSettings, type LabelColor } from "@ember/contracts";
+import { LABEL_COLORS, LABEL_NAME_MAX_LENGTH, MAX_LABELS_PER_BOARD, type CardFeatureSettings, type LabelColor } from "@ember/contracts";
 import { ChevronRightIcon, PlusIcon, SearchIcon, TagIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { plural } from "../content/confirm-delete-dialog";
 import { useBoardCardFaces, useFeatureSettings } from "../content/use-board-data";
-import { labelColors, localId } from "./colors";
+import { labelPaint, localId } from "./colors";
 import { ColorPicker, LabelChip } from "./labels";
 import { ConfirmDeleteButton, settingsListClassName } from "./settings-parts";
 
@@ -104,7 +104,7 @@ export function LabelsSettings({ canEdit }: { canEdit: boolean }) {
   const full = labels.length >= MAX_LABELS_PER_BOARD;
 
   const needle = query.trim().toLowerCase();
-  const shown = labels.filter((label) => label.name.toLowerCase().includes(needle) || labelColors[label.color].label.toLowerCase().includes(needle));
+  const shown = labels.filter((label) => label.name.toLowerCase().includes(needle) || labelPaint(label.color).label.toLowerCase().includes(needle));
 
   function save(label: Label) {
     saveSettings({ labels: creating ? [...labels, label] : labels.map((entry) => (entry.id === label.id ? label : entry)) });
@@ -117,7 +117,7 @@ export function LabelsSettings({ canEdit }: { canEdit: boolean }) {
   // Starts a new label, named after the search when there is one, in the first colour not used yet
   function startNew() {
     const usedColors = new Set(labels.map((label) => label.color));
-    const color = (Object.keys(labelColors) as LabelColor[]).find((entry) => !usedColors.has(entry)) ?? "blue";
+    const color = LABEL_COLORS.find((entry) => !usedColors.has(entry)) ?? "blue";
     setEditing({ id: localId(), name: query.trim(), color });
     setQuery("");
   }
@@ -193,7 +193,7 @@ export function LabelsSettings({ canEdit }: { canEdit: boolean }) {
                 <button
                   type="button"
                   onClick={() => setEditing(label)}
-                  aria-label={`Edit ${label.name || labelColors[label.color].label} label`}
+                  aria-label={`Edit ${label.name || labelPaint(label.color).label} label`}
                   className="group/row flex w-full items-center gap-3 px-3 py-2 text-left outline-none transition-colors hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset"
                 >
                   {content}

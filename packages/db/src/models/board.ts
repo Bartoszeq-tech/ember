@@ -1,10 +1,10 @@
-import { BOARD_COLORS, DEFAULT_BOARD_COLOR } from "@ember/contracts";
+import { boardColor, DEFAULT_BOARD_COLOR } from "@ember/contracts";
 import { Schema, model, type InferSchemaType } from "mongoose";
 
 const boardSchema = new Schema(
   {
     name: { type: String, required: true },
-    color: { type: String, enum: BOARD_COLORS, default: DEFAULT_BOARD_COLOR },
+    color: { type: String, default: DEFAULT_BOARD_COLOR, validate: (value: unknown) => boardColor.safeParse(value).success },
     // Optional cover image; the color still shows while it loads and when it's removed
     banner: { type: Schema.Types.ObjectId, ref: "Asset", default: null },
     // Board-wide settings of card features (its labels, custom field definitions, …), keyed by feature;

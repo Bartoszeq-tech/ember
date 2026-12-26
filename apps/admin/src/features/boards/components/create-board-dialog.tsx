@@ -24,7 +24,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { boardPath } from "@/config/navigation";
 import { cn } from "@/lib/utils";
 import { trpc } from "@/trpc/client";
-import { boardColors } from "../board-styles";
+import { boardPaint } from "../board-styles";
 import { BoardColorPicker } from "./board-color-picker";
 
 const FORM_ID = "create-board-form";
@@ -40,6 +40,8 @@ export function CreateBoardDialog({ trigger, children }: { trigger: React.ReactE
     defaultValues: { name: "", color: DEFAULT_BOARD_COLOR },
   });
   const [name, color] = useWatch({ control: form.control, name: ["name", "color"] });
+
+  const { background } = boardPaint(color);
 
   const createBoard = trpc.boards.create.useMutation({
     onSuccess: async (board) => {
@@ -69,7 +71,8 @@ export function CreateBoardDialog({ trigger, children }: { trigger: React.ReactE
 
         <div
           aria-hidden
-          className={cn("flex h-24 items-end rounded-xl p-3 text-white shadow-inner", boardColors[color].background)}
+          className={cn("flex h-24 items-end rounded-xl p-3 text-white shadow-inner", background.className)}
+          style={background.style}
         >
           <span className="truncate font-heading text-lg font-semibold drop-shadow-sm">{name.trim() || "Board name"}</span>
         </div>

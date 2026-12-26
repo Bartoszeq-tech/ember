@@ -12,7 +12,7 @@ import { formatRelative } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { trpc } from "@/trpc/client";
 import type { ArchivedCard } from "@/trpc/types";
-import { coverClasses } from "../card-features/cover";
+import { coverPaint } from "../card-features/cover";
 import { CardFront, cardClassName } from "../content/board-card";
 import { useBoardContent } from "../content/board-content-provider";
 import { plural } from "../content/confirm-delete-dialog";
@@ -72,7 +72,7 @@ function groupCards(cards: ArchivedCard[], sort: Sort, groupBy: GroupBy): Group[
 function ArchivedTile({ card }: { card: ArchivedCard }) {
   const { canEdit, openCard, actions } = useBoardContent();
   const [restoring, setRestoring] = useState(false);
-  const cover = coverClasses(card.faces.cover);
+  const cover = coverPaint(card.faces.cover);
 
   async function restore() {
     setRestoring(true);
@@ -86,7 +86,8 @@ function ArchivedTile({ card }: { card: ArchivedCard }) {
         type="button"
         aria-label={`Open ${card.title}`}
         onClick={() => openCard(card.id)}
-        className={cn(cardClassName, "cursor-pointer outline-none transition-[box-shadow] hover:ring-primary/40 focus-visible:ring-3 focus-visible:ring-ring/50", cover.card, cover.full && "hover:ring-2")}
+        className={cn(cardClassName, "cursor-pointer outline-none transition-[box-shadow] hover:ring-primary/40 focus-visible:ring-3 focus-visible:ring-ring/50", cover.card?.className, cover.full && "hover:ring-2")}
+        style={cover.card?.style}
       >
         <CardFront card={card} />
       </button>

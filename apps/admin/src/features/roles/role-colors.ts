@@ -1,4 +1,5 @@
-import type { RoleColor } from "@ember/contracts";
+import { isCustomColor, ROLE_COLORS, type RoleColor } from "@ember/contracts";
+import { customColorLabel, customPaints, type Paint } from "@/lib/colors";
 
 export type { RoleColor };
 
@@ -8,7 +9,7 @@ type RoleColorClasses = {
   swatch: string;
 };
 
-export const roleColors = {
+const roleColors: Record<(typeof ROLE_COLORS)[number], RoleColorClasses> = {
   slate: {
     label: "Slate",
     badge: "border-slate-500/25 bg-slate-500/10 text-slate-700 dark:text-slate-300",
@@ -69,6 +70,11 @@ export const roleColors = {
     badge: "border-pink-500/25 bg-pink-500/10 text-pink-700 dark:text-pink-400",
     swatch: "bg-pink-500",
   },
-} satisfies Record<RoleColor, RoleColorClasses>;
+};
 
-export const roleColorKeys = Object.keys(roleColors) as RoleColor[];
+// How a role's color looks, from the palette or custom
+export function rolePaint(color: string): { label: string; badge: Paint; swatch: Paint } {
+  if (isCustomColor(color)) return { label: customColorLabel(color), badge: customPaints.softOutlined(color), swatch: customPaints.solid(color) };
+  const { label, badge, swatch } = roleColors[color as keyof typeof roleColors] ?? roleColors.slate;
+  return { label, badge: { className: badge }, swatch: { className: swatch } };
+}

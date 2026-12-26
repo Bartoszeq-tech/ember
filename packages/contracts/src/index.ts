@@ -102,6 +102,7 @@ export {
   BOARD_COLORS,
   BOARD_NAME_MAX_LENGTH,
   BOARD_ROLES,
+  boardColor,
   createBoardInput,
   DEFAULT_BOARD_COLOR,
   MAX_BOARD_IMPORT_BYTES,
@@ -115,6 +116,7 @@ export {
   type UpdateBoardInput,
   type UpdateBoardMemberInput,
 } from "./boards.js";
+export { isCustomColor, type CustomColor } from "./colors.js";
 export { objectId, objectIdPattern } from "./common.js";
 export {
   DEFAULT_ACCESS_SETTINGS,
@@ -147,6 +149,7 @@ export {
   ALL_PERMISSIONS,
   DEFAULT_ROLE_COLOR,
   ROLE_COLORS,
+  roleColor,
   roleInput,
   type RoleColor,
   type RoleInput,
