@@ -125,6 +125,7 @@ function useSync(boardId: string) {
     if (board) {
       void utils.boards.byId.invalidate(key);
       void utils.boards.list.invalidate();
+      void utils.boards.others.invalidate();
     }
   }, [utils, key]);
 

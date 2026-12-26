@@ -74,7 +74,7 @@ function SectionHeading({ children, count }: { children: React.ReactNode; count?
 
 function useInvalidateBoard(boardId: string) {
   const utils = trpc.useUtils();
-  return () => Promise.all([utils.boards.byId.invalidate({ id: boardId }), utils.boards.list.invalidate(), utils.boards.memberCandidates.invalidate()]);
+  return () => Promise.all([utils.boards.byId.invalidate({ id: boardId }), utils.boards.list.invalidate(), utils.boards.others.invalidate(), utils.boards.memberCandidates.invalidate()]);
 }
 
 type MemberRowProps = {

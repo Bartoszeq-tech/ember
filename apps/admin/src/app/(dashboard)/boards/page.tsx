@@ -13,7 +13,7 @@ export default function BoardsPage() {
     <>
       <PageHeader
         title="Boards"
-        description="Boards you're a member of."
+        description="Open a board or create a new one."
         actions={
           <>
             <ImportBoardDialog trigger={<Button variant="outline" />}>

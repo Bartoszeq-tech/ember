@@ -29,7 +29,7 @@ function useLeaveBoardPage() {
   const utils = trpc.useUtils();
   return async () => {
     router.push(boardsPath);
-    await utils.boards.list.invalidate();
+    await Promise.all([utils.boards.list.invalidate(), utils.boards.others.invalidate()]);
   };
 }
 

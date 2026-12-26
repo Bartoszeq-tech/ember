@@ -68,29 +68,41 @@ async function loadProfiles(ids: string[]): Promise<Map<string, UserProfile>> {
   );
 }
 
-// Boards the user belongs to, most recently changed first, with a few member avatars for the tiles
+// Boards as tiles: most recently changed first, with a few member avatars
+async function loadTiles(filter: Record<string, unknown>) {
+  const boards = await BoardModel.find(filter).sort({ updatedAt: -1 }).populate(BANNER).lean<BoardDoc[]>();
+  const members = await BoardMemberModel.find({ board: { $in: boards.map((board) => board._id) } }, "board userId").sort({ createdAt: 1 }).lean();
+  const byBoard = new Map<string, string[]>();
+  for (const member of members) {
+    const key = String(member.board);
+    const userIds = byBoard.get(key);
+    if (userIds) userIds.push(member.userId);
+    else byBoard.set(key, [member.userId]);
+  }
+  const shown = (board: BoardDoc) => (byBoard.get(String(board._id)) ?? []).slice(0, 5);
+  const profiles = await loadProfiles(boards.flatMap(shown));
+
+  return boards.map((board) => ({
+    ...toBoardDto(board),
+    memberCount: byBoard.get(String(board._id))?.length ?? 0,
+    members: shown(board).flatMap((userId) => profiles.get(userId) ?? []),
+  }));
+}
+
+// Boards the user belongs to
 export async function listBoards(userId: string) {
   const memberships = await BoardMemberModel.find({ userId }, "board role favorite").lean();
-  const boardIds = memberships.map((membership) => membership.board);
-  const [boards, members] = await Promise.all([
-    BoardModel.find({ _id: { $in: boardIds } }).sort({ updatedAt: -1 }).populate(BANNER).lean<BoardDoc[]>(),
-    BoardMemberModel.find({ board: { $in: boardIds } }, "board userId").sort({ createdAt: 1 }).lean(),
-  ]);
-  const profiles = await loadProfiles(members.map((member) => member.userId));
+  const tiles = await loadTiles({ _id: { $in: memberships.map((membership) => membership.board) } });
   const roles = new Map(memberships.map((membership) => [String(membership.board), membership.role as BoardRole]));
 
   const favorites = new Set(memberships.filter((membership) => membership.favorite).map((membership) => String(membership.board)));
 
-  return boards.map((board) => {
-    const boardMembers = members.filter((member) => String(member.board) === String(board._id));
-    return {
-      ...toBoardDto(board),
-      role: roles.get(String(board._id))!,
-      favorite: favorites.has(String(board._id)),
-      memberCount: boardMembers.length,
-      members: boardMembers.slice(0, 5).flatMap((member) => profiles.get(member.userId) ?? []),
-    };
-  });
+  return tiles.map((tile) => ({ ...tile, role: roles.get(tile.id)!, favorite: favorites.has(tile.id) }));
+}
+
+// Every board the user doesn't belong to, for people who manage all of them
+export async function listOtherBoards(userId: string) {
+  return loadTiles({ _id: { $nin: await BoardMemberModel.distinct("board", { userId }) } });
 }
 
 export async function getBoard(board: BoardDoc, access: { role: BoardRole; member: boolean; favorite: boolean }) {

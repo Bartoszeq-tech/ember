@@ -5,6 +5,7 @@ export type RouterInputs = inferRouterInputs<AppRouter>;
 export type RouterOutputs = inferRouterOutputs<AppRouter>;
 
 export type BoardSummary = RouterOutputs["boards"]["list"][number];
+export type OtherBoardSummary = RouterOutputs["boards"]["others"][number];
 export type BoardDetail = RouterOutputs["boards"]["byId"];
 export type BoardMemberDetail = BoardDetail["members"][number];
 export type BoardContent = RouterOutputs["boards"]["content"];

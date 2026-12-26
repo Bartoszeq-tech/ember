@@ -5,9 +5,10 @@ import { PlusIcon, StarIcon } from "lucide-react";
 import { ErrorAlert } from "@/components/shared/error-alert";
 import { Skeleton } from "@/components/ui/skeleton";
 import { boardPath } from "@/config/navigation";
+import { usePermission } from "@/features/access/hooks/use-permissions";
 import { cn } from "@/lib/utils";
 import { trpc } from "@/trpc/client";
-import type { BoardSummary } from "@/trpc/types";
+import type { BoardSummary, OtherBoardSummary } from "@/trpc/types";
 import { boardRoles } from "../board-styles";
 import { BoardBackground } from "./board-background";
 import { FavoriteButton } from "./favorite-button";
@@ -18,7 +19,9 @@ const tileClassName = "flex h-32 flex-col justify-between rounded-xl p-3.5 outli
 
 const gridClassName = "grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4";
 
-export function BoardTile({ board }: { board: BoardSummary }) {
+// Boards the user isn't a member of have no role or star
+export function BoardTile({ board }: { board: BoardSummary | OtherBoardSummary }) {
+  const own = "role" in board ? board : null;
   return (
     // The star sits beside the link, not in it: a button inside a link isn't valid
     <div className="group/tile relative">
@@ -35,19 +38,48 @@ export function BoardTile({ board }: { board: BoardSummary }) {
             avatarClassName="size-6"
             className="[&>span]:ring-white/40"
           />
-          {board.role !== "member" && (
-            <span className="rounded-md bg-black/20 px-1.5 py-0.5 text-[0.6875rem] font-medium">{boardRoles[board.role].label}</span>
+          {own && own.role !== "member" && (
+            <span className="rounded-md bg-black/20 px-1.5 py-0.5 text-[0.6875rem] font-medium">{boardRoles[own.role].label}</span>
           )}
         </span>
       </Link>
-      <FavoriteButton
-        board={board}
-        className={cn(
-          "absolute top-2.5 right-2.5",
-          !board.favorite && "opacity-0 group-hover/tile:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100",
-        )}
-      />
+      {own && (
+        <FavoriteButton
+          board={own}
+          className={cn(
+            "absolute top-2.5 right-2.5",
+            !own.favorite && "opacity-0 group-hover/tile:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100",
+          )}
+        />
+      )}
     </div>
+  );
+}
+
+// Everyone else's boards, for people who may open all of them ("boards.manage")
+function OtherBoards() {
+  const { allowed } = usePermission("boards.manage");
+  const boards = trpc.boards.others.useQuery(undefined, { enabled: allowed });
+
+  if (!allowed) return null;
+  if (boards.error) return <ErrorAlert error={boards.error} />;
+  if (!boards.data?.length) return null;
+  return (
+    <section className="grid gap-3" aria-labelledby="all-other-boards">
+      <div className="grid gap-0.5">
+        <h2 id="all-other-boards" className="text-sm font-semibold">
+          All other boards
+        </h2>
+        <p className="text-sm text-muted-foreground">You&apos;re not a member of these, but your role lets you open and manage them.</p>
+      </div>
+      <ul className={gridClassName}>
+        {boards.data.map((board) => (
+          <li key={board.id}>
+            <BoardTile board={board} />
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
@@ -77,7 +109,7 @@ export function BoardsGrid() {
         </section>
       )}
       <section className="grid gap-3" aria-label="Boards">
-        {favorites.length > 0 && <h2 className="text-sm font-semibold">Other boards</h2>}
+        {favorites.length > 0 && <h2 className="text-sm font-semibold">Your other boards</h2>}
         <ul className={gridClassName}>
           {boards.isPending
             ? Array.from({ length: 4 }, (_, index) => (
@@ -108,6 +140,7 @@ export function BoardsGrid() {
           </li>
         </ul>
       </section>
+      <OtherBoards />
     </div>
   );
 }

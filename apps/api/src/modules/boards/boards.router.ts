@@ -10,7 +10,7 @@ import {
   updateBoardMemberInput,
 } from "@ember/contracts";
 import { router } from "../../core/trpc/init.js";
-import { protectedProcedure } from "../../core/trpc/procedures.js";
+import { permissionProcedure, protectedProcedure } from "../../core/trpc/procedures.js";
 import type { BoardEvent } from "@ember/contracts";
 import { TRPCError } from "@trpc/server";
 import { shutdownSignal } from "../../core/lifecycle.js";
@@ -28,6 +28,7 @@ import {
   getBoard,
   listBoards,
   listMemberCandidates,
+  listOtherBoards,
   removeBoardMember,
   setBoardFavorite,
   setBoardFeatureSettings,
@@ -39,6 +40,9 @@ const byId = z.object({ id: objectId });
 
 export const boardsRouter = router({
   list: protectedProcedure.query(({ ctx }) => listBoards(ctx.session.user.id)),
+
+  // Boards the user isn't a member of but can open anyway. Kept apart from their own, which the overview shows too
+  others: permissionProcedure("boards.manage").query(({ ctx }) => listOtherBoards(ctx.session.user.id)),
 
   // Open cards assigned to the signed-in user across their boards, for the overview
   assignedToMe: protectedProcedure.query(({ ctx }) => listAssignedCards(ctx.session.user.id)),

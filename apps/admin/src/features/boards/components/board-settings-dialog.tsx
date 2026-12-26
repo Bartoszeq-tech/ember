@@ -48,7 +48,7 @@ export function BoardSettingsDialog({ board, open, onOpenChange }: BoardSettings
   // The banner placeholder follows the color picked in the form, before it's saved
   const color = form.watch("color");
 
-  const invalidate = () => Promise.all([utils.boards.byId.invalidate({ id: board.id }), utils.boards.list.invalidate()]);
+  const invalidate = () => Promise.all([utils.boards.byId.invalidate({ id: board.id }), utils.boards.list.invalidate(), utils.boards.others.invalidate()]);
 
   // Banner changes are saved as soon as the upload finishes, separately from the form
   const updateBanner = trpc.boards.update.useMutation({ onSuccess: invalidate });
