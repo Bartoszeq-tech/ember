@@ -1,9 +1,9 @@
 import { createHash, randomBytes } from "node:crypto";
 import type { AcceptInvitationInput, CreateInvitationInput } from "@ember/contracts";
-import { InvitationModel, RoleAssignmentModel, RoleModel, withTransaction } from "@ember/db";
+import { BoardMemberModel, BoardModel, InvitationModel, RoleAssignmentModel, RoleModel, withTransaction } from "@ember/db";
 import { audit, currentLog, targets, userActor } from "../../core/audit/index.js";
 import { auth } from "../../core/auth/index.js";
-import { activeFilter, isUsernameTaken } from "../../core/auth/registration.js";
+import { activeFilter, grantInvitedAccess, isUsernameTaken } from "../../core/auth/registration.js";
 import { getAccessSettings, passwordAllowed } from "../../core/auth/settings.js";
 import { env } from "../../core/config/env.js";
 import { sendEmail } from "../../core/email/index.js";
@@ -106,6 +106,8 @@ export async function createInvitation({ sendEmail: shouldEmail, ...input }: Cre
   }
   const roleNames = new Map(roleDocs.map((role) => [String(role._id), role.name]));
 
+  const boards = await BoardModel.find({ _id: { $in: input.boards.map((entry) => entry.boardId) } }, "name").lean();
+
   const { url, fields } = issueToken();
   const invitation = await withTransaction(async () => {
     const created = await new InvitationModel({
@@ -116,6 +118,7 @@ export async function createInvitation({ sendEmail: shouldEmail, ...input }: Cre
       name: input.name,
       locale: input.locale,
       roles: roleIds,
+      boards: input.boards.map(({ boardId, role }) => ({ board: boardId, role })),
       invitedBy: inviterId,
     }).save();
     await audit("invitation.created", {
@@ -123,6 +126,7 @@ export async function createInvitation({ sendEmail: shouldEmail, ...input }: Cre
       meta: {
         name: input.name,
         roles: roleIds.map((id) => ({ type: "role", id, label: roleNames.get(id) ?? null })),
+        ...(boards.length && { boards: boards.map((board) => targets.board(board)) }),
         emailRequested: shouldEmail,
       },
     });
@@ -241,20 +245,22 @@ export async function acceptInvitation({ token, password, ...profile }: AcceptIn
       password: await ctx.password.hash(password),
     });
 
-    // Roles deleted since the invitation was sent are skipped
-    const roleIds = await RoleModel.distinct("_id", { _id: { $in: invitation.roles } });
-    await RoleAssignmentModel.insertMany(roleIds.map((role) => ({ userId: user.id, role })));
+    const boards = await grantInvitedAccess(user.id, invitation);
 
     await invitation.updateOne({ $set: { acceptedUserId: user.id } });
     await audit("invitation.accepted", {
       actor: userActor({ id: user.id, name: user.name, displayUsername: invitation.displayUsername }),
       target: targets.invitation(invitation),
-      meta: { user: targets.user(user) },
+      meta: { user: targets.user(user), ...(boards.length && { boards }) },
     });
     return { email: invitation.email, locale: invitation.locale };
   } catch (error) {
     if (userId) {
-      await Promise.all([ctx.internalAdapter.deleteUser(userId), RoleAssignmentModel.deleteMany({ userId })]);
+      await Promise.all([
+        ctx.internalAdapter.deleteUser(userId),
+        RoleAssignmentModel.deleteMany({ userId }),
+        BoardMemberModel.deleteMany({ userId }),
+      ]);
     }
     await invitation.updateOne({ $set: { status: "pending", acceptedAt: null } });
     throw error;

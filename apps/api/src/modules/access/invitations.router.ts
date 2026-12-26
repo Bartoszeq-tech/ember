@@ -2,6 +2,7 @@ import { z } from "zod";
 import { acceptInvitationInput, createInvitationInput, objectId } from "@ember/contracts";
 import { router } from "../../core/trpc/init.js";
 import { assertCan, permissionProcedure, publicProcedure } from "../../core/trpc/procedures.js";
+import { assertBoardRole, listManagedBoards } from "../boards/boards.access.js";
 import "./access.permissions.js";
 import {
   acceptInvitation,
@@ -20,11 +21,16 @@ const byId = z.object({ id: objectId });
 export const invitationsRouter = router({
   list: viewProcedure.query(() => listInvitations()),
 
+  // Boards the signed-in user can add the people they invite to
+  boardOptions: manageProcedure.query(({ ctx }) => listManagedBoards(ctx.session.user.id)),
+
   create: manageProcedure.input(createInvitationInput).mutation(async ({ ctx, input }) => {
     // Inviting with roles is granting them, so it needs the same permission as assigning one
     if (input.roleIds.length > 0) {
       await assertCan(ctx.session.user, "roles.manage");
     }
+    // The same goes for boards: only their admins can add people
+    await Promise.all(input.boards.map(({ boardId }) => assertBoardRole(ctx.session.user.id, boardId, "admin")));
     return createInvitation(input, ctx.session.user.id);
   }),
 

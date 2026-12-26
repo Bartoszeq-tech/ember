@@ -1,5 +1,6 @@
 import { locales } from "@ember/i18n";
 import { z } from "zod";
+import { BOARD_ROLES } from "./boards.js";
 import { objectId } from "./common.js";
 
 export const USERNAME_MIN_LENGTH = 3;
@@ -30,6 +31,11 @@ export const createInvitationInput = z.object({
   name: displayName,
   locale: z.enum(locales),
   roleIds: z.array(objectId).max(50),
+  // Boards they join as soon as they accept, and as what
+  boards: z
+    .array(z.object({ boardId: objectId, role: z.enum(BOARD_ROLES) }))
+    .max(100, "Pick at most 100 boards")
+    .refine((boards) => new Set(boards.map((entry) => entry.boardId)).size === boards.length, "A board can only be picked once"),
   sendEmail: z.boolean(),
 });
 

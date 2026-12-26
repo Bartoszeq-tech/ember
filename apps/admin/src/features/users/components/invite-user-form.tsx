@@ -24,6 +24,7 @@ import { localeItems } from "@/features/account/components/language-select";
 import { RoleChecklist } from "@/features/roles/components/role-checklist";
 import { hasErrorCode } from "@/trpc/errors";
 import { trpc } from "@/trpc/client";
+import { InviteBoards } from "./invite-boards";
 import { InvitationLinkDialog } from "./invitation-link-dialog";
 
 const FORM_ID = "invite-user-form";
@@ -37,7 +38,7 @@ export function InviteUserForm() {
 
   const form = useForm<CreateInvitationInput>({
     resolver: zodResolver(createInvitationInput),
-    defaultValues: { email: "", username: "", name: "", locale, roleIds: [], sendEmail: true },
+    defaultValues: { email: "", username: "", name: "", locale, roleIds: [], boards: [], sendEmail: true },
   });
 
   const create = trpc.invitations.create.useMutation({
@@ -157,6 +158,22 @@ export function InviteUserForm() {
             </CardContent>
           </Card>
         )}
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Boards</CardTitle>
+            <CardDescription>They join these as soon as they accept. You can pick from the boards you manage.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Controller
+              control={form.control}
+              name="boards"
+              render={({ field, fieldState }) => (
+                <InviteBoards value={field.value} onChange={field.onChange} disabled={create.isPending} error={fieldState.error?.message ?? fieldState.error?.root?.message} />
+              )}
+            />
+          </CardContent>
+        </Card>
 
         <div className="flex justify-end gap-2">
           <Button variant="outline" nativeButton={false} render={<Link href={usersPath} />}>

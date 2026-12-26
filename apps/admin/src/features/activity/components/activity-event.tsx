@@ -22,7 +22,6 @@ import { actionIcons, toneClasses } from "../icons";
 import {
   BoardChip,
   EntityChip,
-  RoleChip,
   useEntityHref,
 } from "./activity-entities";
 import {
@@ -235,13 +234,16 @@ function roleEntries(event: ActivityEvent): EntityRef[] {
   return [role, ...(Array.isArray(roles) ? roles : [])].filter(isEntityRef);
 }
 
-function RoleBadges({ entries }: { entries: EntityRef[] }) {
+// Boards an invitation came with
+const boardEntries = ({ meta }: ActivityEvent): EntityRef[] => (Array.isArray(meta.boards) ? meta.boards.filter(isEntityRef) : []);
+
+function EntityBadges({ entries }: { entries: EntityRef[] }) {
   if (!entries.length) return null;
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      {entries.map((role, index) => (
-        <RoleChip key={index} role={role} />
+      {entries.map((entity, index) => (
+        <EntityChip key={index} entity={entity} />
       ))}
     </div>
   );
@@ -349,8 +351,8 @@ export function ActivityRunRow({ run }: { run: ActivityRun }) {
   const isRun = run.events.length > 1;
   const at = new Date(latest.at);
   const detailsId = `activity-${run.key}`;
-  const roles = roleEntries(latest);
-  const hasBody = open && (latest.changes.length > 0 || roles.length > 0);
+  const entities = [...roleEntries(latest), ...boardEntries(latest)];
+  const hasBody = open && (latest.changes.length > 0 || entities.length > 0);
 
   return (
     <li
@@ -378,7 +380,7 @@ export function ActivityRunRow({ run }: { run: ActivityRun }) {
               ))}
             </ul>
           )}
-          {open && <RoleBadges entries={roles} />}
+          {open && <EntityBadges entries={entities} />}
         </div>
         <div
           className={cn("flex shrink-0 items-center gap-2", hasBody && "h-8")}

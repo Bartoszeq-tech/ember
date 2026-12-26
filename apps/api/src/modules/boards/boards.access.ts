@@ -26,6 +26,14 @@ export async function getBoardAccess(userId: string, boardId: string) {
   return { board, member: memberRole !== null, favorite: membership?.favorite ?? false, role: override ? "admin" : memberRole } as const;
 }
 
+// Boards the user may add people to: the ones they're an admin of, or all of them with "boards.manage"
+export async function listManagedBoards(userId: string) {
+  const everywhere = await can(userId, "boards.manage");
+  const filter = everywhere ? {} : { _id: { $in: await BoardMemberModel.distinct("board", { userId, role: "admin" }) } };
+  const boards = await BoardModel.find(filter, "name color").collation({ locale: "en" }).sort({ name: 1 }).lean();
+  return boards.map((board) => ({ id: String(board._id), name: board.name, color: board.color }));
+}
+
 // Boards the user can't open are reported as missing, so their existence doesn't leak
 export async function assertBoardRole(userId: string, boardId: string, required: BoardRole) {
   const access = await getBoardAccess(userId, boardId);

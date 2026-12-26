@@ -1,3 +1,4 @@
+import { BOARD_ROLES } from "@ember/contracts";
 import { Schema, model, type InferSchemaType } from "mongoose";
 
 const invitationSchema = new Schema(
@@ -9,6 +10,13 @@ const invitationSchema = new Schema(
     name: { type: String, required: true },
     locale: { type: String, required: true },
     roles: [{ type: Schema.Types.ObjectId, ref: "Role" }],
+    boards: [
+      {
+        _id: false,
+        board: { type: Schema.Types.ObjectId, ref: "Board", required: true },
+        role: { type: String, enum: BOARD_ROLES, required: true },
+      },
+    ],
     tokenHash: { type: String, required: true },
     status: { type: String, enum: ["pending", "accepted", "revoked"], default: "pending" },
     expiresAt: { type: Date, required: true },

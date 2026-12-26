@@ -1,7 +1,7 @@
 import type { GenericEndpointContext, User, Where } from "better-auth";
 import { APIError } from "better-auth/api";
 import { USERNAME_MAX_LENGTH, USERNAME_MIN_LENGTH } from "@ember/contracts";
-import { InvitationModel, RoleAssignmentModel, RoleModel } from "@ember/db";
+import { BoardMemberModel, BoardModel, InvitationModel, RoleAssignmentModel, RoleModel, type Invitation } from "@ember/db";
 import { audit, targets, userActor } from "../audit/index.js";
 
 type NewUser = User & Record<string, unknown>;
@@ -75,6 +75,25 @@ export async function admitOAuthUser(user: NewUser, context: GenericEndpointCont
   };
 }
 
+/**
+ * Gives a new user the roles and boards their invitation came with. Ones deleted since it was sent are skipped.
+ * Returns the boards they joined, for the activity log.
+ */
+export async function grantInvitedAccess(userId: string, invitation: Pick<Invitation, "roles" | "boards" | "invitedBy">) {
+  const invited = invitation.boards ?? [];
+  const [roleIds, boards] = await Promise.all([
+    RoleModel.distinct("_id", { _id: { $in: invitation.roles } }),
+    BoardModel.find({ _id: { $in: invited.map((entry) => entry.board) } }, "name").lean(),
+  ]);
+  await RoleAssignmentModel.insertMany(roleIds.map((role) => ({ userId, role })));
+
+  const roles = new Map(invited.map((entry) => [String(entry.board), entry.role]));
+  await BoardMemberModel.insertMany(
+    boards.map((board) => ({ board: board._id, userId, role: roles.get(String(board._id)), addedBy: invitation.invitedBy })),
+  );
+  return boards.map((board) => targets.board(board));
+}
+
 export async function welcomeOAuthUser(user: CreatedUser, context: GenericEndpointContext) {
   // Claimed only now, so a failed sign-up doesn't use up the invitation
   const invitation = await InvitationModel.findOneAndUpdate(
@@ -84,12 +103,10 @@ export async function welcomeOAuthUser(user: CreatedUser, context: GenericEndpoi
   if (!invitation) {
     return;
   }
-  // Roles deleted since the invitation was sent are skipped
-  const roleIds = await RoleModel.distinct("_id", { _id: { $in: invitation.roles } });
-  await RoleAssignmentModel.insertMany(roleIds.map((role) => ({ userId: user.id, role })));
+  const boards = await grantInvitedAccess(user.id, invitation);
   await audit("invitation.accepted", {
     actor: userActor(user),
     target: targets.invitation(invitation),
-    meta: { user: targets.user(user), method: callbackProvider(context) },
+    meta: { user: targets.user(user), method: callbackProvider(context), ...(boards.length && { boards }) },
   });
 }

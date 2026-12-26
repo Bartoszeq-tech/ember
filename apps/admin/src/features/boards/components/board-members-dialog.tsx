@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { BOARD_ROLES, type BoardRole } from "@ember/contracts";
+import type { BoardRole } from "@ember/contracts";
 import { keepPreviousData } from "@tanstack/react-query";
-import { EyeIcon, MoreHorizontalIcon, SearchIcon, ShieldIcon, UserIcon, UserMinusIcon, UserPlusIcon, XIcon } from "lucide-react";
+import { MoreHorizontalIcon, SearchIcon, UserMinusIcon, UserPlusIcon, XIcon } from "lucide-react";
 import { toast } from "sonner";
 import { ErrorAlert } from "@/components/shared/error-alert";
 import { UserAvatar } from "@/components/shared/user-avatar";
@@ -17,65 +17,17 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils";
 import { getErrorMessage } from "@/trpc/errors";
 import { trpc } from "@/trpc/client";
 import type { BoardDetail, BoardMemberDetail } from "@/trpc/types";
 import { boardRoles } from "../board-styles";
+import { BoardRoleSelect, roleIcons, ROLES_BY_ACCESS } from "./board-role-select";
 
 const SEARCH_DEBOUNCE_MS = 250;
 
-// Most access first, the order roles are listed and members are sorted in
-const ROLES_BY_ACCESS = [...BOARD_ROLES].reverse();
-const roleItems = ROLES_BY_ACCESS.map((role) => ({ value: role, label: boardRoles[role].label }));
-const roleIcons: Record<BoardRole, typeof ShieldIcon> = { admin: ShieldIcon, member: UserIcon, observer: EyeIcon };
-
 const joinedFormat = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric", year: "numeric" });
-
-function RoleSelect({
-  value,
-  onChange,
-  disabled,
-  label,
-  title,
-  size = "default",
-}: {
-  value: BoardRole;
-  onChange: (role: BoardRole) => void;
-  disabled?: boolean;
-  label: string;
-  // Explains why the select is disabled, when it is
-  title?: string;
-  // "default" matches the height of inputs next to it; "sm" fits inside member rows
-  size?: "sm" | "default";
-}) {
-  return (
-    <Select items={roleItems} value={value} onValueChange={(next) => next && onChange(next as BoardRole)} disabled={disabled}>
-      <SelectTrigger size={size} className="w-32 shrink-0" aria-label={label} title={title}>
-        <SelectValue />
-      </SelectTrigger>
-      {/* Opens below the trigger, wider than it, so each role's description fits on its own line */}
-      <SelectContent alignItemWithTrigger={false} align="end" className="w-72">
-        {roleItems.map((item) => {
-          const Icon = roleIcons[item.value];
-          return (
-            <SelectItem key={item.value} value={item.value} className="h-auto items-start py-2">
-              <span className="flex gap-2.5 whitespace-normal">
-                <Icon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-                <span className="grid gap-0.5">
-                  <span className="font-medium">{item.label}</span>
-                  <span className="text-xs text-muted-foreground">{boardRoles[item.value].description}</span>
-                </span>
-              </span>
-            </SelectItem>
-          );
-        })}
-      </SelectContent>
-    </Select>
-  );
-}
 
 function RoleLabel({ role }: { role: BoardRole }) {
   const Icon = roleIcons[role];
@@ -159,7 +111,7 @@ function MemberRow({ board, member, isMe, onlyAdmin }: MemberRowProps) {
       {busy && <Spinner className="size-3.5 text-muted-foreground" />}
       {canManage ? (
         <>
-          <RoleSelect
+          <BoardRoleSelect
             size="sm"
             label={`Role of ${member.name}`}
             value={member.role}
@@ -253,7 +205,7 @@ function AddMembers({ board }: { board: BoardDetail }) {
             </button>
           )}
         </div>
-        <RoleSelect label="Role for people you add" value={role} onChange={setRole} />
+        <BoardRoleSelect label="Role for people you add" value={role} onChange={setRole} />
       </div>
 
       {searching && (
