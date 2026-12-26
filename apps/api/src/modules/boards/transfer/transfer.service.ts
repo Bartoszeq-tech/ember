@@ -174,9 +174,9 @@ export async function exportBoard(boardId: string, { images = true }: { images?:
       value.assignees = (value.assignees as string[]).flatMap((id) => personIndex.get(id) ?? []);
     }
     if (Array.isArray(value.links)) {
-      value.links = (value.links as { cardId: string; type: string }[]).flatMap((link) => {
+      value.links = (value.links as { cardId: string; type: string; oneWay?: true }[]).flatMap((link) => {
         const target = cardIndex.get(link.cardId);
-        return target === undefined ? [] : [{ card: target, type: link.type }];
+        return target === undefined ? [] : [{ card: target, type: link.type, ...(link.oneWay && { oneWay: true }) }];
       });
     }
     if (typeof value.description === "string") {
@@ -332,9 +332,11 @@ export async function importBoard(file: Buffer, { userId, restoreMembers }: Impo
       value.assignees = [...new Set(value.assignees.flatMap((i) => (typeof i === "number" ? assignable(i) : [])))];
     }
     if (Array.isArray(value.links)) {
-      value.links = value.links.flatMap((link: { card?: unknown; type?: unknown }) => {
+      value.links = value.links.flatMap((link: { card?: unknown; type?: unknown; oneWay?: unknown }) => {
         const target = typeof link?.card === "number" ? cards[link.card] : undefined;
-        return target && target.id.toString() !== cardId ? [{ cardId: target.id.toString(), type: link.type }] : [];
+        return target && target.id.toString() !== cardId
+          ? [{ cardId: target.id.toString(), type: link.type, ...(link.oneWay === true && { oneWay: true }) }]
+          : [];
       });
     }
     if (typeof value.description === "string") {

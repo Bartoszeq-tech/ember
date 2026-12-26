@@ -59,14 +59,16 @@ export type CardFeatureUI<K extends CardFeatureKey> = {
   // For properties that render their own rows (custom fields: one row per field): Section is placed straight
   // into the panel's 3-column grid, so it must lay out its own cells (e.g. with `contents` wrappers)
   ownRows?: boolean;
-  // Shows the feature on every card even before it has a value (the board's fields)
-  useAlwaysShown?: () => boolean;
+  // Shows the feature on a card that has no value of its own (the board's fields, links from other cards)
+  useAlwaysShown?: (cardId: string) => boolean;
   // Replaces adding the feature from the "Add" menu (null keeps it out of the menu)
   useAddAction?: () => (() => void) | null;
   // Extra buttons in the section's header, next to remove (e.g. "Manage fields")
   Actions?: ComponentType<CardFeatureSectionProps<K>>;
   // A small badge on the front of the card. Needs a `face` in the feature's definition in @ember/contracts
   Face?: ComponentType<{ face: CardFeatureFace<K>; card: CardFaceBasics }>;
+  // Adjusts what the badge shows using the rest of the board, also for cards without a value of their own
+  useFace?: (cardId: string, face: CardFeatureFace<K> | undefined) => CardFeatureFace<K> | undefined;
   // Where the badge goes: above the title (labels), in the row of badges below it, or at its end (avatars)
   faceSlot?: "top" | "badges" | "end";
   // Board-wide settings, for features defined with `settings`

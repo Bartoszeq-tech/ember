@@ -308,17 +308,8 @@ export async function getCard(id: string) {
   if (!card) {
     throw new NotFoundError("Card");
   }
-  const [list, linking] = await Promise.all([
-    ListModel.findById(card.list, "name section").lean(),
-    // Other cards on the board that link to this one, shown in reverse ("blocked by", "required by", …)
-    CardModel.find({ board: card.board, "features.links.cardId": id }, "features").lean(),
-  ]);
+  const list = await ListModel.findById(card.list, "name section").lean();
   const section = list ? await SectionModel.findById(list.section, "name").lean() : null;
-  const incomingLinks = linking.flatMap((other) =>
-    (readCardFeatures(other.features).links ?? [])
-      .filter((link) => link.cardId === id)
-      .map((link) => ({ cardId: String(other._id), type: link.type })),
-  );
   return {
     id: String(card._id),
     title: card.title,
@@ -327,7 +318,6 @@ export async function getCard(id: string) {
     list: { id: String(card.list), name: list?.name ?? "" },
     section: { id: list ? String(list.section) : "", name: section?.name ?? "" },
     features: readCardFeatures(card.features),
-    incomingLinks,
     createdAt: card.createdAt.toISOString(),
     updatedAt: card.updatedAt.toISOString(),
   };

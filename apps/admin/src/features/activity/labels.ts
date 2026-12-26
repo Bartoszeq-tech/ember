@@ -27,7 +27,7 @@ export const actionPhrases: Record<AuditAction, string> = {
   "invitation.resent": "resent the invitation to",
   "invitation.link_created": "created a new invitation link for",
   "invitation.revoked": "revoked the invitation to",
-  "invitation.accepted": "accepted the invitation for",
+  "invitation.accepted": "accepted their invitation",
 
   "role.created": "created the role",
   "role.updated": "edited the role",

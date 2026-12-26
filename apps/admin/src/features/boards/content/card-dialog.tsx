@@ -27,12 +27,12 @@ const uiOf = (key: CardFeatureKey) => cardFeatureUIs[key] as unknown as CardFeat
 
 // The hooks features use to decide whether they show without a value, and what "Add" does for them.
 // Called for every feature in a fixed order, so it's a valid hook
-function useFeatureAvailability() {
+function useFeatureAvailability(cardId: string) {
   const alwaysShown = new Set<CardFeatureKey>();
   const addActions = new Map<CardFeatureKey, (() => void) | null>();
   for (const key of CARD_FEATURE_KEYS) {
     const ui = uiOf(key);
-    if (ui.useAlwaysShown?.()) alwaysShown.add(key);
+    if (ui.useAlwaysShown?.(cardId)) alwaysShown.add(key);
     if (ui.useAddAction) addActions.set(key, ui.useAddAction());
   }
   return { alwaysShown, addActions };
@@ -236,7 +236,7 @@ function CardWindow({ cardId }: { cardId: string }) {
   // The menu must not take focus back from the popover it opens, which would close it
   const { fromMenu, menuProps } = useEditorFromMenu();
   const card = trpc.cards.byId.useQuery({ id: cardId }, { retry: false });
-  const { alwaysShown, addActions } = useFeatureAvailability();
+  const { alwaysShown, addActions } = useFeatureAvailability(cardId);
   // Features being added: shown in the window, but nothing saved until the first save
   const [drafts, setDrafts] = useState<Set<CardFeatureKey>>(new Set());
 

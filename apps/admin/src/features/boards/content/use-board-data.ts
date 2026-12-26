@@ -1,9 +1,10 @@
 "use client";
 
 import { useMemo } from "react";
-import type { CardFeatureSettings, CardFeatureWithSettings } from "@ember/contracts";
+import type { CardFeatureSettings, CardFeatureValue, CardFeatureWithSettings } from "@ember/contracts";
 import { trpc } from "@/trpc/client";
-import { useBoardContent } from "./board-content-provider";
+import type { BoardContent } from "@/trpc/types";
+import { findCard, useBoardContent } from "./board-content-provider";
 
 // The board itself (name, members, feature settings), shared with the page's header through the query cache
 export function useBoardDetail() {
@@ -42,6 +43,45 @@ export function useBoardCards() {
     }
     return cards;
   }, [content]);
+}
+
+type CardLinks = CardFeatureValue<"links">;
+
+// Every link on the board grouped by the card it points to, worked out once per version of the board
+const incomingLinks = new WeakMap<BoardContent, Map<string, CardLinks>>();
+
+function readIncomingLinks(content: BoardContent) {
+  const known = incomingLinks.get(content);
+  if (known) return known;
+  const byTarget = new Map<string, CardLinks>();
+  for (const card of content.sections.flatMap((section) => section.lists.flatMap((list) => list.cards))) {
+    for (const link of card.faces.links ?? []) {
+      if (link.oneWay) continue;
+      byTarget.set(link.cardId, [...(byTarget.get(link.cardId) ?? []), { cardId: card.id, type: link.type }]);
+    }
+  }
+  incomingLinks.set(content, byTarget);
+  return byTarget;
+}
+
+const NO_LINKS: CardLinks = [];
+
+// Links other cards have to this one, as those cards store them; `cardId` is the other card
+export function useIncomingLinks(cardId: string) {
+  const { boardId } = useBoardContent();
+  const content = trpc.boards.content.useQuery({ id: boardId }).data;
+  return (content && readIncomingLinks(content).get(cardId)) ?? NO_LINKS;
+}
+
+// Another card's own links as they are now, for changing a link from its other end
+export function useLinksOf() {
+  const { boardId } = useBoardContent();
+  const utils = trpc.useUtils();
+  return (cardId: string): CardLinks => {
+    const content = utils.boards.content.getData({ id: boardId });
+    const found = content && findCard(content, cardId);
+    return found?.list.cards[found.index]?.faces.links ?? NO_LINKS;
+  };
 }
 
 // The faces of every card on the board, for counting how often labels and field values are used
