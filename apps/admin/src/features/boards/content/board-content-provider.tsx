@@ -120,6 +120,8 @@ function useSync(boardId: string) {
     void utils.boards.content.invalidate(key);
     if (allCards) void utils.cards.byId.invalidate();
     else for (const id of cards) void utils.cards.byId.invalidate({ id });
+    // Only the open card's history is loaded, and any change may have added to it
+    void utils.cards.activity.invalidate();
     if (board) {
       void utils.boards.byId.invalidate(key);
       void utils.boards.list.invalidate();

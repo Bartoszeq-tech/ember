@@ -20,6 +20,7 @@ import {
 } from "../format";
 import { actionIcons, toneClasses } from "../icons";
 import {
+  BoardChip,
   EntityChip,
   RoleChip,
   useEntityHref,
@@ -27,6 +28,7 @@ import {
 import {
   actionNames,
   actionPhrases,
+  describeCardPart,
   fieldLabels,
   imageFields,
   metaLabels,
@@ -41,6 +43,7 @@ const INLINE_META = new Set([
   "method",
   "provider",
   "reason",
+  "part",
 ]);
 
 function ActionIcon({ action }: { action: ActivityEvent["action"] }) {
@@ -125,6 +128,9 @@ function Sentence({ event, count }: { event: ActivityEvent; count: number }) {
     typeof meta.method === "string"
       ? (signInMethods[meta.method] ?? meta.method)
       : null;
+  // The board a card or list is on
+  const board = isEntityRef(meta.board) ? meta.board : null;
+  const part = describeCardPart(meta.part);
   const failure = failed ? describeFailure(meta.reason) : null;
 
   return (
@@ -144,8 +150,15 @@ function Sentence({ event, count }: { event: ActivityEvent; count: number }) {
         (target.type === "user" ? (
           <Person person={{ ...target, name: target.label }} />
         ) : (
-          <EntityChip entity={target} />
+          <EntityChip entity={target} board={board} />
         ))}
+      {part && <Muted>· {part}</Muted>}
+      {board && (
+        <>
+          <Muted>on</Muted>
+          <BoardChip board={board} />
+        </>
+      )}
       {event.action.startsWith("board.member_") && isEntityRef(meta.user) && (
         <>
           <Muted>·</Muted>
@@ -175,7 +188,7 @@ function Sentence({ event, count }: { event: ActivityEvent; count: number }) {
   );
 }
 
-function ChangeLine({ change }: { change: ActivityEvent["changes"][number] }) {
+export function ChangeLine({ change }: { change: ActivityEvent["changes"][number] }) {
   const label = fieldLabels[change.field] ?? change.field;
 
   if (imageFields.has(change.field)) {

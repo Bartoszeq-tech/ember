@@ -1,4 +1,4 @@
-export const AUDIT_GROUPS = ["auth", "access", "boards", "instance"] as const;
+export const AUDIT_GROUPS = ["auth", "access", "boards", "cards", "instance"] as const;
 export type AuditGroup = (typeof AUDIT_GROUPS)[number];
 
 export type AuditSeverity = "info" | "notice" | "critical";
@@ -49,6 +49,21 @@ export const AUDIT_ACTIONS = defineActions({
   "board.member_removed": { group: "boards", severity: "notice" },
   "board.left": { group: "boards", severity: "info" },
 
+  "card.created": { group: "cards", severity: "info" },
+  "card.renamed": { group: "cards", severity: "info" },
+  "card.moved": { group: "cards", severity: "info" },
+  "card.completed": { group: "cards", severity: "info" },
+  "card.reopened": { group: "cards", severity: "info" },
+  "card.assignees_changed": { group: "cards", severity: "info" },
+  "card.due_date_changed": { group: "cards", severity: "info" },
+  // Any other part of a card; which one is in meta.part
+  "card.edited": { group: "cards", severity: "info" },
+  "card.archived": { group: "cards", severity: "info" },
+  "card.restored": { group: "cards", severity: "info" },
+  "card.deleted": { group: "cards", severity: "notice" },
+  "list.deleted": { group: "cards", severity: "notice" },
+  "section.deleted": { group: "cards", severity: "notice" },
+
   "instance.access_updated": { group: "instance", severity: "critical" },
   "instance.oauth_provider_saved": { group: "instance", severity: "critical" },
   "instance.oauth_provider_removed": { group: "instance", severity: "critical" },
@@ -58,7 +73,7 @@ export type AuditAction = keyof typeof AUDIT_ACTIONS;
 
 export const AUDIT_ACTION_KEYS = Object.keys(AUDIT_ACTIONS) as [AuditAction, ...AuditAction[]];
 
-export const AUDIT_TARGET_TYPES = ["user", "role", "invitation", "board"] as const;
+export const AUDIT_TARGET_TYPES = ["user", "role", "invitation", "board", "section", "list", "card"] as const;
 export type AuditTargetType = (typeof AUDIT_TARGET_TYPES)[number];
 
 export const AUDIT_ACTOR_TYPES = ["user", "system", "anonymous"] as const;

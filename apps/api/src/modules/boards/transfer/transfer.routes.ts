@@ -6,6 +6,7 @@ import { runInAuditScope, userActor } from "../../../core/audit/index.js";
 import { auth } from "../../../core/auth/index.js";
 import { env } from "../../../core/config/env.js";
 import { DomainError } from "../../../core/errors.js";
+import { identifyRequest } from "../../../core/request-log.js";
 import { describeRequest } from "../../../core/trpc/context.js";
 import { assertBoardRole } from "../boards.access.js";
 import { InvalidArchiveError } from "./archive.js";
@@ -41,7 +42,9 @@ function fileName(name: string) {
 }
 
 async function signedIn(request: FastifyRequest) {
-  return auth.api.getSession({ headers: fromNodeHeaders(request.headers) });
+  const session = await auth.api.getSession({ headers: fromNodeHeaders(request.headers) });
+  identifyRequest(request, session?.user);
+  return session;
 }
 
 function handleError(reply: FastifyReply, error: unknown) {

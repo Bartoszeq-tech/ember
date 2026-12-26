@@ -37,7 +37,7 @@ export async function registerAuthRoutes(server: FastifyInstance) {
         const text = response.body ? await response.text() : null;
         return reply.send(text);
       } catch (error) {
-        server.log.error(error, "Authentication error");
+        request.log.error({ err: error }, "Authentication error");
         return reply.status(500).send({
           error: "Internal authentication error",
           code: "AUTH_FAILURE",

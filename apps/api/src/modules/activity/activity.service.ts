@@ -1,8 +1,12 @@
 import { AUDIT_ACTIONS, objectIdPattern, type AuditAction } from "@ember/contracts";
-import { AuditEventModel, RoleModel, type AuditEvent } from "@ember/db";
+import { AuditEventModel, BoardMemberModel, RoleModel, type AuditEvent } from "@ember/db";
 import { auth } from "../../core/auth/index.js";
+import { can } from "../../core/rbac/can.js";
 
 export type ActivityFilter = {
+  // Leaves out what happened on boards this person can't open
+  viewerId?: string;
+  cardId?: string;
   userId?: string;
   actions?: AuditAction[];
   includeEmails?: boolean;
@@ -95,7 +99,17 @@ function toActivityDto(event: StoredEvent, profiles: Map<string, UserProfile>) {
 
 export type ActivityEvent = ReturnType<typeof toActivityDto>;
 
+// Events about cards and lists give away what's on a board, so they're limited to people who can open it
+async function visibleBoards(userId: string) {
+  if (await can(userId, "boards.manage")) return {};
+  const boardIds = await BoardMemberModel.distinct("board", { userId });
+  // null matches events that aren't about a board's content
+  return { "meta.board.id": { $in: [null, ...boardIds.map(String)] } };
+}
+
 export async function listActivity({
+  viewerId,
+  cardId,
   userId,
   actions,
   includeEmails = false,
@@ -104,7 +118,10 @@ export async function listActivity({
   cursor,
   limit,
 }: ActivityFilter) {
-  const query: Record<string, unknown> = {};
+  const query: Record<string, unknown> = {
+    ...(viewerId && (await visibleBoards(viewerId))),
+    ...(cardId && { "target.type": "card", "target.id": cardId }),
+  };
   const and: Record<string, unknown>[] = [];
   if (userId) {
     and.push({ $or: [{ "actor.id": userId }, { "target.type": "user", "target.id": userId }] });
@@ -144,4 +161,10 @@ export async function listActivity({
     roles: lookups.roles,
     nextCursor: events.length > limit ? String(page.at(-1)!._id) : null,
   };
+}
+
+// Where people were when they made a change (IP address, device) is only for the activity log
+export async function listCardActivity(cardId: string, page: Pick<ActivityFilter, "cursor" | "limit">) {
+  const { items, nextCursor } = await listActivity({ cardId, ...page });
+  return { items: items.map((item) => ({ ...item, request: null })), nextCursor };
 }

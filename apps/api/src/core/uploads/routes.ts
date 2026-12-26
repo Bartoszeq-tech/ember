@@ -5,6 +5,7 @@ import { z } from "zod";
 import { MAX_UPLOAD_BYTES, objectId, uploadPurpose, type UploadResult } from "@ember/contracts";
 import { auth } from "../auth/index.js";
 import { env } from "../config/env.js";
+import { identifyRequest } from "../request-log.js";
 import { assetUrl } from "./assets.js";
 import { InvalidImageError } from "./image.js";
 import { getUploadPurpose } from "./purposes.js";
@@ -38,6 +39,7 @@ export async function registerUploadRoutes(server: FastifyInstance) {
       if (!session) {
         return fail(reply, 401, "UNAUTHORIZED", "Not signed in");
       }
+      identifyRequest(request, session.user);
 
       const purpose = getUploadPurpose(query.data.purpose);
       if (!purpose) {

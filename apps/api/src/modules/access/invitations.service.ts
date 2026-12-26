@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import type { AcceptInvitationInput, CreateInvitationInput } from "@ember/contracts";
 import { InvitationModel, RoleAssignmentModel, RoleModel, withTransaction } from "@ember/db";
-import { audit, targets, userActor } from "../../core/audit/index.js";
+import { audit, currentLog, targets, userActor } from "../../core/audit/index.js";
 import { auth } from "../../core/auth/index.js";
 import { activeFilter, isUsernameTaken } from "../../core/auth/registration.js";
 import { getAccessSettings, passwordAllowed } from "../../core/auth/settings.js";
@@ -56,7 +56,7 @@ async function sendInvitation(email: string, url: string, inviterId: string) {
     });
     return true;
   } catch (error) {
-    console.error("[invitations] Failed to send invitation email", error);
+    currentLog().error({ err: error }, "Could not send an invitation email");
     return false;
   }
 }

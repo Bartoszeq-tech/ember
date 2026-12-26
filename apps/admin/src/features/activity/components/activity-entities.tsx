@@ -2,7 +2,7 @@
 
 import { createContext, useContext } from "react";
 import Link from "next/link";
-import { MailIcon, SquareKanbanIcon } from "lucide-react";
+import { MailIcon, SquareKanbanIcon, StickyNoteIcon } from "lucide-react";
 import { boardPath, rolePath, userPath } from "@/config/navigation";
 import { usePermissions } from "@/features/access/hooks/use-permissions";
 import { rolePaint } from "@/features/roles/role-colors";
@@ -109,6 +109,17 @@ export function BoardChip({ board }: { board: EntityRef }) {
   );
 }
 
+// Opens the card on its board
+export function CardChip({ card, board }: { card: EntityRef; board: EntityRef | null }) {
+  const href = board?.id && card.id ? `${boardPath(board.id)}?card=${card.id}` : null;
+  return (
+    <Chip href={href} title={card.label ?? undefined} className="max-w-72 bg-secondary pr-3 pl-1.5 text-secondary-foreground hover:bg-foreground/10">
+      <StickyNoteIcon className="size-3.5 shrink-0 text-muted-foreground" />
+      <span className="truncate">{card.label ?? "a deleted card"}</span>
+    </Chip>
+  );
+}
+
 export function InvitationChip({ invitation }: { invitation: EntityRef }) {
   return (
     <Chip
@@ -123,7 +134,8 @@ export function InvitationChip({ invitation }: { invitation: EntityRef }) {
   );
 }
 
-export function EntityChip({ entity }: { entity: EntityRef }) {
+export function EntityChip({ entity, board = null }: { entity: EntityRef; board?: EntityRef | null }) {
+  if (entity.type === "card") return <CardChip card={entity} board={board} />;
   if (entity.type === "role") return <RoleChip role={entity} />;
   if (entity.type === "board") return <BoardChip board={entity} />;
   if (entity.type === "invitation")

@@ -42,7 +42,8 @@ export async function audit(action: AuditAction, input: AuditInput = {}) {
   }
 
   scope?.log?.info(
-    { audit: { action, actorId: event.actor.id, target: event.target } },
+    // Labels can be emails or card titles, so they stay in the database
+    { audit: { action, actorId: event.actor.id, target: event.target && { type: event.target.type, id: event.target.id } } },
     "audit event",
   );
 }

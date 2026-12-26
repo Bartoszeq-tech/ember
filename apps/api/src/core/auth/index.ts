@@ -2,6 +2,7 @@ import { betterAuth } from "better-auth";
 import { mongodbAdapter } from "better-auth/adapters/mongodb";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import { twoFactor, username } from "better-auth/plugins";
+import { currentLog } from "../audit/index.js";
 import { env } from "../config/env.js";
 import { mongoClient } from "../db/client.js";
 import { accessPolicy } from "./access-policy.js";
@@ -19,6 +20,12 @@ function withoutTokens<T extends object>(account: T) {
 const signInUrl = new URL("/auth/login", env.CORS_ORIGIN).toString();
 
 export const auth = betterAuth({
+  logger: {
+    log(level, message, ...args) {
+      // Other details are left out: they can hold emails
+      currentLog()[level === "debug" ? "info" : level]({ err: args.find((arg) => arg instanceof Error) }, `[auth] ${message}`);
+    },
+  },
   baseURL: env.BETTER_AUTH_URL,
   secret: env.BETTER_AUTH_SECRET,
   trustedOrigins: [env.CORS_ORIGIN],
@@ -31,7 +38,10 @@ export const auth = betterAuth({
     disableSignUp: true,
     revokeSessionsOnPasswordReset: true,
     sendResetPassword: async ({ user, url }) => {
-      sendEmail({ to: user.email, template: "password-reset", props: { name: user.name, url } });
+      // Not awaited, so the response time doesn't tell whether the account exists
+      sendEmail({ to: user.email, template: "password-reset", props: { name: user.name, url } }).catch((error) => {
+        currentLog().error({ err: error, userId: user.id }, "Could not send a password reset email");
+      });
     },
     onPasswordReset: ({ user }) => auditPasswordReset(user),
   },

@@ -9,6 +9,7 @@ import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } fr
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Skeleton } from "@/components/ui/skeleton";
+import { CardActivity } from "@/features/activity/components/card-activity";
 import { CardReminders } from "@/features/reminders/card-reminders";
 import { formatRelative } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -410,6 +411,7 @@ function CardWindow({ cardId }: { cardId: string }) {
             </p>
           </div>
         )}
+        <CardActivity cardId={data.id} />
       </div>
     </>
   );

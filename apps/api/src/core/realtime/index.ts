@@ -8,7 +8,7 @@ import { env } from "../config/env.js";
  */
 const local = new EventEmitter().setMaxListeners(0);
 
-type Logger = { error: (obj: unknown, msg?: string) => void };
+type Logger = Record<"info" | "error", (obj: unknown, msg?: string) => void>;
 let log: Logger = console;
 
 const publisher = env.REDIS_URL ? new Redis(env.REDIS_URL, { lazyConnect: true, maxRetriesPerRequest: 2 }) : null;
@@ -30,6 +30,7 @@ for (const client of [publisher, subscriber]) {
 
 // Redis doesn't replay what was sent while the connection was down, so listeners are told to catch up
 subscriber?.on("ready", () => {
+  log.info({ channels: channels.size }, "Realtime Redis connected");
   for (const [name, channel] of channels) {
     local.emit(name, channel.resync);
   }

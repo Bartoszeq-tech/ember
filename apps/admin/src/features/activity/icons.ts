@@ -1,7 +1,13 @@
 import type { AuditAction } from "@ember/contracts";
 import {
+  ArchiveIcon,
+  ArchiveRestoreIcon,
+  ArrowRightLeftIcon,
   BadgeMinusIcon,
   BadgePlusIcon,
+  CalendarClockIcon,
+  CircleCheckIcon,
+  CircleDashedIcon,
   DownloadIcon,
   ImageIcon,
   KeyRoundIcon,
@@ -12,6 +18,8 @@ import {
   MailCheckIcon,
   MailIcon,
   MailXIcon,
+  PencilIcon,
+  PlusIcon,
   SendIcon,
   ShieldAlertIcon,
   ShieldCheckIcon,
@@ -29,6 +37,7 @@ import {
   UserPenIcon,
   UserPlusIcon,
   UserXIcon,
+  UsersIcon,
   type LucideIcon,
 } from "lucide-react";
 
@@ -87,6 +96,20 @@ export const actionIcons: Record<AuditAction, { icon: LucideIcon; tone: Activity
   "board.member_role_changed": { icon: UserCogIcon, tone: "sky" },
   "board.member_removed": { icon: UserMinusIcon, tone: "slate" },
   "board.left": { icon: LogOutIcon, tone: "slate" },
+
+  "card.created": { icon: PlusIcon, tone: "blue" },
+  "card.renamed": { icon: PencilIcon, tone: "blue" },
+  "card.moved": { icon: ArrowRightLeftIcon, tone: "blue" },
+  "card.completed": { icon: CircleCheckIcon, tone: "emerald" },
+  "card.reopened": { icon: CircleDashedIcon, tone: "amber" },
+  "card.assignees_changed": { icon: UsersIcon, tone: "sky" },
+  "card.due_date_changed": { icon: CalendarClockIcon, tone: "amber" },
+  "card.edited": { icon: PencilIcon, tone: "blue" },
+  "card.archived": { icon: ArchiveIcon, tone: "slate" },
+  "card.restored": { icon: ArchiveRestoreIcon, tone: "emerald" },
+  "card.deleted": { icon: Trash2Icon, tone: "red" },
+  "list.deleted": { icon: Trash2Icon, tone: "red" },
+  "section.deleted": { icon: Trash2Icon, tone: "red" },
 
   "instance.access_updated": { icon: KeySquareIcon, tone: "amber" },
   "instance.oauth_provider_saved": { icon: KeySquareIcon, tone: "amber" },

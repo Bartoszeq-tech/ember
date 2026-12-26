@@ -1,4 +1,5 @@
 import { render, toPlainText } from "@react-email/components";
+import { getAuditScope } from "../audit/index.js";
 import { env } from "../config/env.js";
 import { getTemplate, type TemplateName, type TemplateProps } from "./registry.js";
 import { transport } from "./transport.js";
@@ -22,4 +23,5 @@ export async function sendEmail<N extends TemplateName>({ to, template, props, i
     text: toPlainText(html, { selectors: [{ selector: "h1", options: { uppercase: false } }] }),
     idempotencyKey,
   });
+  getAuditScope()?.log?.info({ template }, "Email sent");
 }

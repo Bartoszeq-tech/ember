@@ -14,6 +14,14 @@ import {
 } from "@ember/contracts";
 import { BoardMemberModel, BoardModel, CardModel, CardReminderModel, ListModel, SectionModel, withTransaction } from "@ember/db";
 import { releaseCardImages } from "./card-images.js";
+import {
+  logCard,
+  logCardFeature,
+  logCardMoved,
+  logCardRenamed,
+  logListDeleted,
+  logSectionDeleted,
+} from "./content.audit.js";
 import { cardFeatureHooks } from "./content.hooks.js";
 import type { Model, Types } from "mongoose";
 import { ConflictError, InvalidOperationError, NotFoundError } from "../../core/errors.js";
@@ -214,16 +222,17 @@ async function releaseCards(cardIds: string[]) {
 
 // Removes the section with all of its lists and their cards. Cards archived earlier stay in the archive
 export async function deleteSection(id: string) {
-  const { result, images } = await withTransaction(async () => {
+  const { section, result, images } = await withTransaction(async () => {
     const lists = await ListModel.find({ section: id }, "_id").lean();
     const listIds = lists.map((list) => list._id);
     const images = await releaseCards(await cardIdsWhere({ list: { $in: listIds }, ...ACTIVE }));
     const { deletedCount: cards } = await CardModel.deleteMany({ list: { $in: listIds }, ...ACTIVE });
     await ListModel.deleteMany({ section: id });
-    await SectionModel.deleteOne({ _id: id });
-    return { result: { lists: listIds.length, cards }, images };
+    const section = await SectionModel.findOneAndDelete({ _id: id }).lean();
+    return { section, result: { lists: listIds.length, cards }, images };
   });
   await deleteAssets(images);
+  if (section) await logSectionDeleted(section, result);
   return result;
 }
 
@@ -257,13 +266,14 @@ export async function moveList(id: string, boardId: string, sectionId: string, p
 
 // Cards archived from the list earlier stay in the archive
 export async function deleteList(id: string) {
-  const { result, images } = await withTransaction(async () => {
+  const { list, result, images } = await withTransaction(async () => {
     const images = await releaseCards(await cardIdsWhere({ list: id, ...ACTIVE }));
     const { deletedCount: cards } = await CardModel.deleteMany({ list: id, ...ACTIVE });
-    await ListModel.deleteOne({ _id: id });
-    return { result: { cards }, images };
+    const list = await ListModel.findOneAndDelete({ _id: id }).lean();
+    return { list, result: { cards }, images };
   });
   await deleteAssets(images);
+  if (list) await logListDeleted(list, result.cards);
   return result;
 }
 
@@ -278,23 +288,29 @@ export async function createCard({ listId, title }: CreateCardInput, boardId: st
     position: await nextPosition(CardModel, { list: listId, ...ACTIVE }),
     createdBy: userId,
   });
+  await logCard("card.created", card);
   return { id: String(card._id), title: card.title };
 }
 
 // With `base`, the title the editor started from, a rename by someone else in the meantime isn't overwritten
 export async function updateCard(id: string, title: string, base?: string) {
   const unchanged = base === undefined ? {} : { title: { $in: [base, title] } };
-  const { matchedCount } = await CardModel.updateOne({ _id: id, ...unchanged }, { $set: { title } });
-  if (!matchedCount) {
+  // Changes to a card use the version from before them, which this returns, to log what changed
+  const before = await CardModel.findOneAndUpdate({ _id: id, ...unchanged }, { $set: { title } }).lean();
+  if (!before) {
     if (await CardModel.exists({ _id: id })) {
       throw new ConflictError("Someone else renamed this card");
     }
     throw new NotFoundError("Card");
   }
+  await logCardRenamed(before, title);
 }
 
 export async function setCardDone(id: string, done: boolean) {
-  await CardModel.updateOne({ _id: id }, { $set: { done } });
+  const before = await CardModel.findOneAndUpdate({ _id: id }, { $set: { done } }).lean();
+  if (before && (before.done ?? false) !== done) {
+    await logCard(done ? "card.completed" : "card.reopened", before);
+  }
 }
 
 // Moves a card within its list or into any other list on the same board
@@ -302,10 +318,11 @@ export async function moveCard(id: string, boardId: string, listId: string, plac
   if ((await listBoard(listId)) !== boardId) {
     throw new NotFoundError("List");
   }
-  await withTransaction(async () => {
+  const before = await withTransaction(async () => {
     const position = await positionAt(CardModel, { list: listId, ...ACTIVE }, place, id);
-    await CardModel.updateOne({ _id: id }, { $set: { list: listId, position } });
+    return CardModel.findOneAndUpdate({ _id: id }, { $set: { list: listId, position } }).lean();
   });
+  if (before) await logCardMoved(before, String(before.list), listId);
 }
 
 // Everything about one card, for its window
@@ -336,14 +353,15 @@ export async function getCard(id: string) {
  */
 export async function setCardFeature(id: string, feature: CardFeatureKey, value: unknown, base?: unknown) {
   // Two saves at once conflict in the database, and the later one is retried on top of the first
-  const saved = await withTransaction(async () => {
-    const card = await CardModel.findById(id, "features").lean();
+  const { card, previous, saved } = await withTransaction(async () => {
+    const card = await CardModel.findById(id, "features title board").lean();
     if (!card) {
       throw new NotFoundError("Card");
     }
+    const previous = readCardFeatures(card.features)[feature] ?? null;
     let next = value;
     if (base !== undefined) {
-      const merged = mergeCardFeature(feature, base, value, readCardFeatures(card.features)[feature] ?? null);
+      const merged = mergeCardFeature(feature, base, value, previous);
       if (merged.conflict) {
         throw new ConflictError("Someone else changed this in the meantime");
       }
@@ -358,9 +376,10 @@ export async function setCardFeature(id: string, feature: CardFeatureKey, value:
     }
     const path = `features.${feature}`;
     await CardModel.updateOne({ _id: id }, next === null ? { $unset: { [path]: 1 } } : { $set: { [path]: next } });
-    return next;
+    return { card, previous, saved: next };
   });
   await cardFeatureHooks[feature]?.afterSave?.(id, saved);
+  await logCardFeature(card, feature, previous, saved);
 }
 
 // The board's archived cards, latest first, looking like they do on the board. At most as many as a board holds
@@ -389,7 +408,8 @@ export async function listArchivedCards(boardId: string) {
 }
 
 export async function archiveCard(id: string) {
-  await CardModel.updateOne({ _id: id, ...ACTIVE }, { $set: { archivedAt: new Date() } });
+  const card = await CardModel.findOneAndUpdate({ _id: id, ...ACTIVE }, { $set: { archivedAt: new Date() } }).lean();
+  if (card) await logCard("card.archived", card);
   return { id };
 }
 
@@ -405,7 +425,7 @@ async function firstList(boardId: string) {
 
 // Puts an archived card back where it was, or at the end of the board's first list when its list was deleted
 export async function restoreCard(id: string, boardId: string) {
-  const card = await CardModel.findById(id, "list archivedAt").lean();
+  const card = await CardModel.findById(id, "list archivedAt title board").lean();
   if (!card) {
     throw new NotFoundError("Card");
   }
@@ -418,17 +438,19 @@ export async function restoreCard(id: string, boardId: string) {
     await assertBelowLimit(CardModel, boardId, MAX_CARDS_PER_BOARD, "cards", ACTIVE);
     const moved = own ? {} : { list: list._id, position: await nextPosition(CardModel, { list: list._id, ...ACTIVE }) };
     await CardModel.updateOne({ _id: id }, { $set: { archivedAt: null, ...moved } });
+    await logCard("card.restored", card);
   }
   return { list: list.name };
 }
 
 export async function deleteCard(id: string) {
-  const images = await withTransaction(async () => {
+  const { card, images } = await withTransaction(async () => {
     const images = await releaseCards([id]);
-    await CardModel.deleteOne({ _id: id });
-    return images;
+    const card = await CardModel.findOneAndDelete({ _id: id }).lean();
+    return { card, images };
   });
   await deleteAssets(images);
+  if (card) await logCard("card.deleted", card);
 }
 
 // Used inside the transaction that deletes a whole board; delete the returned images once it commits

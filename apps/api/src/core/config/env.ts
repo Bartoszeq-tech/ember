@@ -17,6 +17,9 @@ const envSchema = z.object({
     .positive()
     .default(4000),
 
+  // "debug" adds every successful read, health check and live stream
+  LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"]).default("info"),
+
   API_HOST: z.string().default("0.0.0.0"),
 
   CORS_ORIGIN: z.string().url().default("http://localhost:3000"),

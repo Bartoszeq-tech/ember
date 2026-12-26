@@ -44,6 +44,20 @@ export const actionPhrases: Record<AuditAction, string> = {
   "board.member_removed": "removed a member from",
   "board.left": "left the board",
 
+  "card.created": "created the card",
+  "card.renamed": "renamed the card",
+  "card.moved": "moved the card",
+  "card.completed": "finished the card",
+  "card.reopened": "reopened the card",
+  "card.assignees_changed": "changed who's assigned to the card",
+  "card.due_date_changed": "changed the due date of the card",
+  "card.edited": "edited the card",
+  "card.archived": "archived the card",
+  "card.restored": "restored the card",
+  "card.deleted": "deleted the card",
+  "list.deleted": "deleted the list",
+  "section.deleted": "deleted the section",
+
   "instance.access_updated": "changed the access settings",
   "instance.oauth_provider_saved": "changed the sign-in provider",
   "instance.oauth_provider_removed": "removed the sign-in provider",
@@ -104,6 +118,20 @@ export const actionNames: Record<AuditAction, string> = {
   "board.member_removed": "Board member removed",
   "board.left": "Left a board",
 
+  "card.created": "Card created",
+  "card.renamed": "Card renamed",
+  "card.moved": "Card moved to another list",
+  "card.completed": "Card finished",
+  "card.reopened": "Card reopened",
+  "card.assignees_changed": "Card assignees changed",
+  "card.due_date_changed": "Card due date changed",
+  "card.edited": "Card edited",
+  "card.archived": "Card archived",
+  "card.restored": "Card restored",
+  "card.deleted": "Card deleted",
+  "list.deleted": "List deleted",
+  "section.deleted": "Section deleted",
+
   "instance.access_updated": "Access settings changed",
   "instance.oauth_provider_saved": "Sign-in provider changed",
   "instance.oauth_provider_removed": "Sign-in provider removed",
@@ -113,6 +141,7 @@ export const groupLabels: Record<AuditGroup, string> = {
   auth: "Sign-in & security",
   access: "Users & roles",
   boards: "Boards",
+  cards: "Cards & lists",
   instance: "Instance",
 };
 
@@ -125,6 +154,10 @@ export const fieldLabels: Record<string, string> = {
   permissions: "Permissions",
   role: "Role",
   banner: "Banner",
+  title: "Title",
+  list: "List",
+  assignees: "Assignees",
+  dueDate: "Due date",
   passwordSignIn: "Password sign-in",
   linkByEmail: "Match accounts by email",
   enabled: "Turned on",
@@ -132,6 +165,17 @@ export const fieldLabels: Record<string, string> = {
   tenantId: "Tenant",
   url: "Address",
 };
+
+// The part of a card a "card.edited" event is about. Falls back to the key, so new card features still show up
+const cardParts: Record<string, string> = {
+  labels: "labels",
+  customFields: "custom fields",
+  description: "description",
+  checklist: "checklists",
+  links: "links",
+};
+
+export const describeCardPart = (part: unknown) => (typeof part === "string" ? (cardParts[part] ?? part) : null);
 
 // Fields holding an uploaded image id; their changes read as "uploaded", "replaced" or "removed"
 export const imageFields = new Set<string>(["banner"]);

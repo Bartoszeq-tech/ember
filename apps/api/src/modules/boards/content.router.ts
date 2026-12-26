@@ -16,6 +16,7 @@ import { z } from "zod";
 import type { Context } from "../../core/trpc/context.js";
 import { router } from "../../core/trpc/init.js";
 import { protectedProcedure } from "../../core/trpc/procedures.js";
+import { listCardActivity } from "../activity/activity.service.js";
 import { assertBoardRole } from "./boards.access.js";
 import { notifyBoard } from "./boards.events.js";
 import {
@@ -45,7 +46,8 @@ import {
 const byId = z.object({ id: objectId });
 
 /**
- * Board content changes all the time, so it isn't written to the audit log (board-level changes are).
+ * Board content changes all the time, so only what matters later is written to the activity log; content.audit.ts
+ * decides. That's why mutations here aren't required to record an event.
  * Observers can only look; members and admins can change everything on the board.
  */
 const contentProcedure = protectedProcedure.meta({ audit: false });
@@ -104,6 +106,13 @@ export const cardsRouter = router({
     await assertBoardRole(ctx.session.user.id, await cardBoard(input.id), "observer");
     return getCard(input.id);
   }),
+  // The card's history, for everyone who can open it
+  activity: protectedProcedure
+    .input(byId.extend({ cursor: objectId.nullish(), limit: z.number().int().min(1).max(50).default(10) }))
+    .query(async ({ ctx, input }) => {
+      await assertBoardRole(ctx.session.user.id, await cardBoard(input.id), "observer");
+      return listCardActivity(input.id, { cursor: input.cursor ?? undefined, limit: input.limit });
+    }),
   // One procedure for every card feature; see CARD_FEATURES in @ember/contracts
   setFeature: contentProcedure
     .input(setCardFeatureInput)

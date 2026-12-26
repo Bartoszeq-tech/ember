@@ -2,6 +2,7 @@ import type { FastifyInstance } from "fastify";
 import { connectDb } from "@ember/db";
 import { buildApp } from "./app.js";
 import { env } from "./core/config/env.js";
+import { release } from "./core/config/version.js";
 import { mongoClient } from "./core/db/client.js";
 import { signalShutdown } from "./core/lifecycle.js";
 import { closeRealtime } from "./core/realtime/index.js";
@@ -46,11 +47,28 @@ async function main() {
   process.on("SIGTERM", () => void shutdown("SIGTERM"));
   process.on("SIGINT", () => void shutdown("SIGINT"));
 
+  // Only records the crash; Node still exits as it would without this
+  process.on("uncaughtExceptionMonitor", (err, origin) => {
+    if (server) server.log.fatal({ err, origin }, "API crashed");
+  });
+
   await connectDb(mongoClient);
 
   server = await buildApp();
 
   await server.listen({ port: env.API_PORT, host: env.API_HOST });
+
+  server.log.info(
+    {
+      version: release.version,
+      commit: release.commit,
+      environment: env.NODE_ENV,
+      storage: env.STORAGE_DRIVER,
+      email: env.EMAIL_TRANSPORT,
+      realtime: env.REDIS_URL ? "redis" : "in-process",
+    },
+    "API started",
+  );
 
   startAssetSweeper(server.log);
   startReminders(server.log);

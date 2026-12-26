@@ -75,6 +75,7 @@ function sameRun(a: ActivityEvent, b: ActivityEvent) {
     a.actor.type === b.actor.type &&
     a.actor.id === b.actor.id &&
     a.target?.id === b.target?.id &&
+    a.meta.part === b.meta.part &&
     a.request?.ip === b.request?.ip &&
     a.changes.length === 0 &&
     b.changes.length === 0 &&

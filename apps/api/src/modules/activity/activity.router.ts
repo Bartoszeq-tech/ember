@@ -27,13 +27,14 @@ function toFilter({ sinceDays, cursor, search, ...filter }: z.infer<typeof listI
 export const activityRouter = router({
   list: protectedProcedure.input(listInput).query(async ({ ctx, input }) => {
     await assertCan(ctx.session.user, "activity.view");
-    return listActivity({ ...toFilter(input), includeEmails: await can(ctx.session.user, "users.view") });
+    return listActivity({ ...toFilter(input), viewerId: ctx.session.user.id, includeEmails: await can(ctx.session.user, "users.view") });
   }),
 
   mine: protectedProcedure.input(listInput).query(async ({ ctx, input }) => {
     return listActivity({
       ...toFilter(input),
       userId: ctx.session.user.id,
+      viewerId: ctx.session.user.id,
       includeEmails: await can(ctx.session.user, "users.view"),
     });
   }),

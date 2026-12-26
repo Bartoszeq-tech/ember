@@ -41,6 +41,7 @@ export async function deliverNotifications(log: FastifyBaseLogger) {
     if (!item) return;
 
     const id = String(item._id);
+    const details = { notification: id, kind: item.kind, channel: item.channel, recipientId: item.userId, attempt: item.attempts };
     try {
       const recipient = await findRecipient(item.userId);
       const channel = channels[item.channel];
@@ -48,9 +49,10 @@ export async function deliverNotifications(log: FastifyBaseLogger) {
         await channel.send(recipient, { kind: item.kind, data: item.data } as NotificationMessage, id);
       }
       await NotificationModel.updateOne({ _id: id }, { $set: { status: recipient && channel ? "sent" : "skipped", error: null } });
+      log.info(details, recipient && channel ? "Notification sent" : "Notification skipped: nobody to send it to");
     } catch (error) {
       const failed = item.attempts >= MAX_ATTEMPTS;
-      log.error({ err: error, notification: id, attempt: item.attempts }, failed ? "Gave up on a notification" : "Could not send a notification, will retry");
+      log[failed ? "error" : "warn"]({ ...details, err: error }, failed ? "Gave up on a notification" : "Could not send a notification, will retry");
       await NotificationModel.updateOne(
         { _id: id },
         {

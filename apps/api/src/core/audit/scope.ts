@@ -15,7 +15,7 @@ export type AuditRequest = {
   userAgent: string | null;
 };
 
-type AuditLogger = Pick<FastifyBaseLogger, "info" | "warn" | "error">;
+type AuditLogger = Record<"info" | "warn" | "error", (details: object, message: string) => void>;
 
 type AuditScope = {
   actor: AuditActor;
@@ -54,6 +54,11 @@ export function runInAuditScope<T>(
 
 export function getAuditScope() {
   return storage.getStore();
+}
+
+// The current request's logger, for code that isn't handed one; the console outside of requests
+export function currentLog(): AuditLogger {
+  return storage.getStore()?.log ?? console;
 }
 
 export function auditNoop() {

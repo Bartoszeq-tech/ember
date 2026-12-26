@@ -272,7 +272,7 @@ export function ActivityFilters({
           <Input
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            placeholder="Search people, roles or IP addresses…"
+            placeholder="Search people, cards, roles or IP addresses…"
             aria-label="Search activity"
             className="pl-8"
           />

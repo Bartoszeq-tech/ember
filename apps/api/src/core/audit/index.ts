@@ -2,6 +2,7 @@ export { audit, diff, targets, type AuditChange, type AuditTarget } from "./reco
 export {
   ANONYMOUS_ACTOR,
   auditNoop,
+  currentLog,
   getAuditScope,
   runInAuditScope,
   SYSTEM_ACTOR,
