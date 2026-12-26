@@ -12,6 +12,7 @@ import { useBoardCardFaces, useFeatureSettings } from "../content/use-board-data
 import { labelPaint, localId } from "./colors";
 import { ColorPicker, LabelChip } from "./labels";
 import { ConfirmDeleteButton, settingsListClassName } from "./settings-parts";
+import { MoveButtons, SortableList, SortableRow } from "./sortable-list";
 
 type Label = CardFeatureSettings<"labels">["labels"][number];
 
@@ -106,6 +107,11 @@ export function LabelsSettings({ canEdit }: { canEdit: boolean }) {
   const needle = query.trim().toLowerCase();
   const shown = labels.filter((label) => label.name.toLowerCase().includes(needle) || labelPaint(label.color).label.toLowerCase().includes(needle));
 
+  // Dragging among search results would leave it unclear where the label ends up between the hidden ones
+  const sortable = canEdit && !needle && labels.length > 1;
+  const nameOf = (label: Label) => `${label.name || labelPaint(label.color).label} label`;
+  const reorder = (next: Label[]) => saveSettings({ labels: next });
+
   function save(label: Label) {
     saveSettings({ labels: creating ? [...labels, label] : labels.map((entry) => (entry.id === label.id ? label : entry)) });
     setEditing(null);
@@ -161,13 +167,23 @@ export function LabelsSettings({ canEdit }: { canEdit: boolean }) {
         )}
       </div>
 
-      <ul className={settingsListClassName}>
-        {creating && editing && (
-          <li>
-            <LabelEditor initial={editing} used={0} onSave={save} onCancel={() => setEditing(null)} />
-          </li>
-        )}
-        {shown.map((label) => {
+      <SortableList
+        items={needle ? shown : labels}
+        nameOf={nameOf}
+        onReorder={reorder}
+        className={settingsListClassName}
+        before={
+          <>
+            {creating && editing && (
+              <li>
+                <LabelEditor initial={editing} used={0} onSave={save} onCancel={() => setEditing(null)} />
+              </li>
+            )}
+            {shown.length === 0 && !creating && <li className="px-3 py-6 text-center text-sm text-muted-foreground">No labels match “{query.trim()}”.</li>}
+          </>
+        }
+      >
+        {(label, index) => {
           const used = usage.get(label.id) ?? 0;
           if (editing?.id === label.id) {
             return (
@@ -188,25 +204,38 @@ export function LabelsSettings({ canEdit }: { canEdit: boolean }) {
             </>
           );
           return (
-            <li key={label.id}>
+            <SortableRow
+              key={label.id}
+              id={label.id}
+              name={nameOf(label)}
+              disabled={!sortable}
+              className={cn("group/row flex items-center transition-colors", canEdit && "hover:bg-muted/50", sortable && "pl-1.5")}
+            >
               {canEdit ? (
                 <button
                   type="button"
                   onClick={() => setEditing(label)}
-                  aria-label={`Edit ${label.name || labelPaint(label.color).label} label`}
-                  className="group/row flex w-full items-center gap-3 px-3 py-2 text-left outline-none transition-colors hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset"
+                  aria-label={`Edit ${nameOf(label)}`}
+                  className={cn(
+                    "flex min-w-0 flex-1 items-center gap-3 px-3 py-2 text-left outline-none focus-visible:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset",
+                    sortable && "pl-1.5",
+                  )}
                 >
                   {content}
-                  <ChevronRightIcon className="size-4 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover/row:opacity-100 group-focus-visible/row:opacity-100" />
+                  <ChevronRightIcon className="size-4 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover/row:opacity-100 group-focus-within/row:opacity-100" />
                 </button>
               ) : (
-                <div className="flex items-center gap-3 px-3 py-2">{content}</div>
+                <div className="flex min-w-0 flex-1 items-center gap-3 px-3 py-2">{content}</div>
               )}
-            </li>
+              {sortable && (
+                <span className="flex shrink-0 pr-1.5 opacity-0 transition-opacity group-focus-within/row:opacity-100 group-hover/row:opacity-100">
+                  <MoveButtons items={labels} index={index} name={nameOf(label)} onReorder={reorder} />
+                </span>
+              )}
+            </SortableRow>
           );
-        })}
-        {shown.length === 0 && !creating && <li className="px-3 py-6 text-center text-sm text-muted-foreground">No labels match “{query.trim()}”.</li>}
-      </ul>
+        }}
+      </SortableList>
     </div>
   );
 }

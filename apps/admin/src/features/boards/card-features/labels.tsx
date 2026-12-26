@@ -181,6 +181,7 @@ function LabelManager({ selected, onToggle, canEdit }: { selected?: string[]; on
   );
 }
 
+// Labels by id, in the board's order
 function useLabelLookup() {
   const [settings] = useFeatureSettings("labels");
   return new Map((settings?.labels ?? []).map((label) => [label.id, label]));
@@ -195,7 +196,8 @@ export const labelsUI = defineCardFeatureUI<"labels">({
   property: true,
   Face: function LabelsFace({ face }) {
     const lookup = useLabelLookup();
-    const shown = face.flatMap((id) => lookup.get(id) ?? []);
+    // In the board's order, whichever was added to the card first
+    const shown = [...lookup.values()].filter((label) => face.includes(label.id));
     return (
       <>
         {shown.map((label) => (
@@ -206,7 +208,7 @@ export const labelsUI = defineCardFeatureUI<"labels">({
   },
   Section: function LabelsSection({ value, canEdit, save, remove, discard }) {
     const lookup = useLabelLookup();
-    const ids = (value ?? []).filter((id) => lookup.has(id));
+    const ids = [...lookup.keys()].filter((id) => value?.includes(id));
     const [open, setOpen] = useState(value === null);
     const toggle = (id: string) => {
       const next = ids.includes(id) ? ids.filter((entry) => entry !== id) : [...ids, id];

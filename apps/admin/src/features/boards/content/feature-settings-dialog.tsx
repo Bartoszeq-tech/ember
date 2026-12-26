@@ -4,6 +4,7 @@ import { CARD_FEATURES_WITH_SETTINGS, type CardFeatureWithSettings } from "@embe
 import { SegmentedControl } from "@/components/shared/segmented-control";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cardFeatureUIs } from "../card-features/registry";
+import { isSorting } from "../card-features/sortable-list";
 import type { CardFeatureSettingsProps } from "../card-features/types";
 import { useBoardContent } from "./board-content-provider";
 import { useBoardDetail } from "./use-board-data";
@@ -23,7 +24,7 @@ export function FeatureSettingsDialog() {
   const Settings = ui.Settings as React.ComponentType<CardFeatureSettingsProps<CardFeatureWithSettings>> | undefined;
 
   return (
-    <Dialog open={settingsFeature !== null} onOpenChange={(open) => !open && closeFeatureSettings()}>
+    <Dialog open={settingsFeature !== null} onOpenChange={(open) => !open && !isSorting() && closeFeatureSettings()}>
       {/* The header and tabs stay put while the list scrolls */}
       <DialogContent className="flex max-h-[85svh] flex-col gap-0 p-0 sm:max-w-2xl">
         <div className="grid gap-4 border-b p-4">

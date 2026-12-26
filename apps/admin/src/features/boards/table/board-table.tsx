@@ -75,13 +75,14 @@ export function BoardTable() {
       {
         id: "labels",
         header: "Labels",
-        accessorFn: (row) => (row.faces.labels ?? []).map((id) => labels.get(id)?.name ?? "").join(" "),
+        accessorFn: (row) => [...labels.values()].flatMap((label) => (row.faces.labels?.includes(label.id) ? label.name : [])).join(" "),
         cell: ({ row }) => (
           <span className="flex max-w-64 flex-wrap gap-1">
-            {(row.original.faces.labels ?? []).flatMap((id) => {
-              const label = labels.get(id);
-              return label ? [<LabelChip key={id} label={label} size="sm" />] : [];
-            })}
+            {[...labels.values()]
+              .filter((label) => row.original.faces.labels?.includes(label.id))
+              .map((label) => (
+                <LabelChip key={label.id} label={label} size="sm" />
+              ))}
           </span>
         ),
       },

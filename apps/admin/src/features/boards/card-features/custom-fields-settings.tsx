@@ -24,6 +24,7 @@ import { labelPaint, localId } from "./colors";
 import { fieldTypes, fieldValue } from "./custom-fields";
 import { ColorPicker } from "./labels";
 import { ConfirmDeleteButton, NameInput, settingsListClassName } from "./settings-parts";
+import { MoveButtons, SortableList, SortableRow } from "./sortable-list";
 
 type Option = CustomFieldDefinition["options"][number];
 
@@ -123,9 +124,9 @@ function OptionsEditor({ options, onChange }: { options: Option[]; onChange: (op
     <div className="grid gap-1.5">
       <span className="text-xs font-medium text-muted-foreground">Choices</span>
       {options.length > 0 && (
-        <ul className="grid gap-0.5 rounded-lg border bg-background p-1">
-          {options.map((option, index) => (
-            <li key={option.id} className="group/option flex items-center gap-2 rounded-md py-0.5 pr-0.5 pl-2 hover:bg-muted/50">
+        <SortableList items={options} nameOf={(option) => option.name} onReorder={onChange} className="grid gap-0.5 rounded-lg border bg-background p-1">
+          {(option, index) => (
+            <SortableRow key={option.id} id={option.id} name={option.name} className="group/option flex items-center gap-2 rounded-md py-0.5 pr-0.5 pl-0.5 hover:bg-muted/50">
               <OptionColor option={option} onChange={(color) => update(option.id, { color })} />
               <NameInput
                 value={option.name}
@@ -135,12 +136,7 @@ function OptionsEditor({ options, onChange }: { options: Option[]; onChange: (op
                 className="h-7 border-transparent bg-transparent px-1.5 shadow-none hover:border-input focus-visible:border-ring"
               />
               <span className="flex shrink-0 opacity-0 transition-opacity group-focus-within/option:opacity-100 group-hover/option:opacity-100">
-                <Button variant="ghost" size="icon-xs" aria-label={`Move ${option.name} up`} disabled={index === 0} onClick={() => onChange(shift(options, index, -1))}>
-                  <ArrowUpIcon />
-                </Button>
-                <Button variant="ghost" size="icon-xs" aria-label={`Move ${option.name} down`} disabled={index === options.length - 1} onClick={() => onChange(shift(options, index, 1))}>
-                  <ArrowDownIcon />
-                </Button>
+                <MoveButtons items={options} index={index} name={option.name} onReorder={onChange} />
                 <Button
                   variant="ghost"
                   size="icon-xs"
@@ -151,9 +147,9 @@ function OptionsEditor({ options, onChange }: { options: Option[]; onChange: (op
                   <XIcon />
                 </Button>
               </span>
-            </li>
-          ))}
-        </ul>
+            </SortableRow>
+          )}
+        </SortableList>
       )}
       {options.length < MAX_CUSTOM_FIELD_OPTIONS && (
         <div className="flex items-center gap-1.5">
