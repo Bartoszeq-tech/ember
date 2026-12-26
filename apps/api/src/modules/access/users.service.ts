@@ -4,7 +4,7 @@ import {
   type UpdateUserEmailInput,
   type UpdateUserProfileInput,
 } from "@ember/contracts";
-import { BoardMemberModel, InvitationModel, RoleAssignmentModel, RoleModel } from "@ember/db";
+import { BoardMemberModel, CardReminderModel, InvitationModel, NotificationModel, ReminderSettingsModel, RoleAssignmentModel, RoleModel } from "@ember/db";
 import { audit, auditNoop, diff, targets } from "../../core/audit/index.js";
 import { auth } from "../../core/auth/index.js";
 import { activeFilter } from "../../core/auth/registration.js";
@@ -248,6 +248,9 @@ export async function deleteUser(id: string, actorId: string) {
   const [{ deletedCount }, boards] = await Promise.all([
     RoleAssignmentModel.deleteMany({ userId: id }),
     BoardMemberModel.deleteMany({ userId: id }),
+    CardReminderModel.deleteMany({ userId: id }),
+    ReminderSettingsModel.deleteOne({ userId: id }),
+    NotificationModel.deleteMany({ userId: id }),
   ]);
   await deleteAvatarUpload(user);
   await audit("user.deleted", {

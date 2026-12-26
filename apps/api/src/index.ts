@@ -6,6 +6,7 @@ import { mongoClient } from "./core/db/client.js";
 import { signalShutdown } from "./core/lifecycle.js";
 import { closeRealtime } from "./core/realtime/index.js";
 import { startAssetSweeper } from "./core/uploads/index.js";
+import { startReminders } from "./modules/reminders/reminders.scheduler.js";
 
 const SHUTDOWN_TIMEOUT_MS = 10_000;
 
@@ -52,6 +53,7 @@ async function main() {
   await server.listen({ port: env.API_PORT, host: env.API_HOST });
 
   startAssetSweeper(server.log);
+  startReminders(server.log);
 }
 
 main().catch(async (err) => {

@@ -4,6 +4,7 @@ import { AppFooter } from "@/components/layout/app-footer";
 import { AppHeader } from "@/components/layout/app-header";
 import { AppSidebar } from "@/components/layout/app-sidebar";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
+import { TimeZoneSync } from "@/features/reminders/time-zone-sync";
 import { authRoutes } from "@/lib/auth/routes";
 import { getSession } from "@/lib/auth/session";
 
@@ -22,6 +23,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
 
   return (
     <SidebarProvider defaultOpen={sidebarOpen}>
+      <TimeZoneSync />
       <AppSidebar user={session.user} />
       {/* min-w-0 keeps wide content (like a board's rows of lists) scrolling inside itself instead of widening the page */}
       <SidebarInset className="min-w-0">

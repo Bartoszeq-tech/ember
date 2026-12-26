@@ -9,6 +9,7 @@ import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } fr
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Skeleton } from "@/components/ui/skeleton";
+import { CardReminders } from "@/features/reminders/card-reminders";
 import { formatRelative } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { hasErrorCode } from "@/trpc/errors";
@@ -367,9 +368,10 @@ function CardWindow({ cardId }: { cardId: string }) {
             </DialogClose>
           </div>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {canEdit && <FeaturePicker available={addable} onPick={(key) => (addActions.get(key) ?? (() => setDraft(key, true)))()} />}
           <DoneButton done={data.done} onChange={canEdit ? (done) => void actions.setCardDone(data.id, done) : undefined} />
+          {!data.archivedAt && <CardReminders card={data} />}
         </div>
       </div>
 

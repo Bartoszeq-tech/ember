@@ -1,4 +1,5 @@
 import type { ReactElement } from "react";
+import CardReminderEmail, { cardReminderSubject } from "./templates/card-reminder.js";
 import InvitationEmail, { invitationSubject } from "./templates/invitation.js";
 import PasswordResetEmail, { passwordResetSubject } from "./templates/password-reset.js";
 
@@ -12,6 +13,7 @@ function defineTemplate<P>(template: EmailTemplate<P>) {
 }
 
 export const templates = {
+  "card-reminder": defineTemplate({ subject: cardReminderSubject, component: CardReminderEmail }),
   invitation: defineTemplate({ subject: invitationSubject, component: InvitationEmail }),
   "password-reset": defineTemplate({ subject: passwordResetSubject, component: PasswordResetEmail }),
 };

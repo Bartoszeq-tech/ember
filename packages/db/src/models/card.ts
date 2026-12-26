@@ -23,5 +23,8 @@ cardSchema.index({ list: 1, position: 1 });
 // "Assigned to you" on the overview: open cards that list a user among their assignees
 cardSchema.index({ "features.assignees": 1, done: 1 });
 
+// Reminders: open cards due around now
+cardSchema.index({ "features.dueDate.date": 1 }, { sparse: true });
+
 export type Card = InferSchemaType<typeof cardSchema>;
 export const CardModel = model("Card", cardSchema);

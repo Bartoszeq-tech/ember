@@ -7,6 +7,7 @@ import { rolesRouter } from "./modules/access/roles.router.js";
 import { usersRouter } from "./modules/access/users.router.js";
 import { instanceRouter } from "./modules/instance/instance.router.js";
 import { meRouter } from "./modules/me/me.router.js";
+import { remindersRouter } from "./modules/reminders/reminders.router.js";
 import { systemRouter } from "./modules/system/system.router.js";
 
 export const appRouter = router({
@@ -17,6 +18,7 @@ export const appRouter = router({
   sections: sectionsRouter,
   lists: listsRouter,
   cards: cardsRouter,
+  reminders: remindersRouter,
   // Access
   invitations: invitationsRouter,
   users: usersRouter,

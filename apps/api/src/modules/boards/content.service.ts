@@ -12,7 +12,7 @@ import {
   type CreateListInput,
   type CreateSectionInput,
 } from "@ember/contracts";
-import { BoardMemberModel, BoardModel, CardModel, ListModel, SectionModel, withTransaction } from "@ember/db";
+import { BoardMemberModel, BoardModel, CardModel, CardReminderModel, ListModel, SectionModel, withTransaction } from "@ember/db";
 import { releaseCardImages } from "./card-images.js";
 import { cardFeatureHooks } from "./content.hooks.js";
 import type { Model, Types } from "mongoose";
@@ -206,12 +206,18 @@ export async function moveSection(id: string, boardId: string, place: Place) {
 const cardIdsWhere = async (filter: Record<string, unknown>) =>
   (await CardModel.find(filter, "_id").lean()).map((card) => String(card._id));
 
+// Removes what belongs to cards about to be deleted, in the same transaction; returns images to delete after it
+async function releaseCards(cardIds: string[]) {
+  await CardReminderModel.deleteMany({ card: { $in: cardIds } });
+  return releaseCardImages(cardIds);
+}
+
 // Removes the section with all of its lists and their cards. Cards archived earlier stay in the archive
 export async function deleteSection(id: string) {
   const { result, images } = await withTransaction(async () => {
     const lists = await ListModel.find({ section: id }, "_id").lean();
     const listIds = lists.map((list) => list._id);
-    const images = await releaseCardImages(await cardIdsWhere({ list: { $in: listIds }, ...ACTIVE }));
+    const images = await releaseCards(await cardIdsWhere({ list: { $in: listIds }, ...ACTIVE }));
     const { deletedCount: cards } = await CardModel.deleteMany({ list: { $in: listIds }, ...ACTIVE });
     await ListModel.deleteMany({ section: id });
     await SectionModel.deleteOne({ _id: id });
@@ -252,7 +258,7 @@ export async function moveList(id: string, boardId: string, sectionId: string, p
 // Cards archived from the list earlier stay in the archive
 export async function deleteList(id: string) {
   const { result, images } = await withTransaction(async () => {
-    const images = await releaseCardImages(await cardIdsWhere({ list: id, ...ACTIVE }));
+    const images = await releaseCards(await cardIdsWhere({ list: id, ...ACTIVE }));
     const { deletedCount: cards } = await CardModel.deleteMany({ list: id, ...ACTIVE });
     await ListModel.deleteOne({ _id: id });
     return { result: { cards }, images };
@@ -418,7 +424,7 @@ export async function restoreCard(id: string, boardId: string) {
 
 export async function deleteCard(id: string) {
   const images = await withTransaction(async () => {
-    const images = await releaseCardImages([id]);
+    const images = await releaseCards([id]);
     await CardModel.deleteOne({ _id: id });
     return images;
   });
@@ -427,7 +433,7 @@ export async function deleteCard(id: string) {
 
 // Used inside the transaction that deletes a whole board; delete the returned images once it commits
 export async function deleteBoardContent(boardId: string) {
-  const images = await releaseCardImages(await cardIdsWhere({ board: boardId }));
+  const images = await releaseCards(await cardIdsWhere({ board: boardId }));
   const [cards, lists, sections] = await Promise.all([
     CardModel.deleteMany({ board: boardId }),
     ListModel.deleteMany({ board: boardId }),
