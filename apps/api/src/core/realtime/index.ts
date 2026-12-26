@@ -13,8 +13,9 @@ let log: Logger = console;
 
 const publisher = env.REDIS_URL ? new Redis(env.REDIS_URL, { lazyConnect: true, maxRetriesPerRequest: 2 }) : null;
 const subscriber = publisher?.duplicate() ?? null;
-// How many local listeners each Redis channel has, so the channel is dropped when the last one leaves
-const channels = new Map<string, number>();
+type Channel = { listeners: number; ready: Promise<unknown>; resync: unknown };
+// Redis channels this process listens to, dropped when their last local listener leaves
+const channels = new Map<string, Channel>();
 
 subscriber?.on("message", (channel: string, message: string) => {
   try {
@@ -26,6 +27,13 @@ subscriber?.on("message", (channel: string, message: string) => {
 for (const client of [publisher, subscriber]) {
   client?.on("error", (error) => log.error({ err: error }, "Realtime Redis connection error"));
 }
+
+// Redis doesn't replay what was sent while the connection was down, so listeners are told to catch up
+subscriber?.on("ready", () => {
+  for (const [name, channel] of channels) {
+    local.emit(name, channel.resync);
+  }
+});
 
 export function setRealtimeLogger(logger: Logger) {
   log = logger;
@@ -45,29 +53,41 @@ export function publish(channel: string, payload: unknown) {
   });
 }
 
-// Yields every event sent to the channel until the signal aborts
-export async function* listen<T>(channel: string, signal: AbortSignal): AsyncGenerator<T> {
-  if (subscriber) {
-    const count = channels.get(channel) ?? 0;
-    channels.set(channel, count + 1);
-    if (count === 0) {
-      await subscriber.subscribe(channel);
-    }
+async function join(name: string, resync: unknown) {
+  if (!subscriber) return;
+  const channel = channels.get(name) ?? { listeners: 0, ready: subscriber.subscribe(name), resync };
+  channel.listeners++;
+  channels.set(name, channel);
+  // Everyone waits for the subscription, not only the listener that started it
+  await channel.ready;
+}
+
+function leave(name: string) {
+  const channel = channels.get(name);
+  if (!subscriber || !channel) return;
+  if (--channel.listeners === 0) {
+    channels.delete(name);
+    subscriber.unsubscribe(name).catch(() => {});
   }
+}
+
+/**
+ * Yields every event sent to the channel until the signal aborts. The first thing it yields is `resync`, once
+ * it's certain that no later event can be missed: whatever the listener loaded before that may be outdated.
+ * It's yielded again whenever events may have been lost.
+ */
+export async function* listen<T>(channel: string, signal: AbortSignal, resync: T): AsyncGenerator<T> {
+  // Buffers from here on, so nothing slips through while the subscription starts or the consumer is busy
+  const events = on(local, channel, { signal });
   try {
-    for await (const [payload] of on(local, channel, { signal })) {
+    await join(channel, resync);
+    yield resync;
+    for await (const [payload] of events) {
       yield payload as T;
     }
   } finally {
-    if (subscriber) {
-      const count = (channels.get(channel) ?? 1) - 1;
-      if (count === 0) {
-        channels.delete(channel);
-        subscriber.unsubscribe(channel).catch(() => {});
-      } else {
-        channels.set(channel, count);
-      }
-    }
+    leave(channel);
+    await events.return?.();
   }
 }
 

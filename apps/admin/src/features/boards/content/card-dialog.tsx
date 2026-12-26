@@ -16,6 +16,7 @@ import { trpc } from "@/trpc/client";
 import { labelColors } from "../card-features/colors";
 import { cardFeatureUIs } from "../card-features/registry";
 import type { CardBasics, CardFeatureUI } from "../card-features/types";
+import { CardViewers, EditingTag } from "../live/presence";
 import { useBoardContent } from "./board-content-provider";
 import { DeleteCardDialog } from "./delete-card-dialog";
 import { FeaturePicker } from "./feature-picker";
@@ -41,7 +42,7 @@ type FeatureProps = {
   featureKey: CardFeatureKey;
   value: unknown;
   canEdit: boolean;
-  onSave: (value: unknown) => void;
+  onSave: (value: unknown, base?: unknown) => void;
   onRemove: () => void;
   onDiscard: () => void;
   card: CardBasics;
@@ -160,6 +161,7 @@ function FeatureSection(featureProps: FeatureProps) {
       <header className="flex h-8 items-center gap-2 border-y bg-muted/70 pr-1 pl-4">
         <Icon className="size-4 text-muted-foreground" />
         <h3 className="flex-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase">{label}</h3>
+        <EditingTag target={featureKey} within />
         {Actions && <Actions {...props} />}
         {canEdit && value !== null && (
           <Button
@@ -201,7 +203,7 @@ function DoneButton({ done, onChange }: { done: boolean; onChange?: (done: boole
   );
 }
 
-function CardTitle({ title, canEdit, onSave }: { title: string; canEdit: boolean; onSave: (title: string) => void }) {
+function CardTitle({ title, canEdit, onSave }: { title: string; canEdit: boolean; onSave: (title: string, base: string) => void }) {
   const [editing, setEditing] = useState(false);
   if (editing) {
     return (
@@ -210,6 +212,7 @@ function CardTitle({ title, canEdit, onSave }: { title: string; canEdit: boolean
         multiline
         size="lg"
         submitLabel="Save title"
+        editing="title"
         maxLength={CARD_TITLE_MAX_LENGTH}
         onSubmit={onSave}
         onClose={() => setEditing(false)}
@@ -270,9 +273,10 @@ function CardWindow({ cardId }: { cardId: string }) {
       else next.delete(key);
       return next;
     });
-  const save = <K extends CardFeatureKey>(key: K, value: CardFeatureValue<K> | null) => {
+  // Changes are made to what's shown now, unless the feature says it started from something earlier
+  const save = <K extends CardFeatureKey>(key: K, value: CardFeatureValue<K> | null, base?: CardFeatureValue<K> | null) => {
     setDraft(key, false);
-    void actions.setCardFeature(data.id, key, value);
+    void actions.setCardFeature(data.id, key, value, base === undefined ? ((data.features[key] as CardFeatureValue<K> | undefined) ?? null) : base);
   };
 
   const shown = CARD_FEATURE_KEYS.filter((key) => data.features[key] !== undefined || drafts.has(key) || alwaysShown.has(key));
@@ -283,7 +287,7 @@ function CardWindow({ cardId }: { cardId: string }) {
     featureKey: key,
     value: data.features[key] ?? null,
     canEdit,
-    onSave: (value) => save(key, value as never),
+    onSave: (value, base) => save(key, value as never, base as never),
     onRemove: () => save(key, null),
     onDiscard: () => setDraft(key, false),
     card: { id: data.id, done: data.done, listId: data.list.id },
@@ -314,7 +318,8 @@ function CardWindow({ cardId }: { cardId: string }) {
       <div className="grid gap-2.5 px-4 pt-4 pb-3">
         <div className="flex items-start gap-2">
           <div className="grid min-w-0 flex-1 gap-1">
-            <CardTitle title={data.title} canEdit={canEdit} onSave={(title) => void actions.updateCard(data.id, title)} />
+            <CardTitle title={data.title} canEdit={canEdit} onSave={(title, base) => void actions.updateCard(data.id, title, base)} />
+            <EditingTag target="title" className="justify-self-start" />
             <DialogDescription render={<div />}>
               {data.archivedAt ? (
                 <span>{data.list.name ? `Was in ${data.list.name}` : "Its list was deleted"}</span>
@@ -324,6 +329,7 @@ function CardWindow({ cardId }: { cardId: string }) {
             </DialogDescription>
           </div>
           <div className="flex shrink-0 items-center gap-0.5">
+            <CardViewers cardId={data.id} />
             {canEdit && (
               <DropdownMenu>
                 <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" aria-label="Card actions" />}>

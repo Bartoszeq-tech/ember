@@ -22,7 +22,7 @@ import { useBoardCardFaces, useFeatureSettings } from "../content/use-board-data
 import { labelColors, localId } from "./colors";
 import { fieldTypes, fieldValue } from "./custom-fields";
 import { ColorPicker } from "./labels";
-import { ConfirmDeleteButton, settingsListClassName } from "./settings-parts";
+import { ConfirmDeleteButton, NameInput, settingsListClassName } from "./settings-parts";
 
 type Option = CustomFieldDefinition["options"][number];
 
@@ -126,17 +126,12 @@ function OptionsEditor({ options, onChange }: { options: Option[]; onChange: (op
           {options.map((option, index) => (
             <li key={option.id} className="group/option flex items-center gap-2 rounded-md py-0.5 pr-0.5 pl-2 hover:bg-muted/50">
               <OptionColor option={option} onChange={(color) => update(option.id, { color })} />
-              <Input
-                defaultValue={option.name}
+              <NameInput
+                value={option.name}
+                onRename={(name) => update(option.id, { name })}
                 maxLength={CUSTOM_FIELD_NAME_MAX_LENGTH}
                 aria-label="Choice name"
                 className="h-7 border-transparent bg-transparent px-1.5 shadow-none hover:border-input focus-visible:border-ring"
-                onBlur={(event) => {
-                  const next = event.target.value.trim();
-                  if (!next) event.target.value = option.name;
-                  else if (next !== option.name) update(option.id, { name: next });
-                }}
-                onKeyDown={(event) => event.key === "Enter" && (event.preventDefault(), event.currentTarget.blur())}
               />
               <span className="flex shrink-0 opacity-0 transition-opacity group-focus-within/option:opacity-100 group-hover/option:opacity-100">
                 <Button variant="ghost" size="icon-xs" aria-label={`Move ${option.name} up`} disabled={index === 0} onClick={() => onChange(shift(options, index, -1))}>
@@ -217,17 +212,7 @@ function FieldDetails({
     <div className="grid gap-4 border-t bg-muted/30 p-3">
       <label className="grid gap-1.5">
         <span className="text-xs font-medium text-muted-foreground">Name</span>
-        <Input
-          defaultValue={field.name}
-          maxLength={CUSTOM_FIELD_NAME_MAX_LENGTH}
-          className="h-9 bg-background"
-          onBlur={(event) => {
-            const next = event.target.value.trim();
-            if (!next) event.target.value = field.name;
-            else if (next !== field.name) onChange({ name: next });
-          }}
-          onKeyDown={(event) => event.key === "Enter" && (event.preventDefault(), event.currentTarget.blur())}
-        />
+        <NameInput value={field.name} onRename={(name) => onChange({ name })} maxLength={CUSTOM_FIELD_NAME_MAX_LENGTH} className="h-9 bg-background" />
       </label>
       <div className="grid gap-1.5">
         <span className="text-xs font-medium text-muted-foreground">Type</span>

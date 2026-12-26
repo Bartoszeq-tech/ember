@@ -35,6 +35,8 @@ import { FeatureSettingsDialog } from "../content/feature-settings-dialog";
 import { BoardTable } from "../table/board-table";
 import { BoardFilterProvider } from "../filter/board-filter";
 import { FilterBar } from "../filter/filter-bar";
+import { ConflictDialog } from "../live/conflict-dialog";
+import { BoardViewers } from "../live/presence";
 import { BoardContentProvider, useBoardContent } from "../content/board-content-provider";
 import { ExportBoardDialog } from "../transfer/export-board-dialog";
 import { FavoriteButton } from "./favorite-button";
@@ -103,6 +105,7 @@ function BoardHeader({ board, meId }: { board: BoardDetail; meId: string }) {
             {board.isMember ? `You're ${board.myRole === "admin" ? "an" : "a"} ${boardRoles[board.myRole].label.toLowerCase()}` : "Viewing as an app administrator"}
           </p>
           <LiveStatus />
+          <BoardViewers />
         </div>
       </div>
 
@@ -205,7 +208,7 @@ export function BoardView({ boardId, meId }: { boardId: string; meId: string }) 
   }
 
   return (
-    <BoardContentProvider boardId={boardId} canEdit={board.data.myRole !== "observer"}>
+    <BoardContentProvider boardId={boardId} meId={meId} canEdit={board.data.myRole !== "observer"}>
       <HeaderActions>
         <SegmentedControl label="Board view" value={view} onChange={setView} options={viewModes} className="max-w-full overflow-x-auto" />
       </HeaderActions>
@@ -215,6 +218,7 @@ export function BoardView({ boardId, meId }: { boardId: string; meId: string }) 
         {view === "board" ? <BoardCanvas /> : view === "table" ? <BoardTable /> : view === "calendar" ? <BoardCalendar /> : <BoardArchive />}
         <CardDialog />
         <FeatureSettingsDialog />
+        <ConflictDialog />
       </BoardFilterProvider>
     </BoardContentProvider>
   );

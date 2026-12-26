@@ -26,6 +26,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import { cn } from "@/lib/utils";
 import { useBoardContent } from "../content/board-content-provider";
 import { InlineEditor, useEditorFromMenu } from "../content/inline-editor";
+import { EditingTag } from "../live/presence";
 import { localId } from "./colors";
 import { FaceBadge } from "./face-badge";
 import { defineCardFeatureUI } from "./types";
@@ -76,6 +77,7 @@ function ChecklistItem({
           initial={item.text}
           multiline
           submitLabel="Save item"
+          editing={`checklist:${item.id}`}
           maxLength={CHECKLIST_ITEM_MAX_LENGTH}
           fieldClassName="min-h-9"
           onSubmit={(text) => onChange({ ...item, text })}
@@ -89,6 +91,7 @@ function ChecklistItem({
           >
             {item.text}
           </span>
+          <EditingTag target={`checklist:${item.id}`} compact className="max-w-40" />
           {canEdit && (
             <span className="flex opacity-0 group-hover/item:opacity-100 focus-within:opacity-100">
               <Button variant="ghost" size="icon-xs" aria-label={`Turn ${item.text} into a card`} title="Turn into a card" onClick={onConvert}>
@@ -145,6 +148,7 @@ function ChecklistBlock({
             className="flex-1"
             initial={list.name}
             submitLabel="Rename checklist"
+            editing={`checklist:${list.id}`}
             maxLength={CHECKLIST_NAME_MAX_LENGTH}
             onSubmit={(name) => onChange({ ...list, name })}
             onClose={() => setRenaming(false)}
@@ -219,6 +223,7 @@ function ChecklistBlock({
             keepOpen
             placeholder="Add an item…"
             submitLabel="Add item"
+            editing="checklist"
             maxLength={CHECKLIST_ITEM_MAX_LENGTH}
             onSubmit={(text) => onChange({ ...list, items: [...items, { id: localId(), text, done: false }] })}
             onClose={() => {
@@ -294,6 +299,7 @@ export const checklistUI = defineCardFeatureUI<"checklist">({
             <InlineEditor
               placeholder="Checklist name…"
               submitLabel="Add checklist"
+              editing="checklist"
               maxLength={CHECKLIST_NAME_MAX_LENGTH}
               onSubmit={(name) => {
                 const list = { id: localId(), name, items: [] };

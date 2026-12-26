@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   CUSTOM_FIELD_TEXT_MAX_LENGTH,
   type CardFeatureValue,
@@ -14,6 +14,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { cn } from "@/lib/utils";
 import { useBoardContent } from "../content/board-content-provider";
 import { useFeatureSettings } from "../content/use-board-data";
+import { useEditing } from "../live/live-provider";
+import { EditingTag } from "../live/presence";
 import { labelColors } from "./colors";
 import { CustomFieldsSettings } from "./custom-fields-settings";
 import { DatePicker } from "./date-picker";
@@ -121,7 +123,13 @@ function DateFieldEditor({ field, value, canEdit, onChange }: { field: CustomFie
 export function FieldEditor({ field, value, canEdit, onChange }: { field: CustomFieldDefinition; value: FieldValue | undefined; canEdit: boolean; onChange: (value: FieldValue | undefined) => void }) {
   const stored = field.type === "text" || field.type === "number" ? String(fieldValue(field, value) ?? "") : "";
   const [text, setText] = useState(stored);
-  useEffect(() => setText(stored), [stored]);
+  // While typing, a change by someone else doesn't replace the text; leaving it untouched then shows theirs
+  const [editing, setEditing] = useState(false);
+  const initial = useRef(stored);
+  useEffect(() => {
+    if (!editing) setText(stored);
+  }, [stored, editing]);
+  useEditing(editing ? `customFields:${field.id}` : null);
 
   if (field.type === "checkbox") {
     const checked = value === true;
@@ -166,8 +174,9 @@ export function FieldEditor({ field, value, canEdit, onChange }: { field: Custom
     );
   }
   const commit = () => {
+    setEditing(false);
     const trimmed = text.trim();
-    if (trimmed === stored) return;
+    if (trimmed === stored || trimmed === initial.current) return;
     if (!trimmed) return onChange(undefined);
     if (field.type === "number") {
       const number = Number(trimmed.replace(",", "."));
@@ -186,6 +195,10 @@ export function FieldEditor({ field, value, canEdit, onChange }: { field: Custom
       placeholder={field.type === "number" ? "0" : "Empty"}
       aria-label={field.name}
       onChange={(event) => setText(event.target.value)}
+      onFocus={() => {
+        initial.current = stored;
+        setEditing(true);
+      }}
       onBlur={commit}
       onKeyDown={(event) => {
         event.stopPropagation();
@@ -255,6 +268,7 @@ export const customFieldsUI = defineCardFeatureUI<"customFields">({
                     else remove();
                   }}
                 />
+                <EditingTag target={`customFields:${field.id}`} />
               </dd>
               <span />
             </div>

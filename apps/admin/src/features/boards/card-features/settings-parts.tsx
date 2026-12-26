@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Trash2Icon } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
 const CONFIRM_WINDOW_MS = 4000;
@@ -32,6 +33,31 @@ export function ConfirmDeleteButton({ label, onConfirm, className }: { label: st
       <Trash2Icon />
       {armed ? "Click again to delete" : label}
     </Button>
+  );
+}
+
+/**
+ * A name that saves when leaving the field or on Enter. An empty one is put back, and a field that was only
+ * visited saves nothing, so it can't undo a rename someone else made meanwhile.
+ */
+export function NameInput({ value, onRename, ...props }: { value: string; onRename: (name: string) => void } & Pick<React.ComponentProps<typeof Input>, "maxLength" | "className" | "aria-label">) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const initial = useRef(value);
+  return (
+    <Input
+      {...props}
+      value={draft ?? value}
+      onFocus={() => {
+        initial.current = value;
+      }}
+      onChange={(event) => setDraft(event.target.value)}
+      onBlur={() => {
+        const next = draft?.trim();
+        setDraft(null);
+        if (next && next !== initial.current && next !== value) onRename(next);
+      }}
+      onKeyDown={(event) => event.key === "Enter" && (event.preventDefault(), event.currentTarget.blur())}
+    />
   );
 }
 

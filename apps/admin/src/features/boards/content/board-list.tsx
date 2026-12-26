@@ -21,6 +21,7 @@ import { isTemp, useBoardContent } from "./board-content-provider";
 import { ConfirmDeleteDialog, plural } from "./confirm-delete-dialog";
 import { dndId } from "./dnd";
 import { InlineEditor, useEditorFromMenu } from "./inline-editor";
+import { EditingTag } from "../live/presence";
 
 const listClassName = "flex w-72 shrink-0 flex-col rounded-xl bg-muted/80 ring-1 ring-foreground/5 dark:bg-muted/50";
 
@@ -86,6 +87,7 @@ export function BoardList({ list }: { list: ListData }) {
             className="flex-1 py-1"
             initial={list.name}
             submitLabel="Save"
+            editing={`list:${list.id}`}
             maxLength={LIST_NAME_MAX_LENGTH}
             onSubmit={(name) => void actions.renameList(list.id, name)}
             onClose={() => setRenaming(false)}
@@ -106,6 +108,7 @@ export function BoardList({ list }: { list: ListData }) {
             >
               <ListName name={list.name} count={list.cards.length} />
             </div>
+            <EditingTag target={`list:${list.id}`} compact className="max-w-28" />
             {canEdit && !pending && (
               <DropdownMenu>
                 <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" aria-label={`${list.name} list actions`} />}>

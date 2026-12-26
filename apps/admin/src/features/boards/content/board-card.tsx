@@ -9,6 +9,7 @@ import type { CardData } from "@/trpc/types";
 import { CardFaceBadges, CardFacesTop } from "../card-features/card-faces";
 import { coverClasses } from "../card-features/cover";
 import { useBoardFilter } from "../filter/board-filter";
+import { CardActivity } from "../live/presence";
 import { isTemp, useBoardContent } from "./board-content-provider";
 import { dndId } from "./dnd";
 import { DoneToggle } from "./done-toggle";
@@ -76,7 +77,7 @@ export function BoardCard({ card }: { card: CardData }) {
   });
 
   return (
-    <li ref={setNodeRef} style={{ transform: CSS.Translate.toString(transform), transition }} className="group/card">
+    <li ref={setNodeRef} style={{ transform: CSS.Translate.toString(transform), transition }} className="group/card relative">
       <div
         {...attributes}
         {...listeners}
@@ -105,6 +106,7 @@ export function BoardCard({ card }: { card: CardData }) {
       >
         <CardFront card={card} onDoneChange={canEdit && !pending ? (done) => void actions.setCardDone(card.id, done) : undefined} />
       </div>
+      <CardActivity cardId={card.id} />
     </li>
   );
 }

@@ -13,4 +13,5 @@ export const dueDate = defineCardFeature({
       .optional(),
   }),
   face: (value) => value,
+  concurrency: "replace",
 });

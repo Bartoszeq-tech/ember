@@ -35,6 +35,7 @@ export {
   MAX_CUSTOM_FIELD_OPTIONS,
   MAX_CUSTOM_FIELDS,
   MAX_LABELS_PER_BOARD,
+  mergeCardFeature,
   readBoardFeatureSettings,
   readCardFeatures,
   setBoardFeatureSettingsInput,
@@ -42,6 +43,7 @@ export {
   type BoardFeatureSettings,
   type CardCoverStyle,
   type CardFaces,
+  type CardFeatureConcurrency,
   type CardFeatureDefinition,
   type CardFeatureFace,
   type CardFeatureKey,
@@ -57,7 +59,8 @@ export {
   type SetCardFeatureInput,
 } from "./card-features/index.js";
 export {
-  BOARD_EVENT_KINDS,
+  boardEventsInput,
+  boardPresenceInput,
   CARD_TITLE_MAX_LENGTH,
   CLIENT_ID_HEADER,
   createCardInput,
@@ -76,8 +79,11 @@ export {
   SECTION_NAME_MAX_LENGTH,
   setCardDoneInput,
   updateCardInput,
+  type BoardChangeEvent,
+  type BoardChangeKind,
   type BoardEvent,
-  type BoardEventKind,
+  type BoardPresence,
+  type BoardPresenceInput,
   type CreateCardInput,
   type CreateListInput,
   type CreateSectionInput,
@@ -110,6 +116,7 @@ export {
   type UpdateBoardMemberInput,
 } from "./boards.js";
 export { objectId, objectIdPattern } from "./common.js";
+export { mergeChanges, sameValue } from "./merge.js";
 export {
   acceptInvitationInput,
   createInvitationInput,

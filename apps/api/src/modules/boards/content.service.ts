@@ -1,5 +1,7 @@
 import {
+  CARD_FEATURES,
   cardFaces,
+  mergeCardFeature,
   readCardFeatures,
   DEFAULT_SECTION_NAME,
   MAX_CARDS_PER_BOARD,
@@ -14,7 +16,7 @@ import { BoardMemberModel, BoardModel, CardModel, ListModel, SectionModel, withT
 import { releaseCardImages } from "./card-images.js";
 import { cardFeatureHooks } from "./content.hooks.js";
 import type { Model, Types } from "mongoose";
-import { InvalidOperationError, NotFoundError } from "../../core/errors.js";
+import { ConflictError, InvalidOperationError, NotFoundError } from "../../core/errors.js";
 import { deleteAssets } from "../../core/uploads/index.js";
 
 /**
@@ -32,10 +34,14 @@ type Positioned = { _id: Types.ObjectId; position: number };
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type AnyModel = Model<any>;
 
-async function positionAt(model: AnyModel, filter: Record<string, unknown>, index: number, movingId?: string) {
+// Where an item was dropped: right after `after` (null for first) when that one is still there, else at `index`
+type Place = { index: number; after?: string | null };
+
+async function positionAt(model: AnyModel, filter: Record<string, unknown>, { index, after: anchor }: Place, movingId?: string) {
   const query = movingId ? { ...filter, _id: { $ne: movingId } } : filter;
   const siblings = await model.find(query, "position").sort(ORDER).lean<Positioned[]>();
-  const at = Math.min(index, siblings.length);
+  const anchorIndex = anchor ? siblings.findIndex((sibling) => String(sibling._id) === anchor) : -1;
+  const at = anchor === null ? 0 : anchorIndex !== -1 ? anchorIndex + 1 : Math.min(index, siblings.length);
   const before = siblings[at - 1]?.position;
   const after = siblings[at]?.position;
 
@@ -189,9 +195,9 @@ export async function renameSection(id: string, name: string) {
   await SectionModel.updateOne({ _id: id }, { $set: { name } });
 }
 
-export async function moveSection(id: string, boardId: string, index: number) {
+export async function moveSection(id: string, boardId: string, place: Place) {
   await withTransaction(async () => {
-    const position = await positionAt(SectionModel, { board: boardId }, index, id);
+    const position = await positionAt(SectionModel, { board: boardId }, place, id);
     await SectionModel.updateOne({ _id: id }, { $set: { position } });
   });
 }
@@ -233,12 +239,12 @@ export async function renameList(id: string, name: string) {
 }
 
 // Moves a list within its section or into another section of the same board
-export async function moveList(id: string, boardId: string, sectionId: string, index: number) {
+export async function moveList(id: string, boardId: string, sectionId: string, place: Place) {
   if ((await sectionBoard(sectionId)) !== boardId) {
     throw new NotFoundError("Section");
   }
   await withTransaction(async () => {
-    const position = await positionAt(ListModel, { section: sectionId }, index, id);
+    const position = await positionAt(ListModel, { section: sectionId }, place, id);
     await ListModel.updateOne({ _id: id }, { $set: { section: sectionId, position } });
   });
 }
@@ -269,8 +275,16 @@ export async function createCard({ listId, title }: CreateCardInput, boardId: st
   return { id: String(card._id), title: card.title };
 }
 
-export async function updateCard(id: string, title: string) {
-  await CardModel.updateOne({ _id: id }, { $set: { title } });
+// With `base`, the title the editor started from, a rename by someone else in the meantime isn't overwritten
+export async function updateCard(id: string, title: string, base?: string) {
+  const unchanged = base === undefined ? {} : { title: { $in: [base, title] } };
+  const { matchedCount } = await CardModel.updateOne({ _id: id, ...unchanged }, { $set: { title } });
+  if (!matchedCount) {
+    if (await CardModel.exists({ _id: id })) {
+      throw new ConflictError("Someone else renamed this card");
+    }
+    throw new NotFoundError("Card");
+  }
 }
 
 export async function setCardDone(id: string, done: boolean) {
@@ -278,12 +292,12 @@ export async function setCardDone(id: string, done: boolean) {
 }
 
 // Moves a card within its list or into any other list on the same board
-export async function moveCard(id: string, boardId: string, listId: string, index: number) {
+export async function moveCard(id: string, boardId: string, listId: string, place: Place) {
   if ((await listBoard(listId)) !== boardId) {
     throw new NotFoundError("List");
   }
   await withTransaction(async () => {
-    const position = await positionAt(CardModel, { list: listId, ...ACTIVE }, index, id);
+    const position = await positionAt(CardModel, { list: listId, ...ACTIVE }, place, id);
     await CardModel.updateOne({ _id: id }, { $set: { list: listId, position } });
   });
 }
@@ -321,16 +335,36 @@ export async function getCard(id: string) {
 
 /**
  * Saves one feature's data on a card, or removes it with null. Only that feature's field is written,
- * so two people changing different features of the same card never overwrite each other.
+ * so two people changing different features of the same card never overwrite each other. With `base`, what the
+ * editor started from, the same goes for changes within one feature; see mergeCardFeature.
  */
-export async function setCardFeature(id: string, feature: CardFeatureKey, value: unknown) {
-  const path = `features.${feature}`;
-  const update = value === null ? { $unset: { [path]: 1 } } : { $set: { [path]: value } };
-  const { matchedCount } = await CardModel.updateOne({ _id: id }, update);
-  if (!matchedCount) {
-    throw new NotFoundError("Card");
-  }
-  await cardFeatureHooks[feature]?.afterSave?.(id, value);
+export async function setCardFeature(id: string, feature: CardFeatureKey, value: unknown, base?: unknown) {
+  // Two saves at once conflict in the database, and the later one is retried on top of the first
+  const saved = await withTransaction(async () => {
+    const card = await CardModel.findById(id, "features").lean();
+    if (!card) {
+      throw new NotFoundError("Card");
+    }
+    let next = value;
+    if (base !== undefined) {
+      const merged = mergeCardFeature(feature, base, value, readCardFeatures(card.features)[feature] ?? null);
+      if (merged.conflict) {
+        throw new ConflictError("Someone else changed this in the meantime");
+      }
+      next = merged.value;
+      if (next !== null) {
+        const parsed = CARD_FEATURES[feature].schema.safeParse(next);
+        if (!parsed.success) {
+          throw new InvalidOperationError(parsed.error.issues[0]?.message ?? "This change can't be saved");
+        }
+        next = parsed.data;
+      }
+    }
+    const path = `features.${feature}`;
+    await CardModel.updateOne({ _id: id }, next === null ? { $unset: { [path]: 1 } } : { $set: { [path]: next } });
+    return next;
+  });
+  await cardFeatureHooks[feature]?.afterSave?.(id, saved);
 }
 
 // The board's archived cards, latest first, looking like they do on the board. At most as many as a board holds

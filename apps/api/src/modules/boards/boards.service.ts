@@ -1,4 +1,6 @@
 import {
+  CARD_FEATURES,
+  mergeChanges,
   readBoardFeatureSettings,
   type AddBoardMemberInput,
   type BoardRole,
@@ -116,12 +118,28 @@ export async function setBoardFavorite(boardId: string, userId: string, favorite
   }
 }
 
-// Replaces one card feature's board-wide settings, e.g. the board's labels
-export async function setBoardFeatureSettings(boardId: string, feature: CardFeatureWithSettings, value: unknown) {
-  const { matchedCount } = await BoardModel.updateOne({ _id: boardId }, { $set: { [`featureSettings.${feature}`]: value } });
-  if (!matchedCount) {
-    throw new NotFoundError("Board");
-  }
+/**
+ * Saves one card feature's board-wide settings, e.g. the board's labels. With `base`, the settings the editor
+ * started from, changes others made since are kept; without it, the value replaces what's stored.
+ */
+export async function setBoardFeatureSettings(boardId: string, feature: CardFeatureWithSettings, value: unknown, base?: unknown) {
+  // Two saves at once conflict in the database, and the later one is retried on top of the first
+  await withTransaction(async () => {
+    const board = await BoardModel.findById(boardId, "featureSettings").lean();
+    if (!board) {
+      throw new NotFoundError("Board");
+    }
+    let next = value;
+    if (base !== undefined) {
+      const merged = mergeChanges(base, value, readBoardFeatureSettings(board.featureSettings)[feature]);
+      const parsed = CARD_FEATURES[feature].settings!.schema.safeParse(merged);
+      if (!parsed.success) {
+        throw new InvalidOperationError(parsed.error.issues[0]?.message ?? "These settings can't be saved");
+      }
+      next = parsed.data;
+    }
+    await BoardModel.updateOne({ _id: boardId }, { $set: { [`featureSettings.${feature}`]: next } });
+  });
 }
 
 export async function createBoard(input: CreateBoardInput, userId: string) {

@@ -1,6 +1,8 @@
 import { z } from "zod";
 import {
   addBoardMemberInput,
+  boardEventsInput,
+  boardPresenceInput,
   createBoardInput,
   objectId,
   setBoardFeatureSettingsInput,
@@ -13,8 +15,8 @@ import type { BoardEvent } from "@ember/contracts";
 import { TRPCError } from "@trpc/server";
 import { shutdownSignal } from "../../core/lifecycle.js";
 import { listen } from "../../core/realtime/index.js";
-import { assertBoardRole, getBoardAccess } from "./boards.access.js";
-import { boardChannel, notifyBoard } from "./boards.events.js";
+import { assertBoardRole, getBoardAccess, hasBoardRole } from "./boards.access.js";
+import { announceLeft, announcePresence, boardChannel, notifyBoard } from "./boards.events.js";
 import { getBoardContent, listArchivedCards, listAssignedCards } from "./content.service.js";
 import "./boards.permissions.js";
 import "./boards.uploads.js";
@@ -68,18 +70,19 @@ export const boardsRouter = router({
 
   /**
    * Live changes to a board, for everyone who has it open. Events only say what changed; the page refetches.
+   * The first event is "ready": anything the page loaded before it may have missed a change.
    * The stream ends when the viewer loses access (removed from the board, or the board is deleted).
    */
   events: protectedProcedure
     .meta({ audit: false })
-    .input(z.object({ boardId: objectId }))
+    .input(boardEventsInput)
     .subscription(async function* ({ ctx, input, signal }) {
       const userId = ctx.session.user.id;
       await assertBoardRole(userId, input.boardId, "observer");
       const stop = AbortSignal.any([shutdownSignal, ...(signal ? [signal] : [])]);
 
       try {
-        for await (const event of listen<BoardEvent>(boardChannel(input.boardId), stop)) {
+        for await (const event of listen<BoardEvent>(boardChannel(input.boardId), stop, { boardId: input.boardId, kind: "ready" })) {
           yield event;
           if (event.kind === "deleted") {
             return;
@@ -95,10 +98,23 @@ export const boardsRouter = router({
         if (!stop.aborted) {
           throw error;
         }
+      } finally {
+        if (input.clientId) {
+          announceLeft(input.boardId, userId, input.clientId);
+        }
       }
       if (shutdownSignal.aborted) {
         throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "Server is shutting down" });
       }
+    }),
+
+  // Tells the board's other viewers where this tab is and what it's editing
+  setPresence: protectedProcedure
+    .meta({ audit: false })
+    .input(boardPresenceInput)
+    .mutation(async ({ ctx, input }) => {
+      const { role } = await assertBoardRole(ctx.session.user.id, input.boardId, "observer");
+      announcePresence(ctx.session.user, hasBoardRole(role, "member") ? input : { ...input, editing: null });
     }),
 
   create: protectedProcedure
@@ -124,7 +140,7 @@ export const boardsRouter = router({
     .input(setBoardFeatureSettingsInput)
     .mutation(async ({ ctx, input }) => {
       await assertBoardRole(ctx.session.user.id, input.boardId, "member");
-      await setBoardFeatureSettings(input.boardId, input.feature, input.value);
+      await setBoardFeatureSettings(input.boardId, input.feature, input.value, input.base);
       notifyBoard(ctx, input.boardId, "board");
     }),
 

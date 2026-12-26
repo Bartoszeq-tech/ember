@@ -4,7 +4,6 @@ import { createContext, useCallback, useContext, useMemo, useRef, useState } fro
 import { useSearchParams } from "next/navigation";
 import {
   CARD_FEATURES,
-  type BoardEvent,
   type CardFeatureSettings,
   type CardFeatureWithSettings,
   type CardFeatureKey,
@@ -12,17 +11,16 @@ import {
   type CardFeatureValue,
 } from "@ember/contracts";
 import { toast } from "sonner";
-import { getErrorMessage } from "@/trpc/errors";
-import { clientId } from "@/trpc/client-id";
+import { getErrorMessage, hasErrorCode } from "@/trpc/errors";
 import { trpc } from "@/trpc/client";
-import type { BoardContent, CardData, ListData, SectionData } from "@/trpc/types";
-
-type Live = "connecting" | "live" | "offline";
+import type { BoardContent, CardData, ListData, RouterOutputs, SectionData } from "@/trpc/types";
+import { copyText, type Conflict } from "../live/conflict-dialog";
+import { LiveProvider, useLiveBoard, type LiveState } from "../live/live-provider";
 
 type BoardContentContextValue = {
   boardId: string;
   canEdit: boolean;
-  live: Live;
+  live: LiveState;
   actions: ReturnType<typeof useActions>;
   // The card whose window is open (kept in the URL as ?card=…, so it can be linked to)
   openCardId: string | null;
@@ -32,6 +30,9 @@ type BoardContentContextValue = {
   settingsFeature: CardFeatureWithSettings | true | null;
   openFeatureSettings: (feature?: CardFeatureWithSettings) => void;
   closeFeatureSettings: () => void;
+  // Text someone else saved while this person was editing it, waiting for them to pick a version
+  conflict: Conflict | null;
+  resolveConflict: (keep: "mine" | "theirs") => void;
 };
 
 const BoardContentContext = createContext<BoardContentContextValue | null>(null);
@@ -86,20 +87,43 @@ export function countCards(lists: ListData[]) {
 
 // ---- Sync: optimistic updates, then the server's truth -------------------------------------------------
 
+type CardDetail = RouterOutputs["cards"]["byId"];
+
+type RunOptions = {
+  // Also shows the change in this card's window. May run twice, so it must only set values
+  card?: { id: string; patch: (card: CardDetail) => Partial<CardDetail> };
+  // Undoes optimistic changes made outside the board and card caches
+  rollback?: () => void;
+  // Handles an error itself; return false to show the usual message
+  onError?: (error: unknown) => boolean;
+};
+
 /**
- * Every change is applied to the cached board right away, then sent. Once this tab has no changes in flight,
- * the board is refetched, so created items get their real ids and concurrent edits by others show up.
- * Live events from other people trigger the same refetch, but never while this tab's own changes are pending,
- * so a half-saved drag can't jump back.
+ * Every change is applied to the cached board right away, then sent. Changes are sent one after another, so they
+ * arrive in the order they were made. Once this tab has none in flight, everything they or other people touched
+ * is refetched, so created items get their real ids and concurrent edits by others show up. Live events never
+ * refetch while own changes are pending, so a half-saved drag can't jump back; they are remembered until then.
  */
 function useSync(boardId: string) {
   const utils = trpc.useUtils();
   const inFlight = useRef(0);
+  const queue = useRef<Promise<unknown>>(Promise.resolve());
   const key = useMemo(() => ({ id: boardId }), [boardId]);
+  // What to refetch besides the board's content
+  const outdated = useRef({ board: false, allCards: false, cards: new Set<string>() });
 
   const refresh = useCallback(() => {
+    if (inFlight.current > 0) return;
+    const { board, allCards, cards } = outdated.current;
+    outdated.current = { board: false, allCards: false, cards: new Set() };
     void utils.boards.archivedCards.invalidate(key);
-    return utils.boards.content.invalidate(key);
+    void utils.boards.content.invalidate(key);
+    if (allCards) void utils.cards.byId.invalidate();
+    else for (const id of cards) void utils.cards.byId.invalidate({ id });
+    if (board) {
+      void utils.boards.byId.invalidate(key);
+      void utils.boards.list.invalidate();
+    }
   }, [utils, key]);
 
   const run = useCallback(
@@ -107,45 +131,76 @@ function useSync(boardId: string) {
       apply: ((data: BoardContent) => BoardContent) | null,
       send: () => Promise<T>,
       failure: string,
-      // Undoes optimistic changes made outside the board cache, e.g. in an open card window
-      rollback?: () => void,
+      { card, rollback, onError }: RunOptions = {},
     ) => {
       inFlight.current++;
       const previous = utils.boards.content.getData(key);
-      if (apply && previous) {
-        await utils.boards.content.cancel(key);
-        utils.boards.content.setData(key, (current) => (current ? apply(current) : current));
-      }
-      try {
-        return await send();
-      } catch (error) {
-        if (previous) {
-          utils.boards.content.setData(key, previous);
+      const previousCard = card && utils.cards.byId.getData({ id: card.id });
+      const patchCard = () => {
+        if (card && previousCard) utils.cards.byId.setData({ id: card.id }, (current) => current && { ...current, ...card.patch(current) });
+      };
+      // Takes its place in line before anything async, so the order is the order of the calls
+      const applied = (async () => {
+        patchCard();
+        if (card && previousCard) {
+          outdated.current.cards.add(card.id);
+          // A refetch that was already on its way would bring back the old value; cancelling it undoes the patch
+          await utils.cards.byId.cancel({ id: card.id });
+          patchCard();
         }
+        if (apply && previous) {
+          await utils.boards.content.cancel(key);
+          utils.boards.content.setData(key, (current) => (current ? apply(current) : current));
+        }
+      })();
+      const sent = Promise.all([applied, queue.current]).then(send);
+      queue.current = sent.catch(() => {});
+      try {
+        return await sent;
+      } catch (error) {
+        if (previous) utils.boards.content.setData(key, previous);
+        if (card && previousCard) utils.cards.byId.setData({ id: card.id }, previousCard);
         rollback?.();
-        toast.error(getErrorMessage(error, failure));
+        if (!onError?.(error)) toast.error(getErrorMessage(error, failure));
         return undefined;
       } finally {
-        if (--inFlight.current === 0) {
-          void refresh();
-        }
+        inFlight.current--;
+        refresh();
       }
     },
     [utils, key, refresh],
   );
 
-  const onRemoteChange = useCallback(() => {
-    // Pending changes refetch when they finish, which picks this change up too
-    if (inFlight.current === 0) {
-      void refresh();
-      void utils.cards.byId.invalidate();
-    }
-  }, [refresh, utils]);
+  const onContentChange = useCallback(() => {
+    // Any card can be affected, e.g. by a link from the one that changed
+    outdated.current.allCards = true;
+    refresh();
+  }, [refresh]);
 
-  return { run, refresh, onRemoteChange };
+  const onBoardChange = useCallback(() => {
+    outdated.current.board = true;
+    refresh();
+  }, [refresh]);
+
+  const onReady = useCallback(async () => {
+    outdated.current.board = true;
+    outdated.current.allCards = true;
+    // A first load still on its way may have read the board just before events started; it has to start over
+    if (!utils.boards.content.getData(key)) await utils.boards.content.cancel(key);
+    refresh();
+  }, [utils, key, refresh]);
+
+  return { run, outdated, onContentChange, onBoardChange, onReady };
 }
 
-function useActions(boardId: string, run: ReturnType<typeof useSync>["run"]) {
+// The item an item was placed after: null at the start, undefined when that one isn't saved yet
+function placedAfter(items: { id: string }[] | undefined, index: number) {
+  if (index === 0) return null;
+  const id = items?.[index - 1]?.id;
+  return id && !isTemp(id) ? id : undefined;
+}
+
+function useActions(boardId: string, { run, outdated }: Pick<ReturnType<typeof useSync>, "run" | "outdated">, onConflict: (conflict: Conflict) => void) {
   const utils = trpc.useUtils();
   const sections = {
     create: trpc.sections.create.useMutation(),
@@ -172,20 +227,26 @@ function useActions(boardId: string, run: ReturnType<typeof useSync>["run"]) {
 
   const setFeatureSettings = trpc.boards.setFeatureSettings.useMutation();
 
-  // Applies a change to an open card window right away; returns how to undo it
-  function patchOpenCard(cardId: string, patch: (card: NonNullable<ReturnType<typeof utils.cards.byId.getData>>) => object) {
-    const previous = utils.cards.byId.getData({ id: cardId });
-    if (previous) utils.cards.byId.setData({ id: cardId }, { ...previous, ...patch(previous) });
-    return () => {
-      if (previous) utils.cards.byId.setData({ id: cardId }, previous);
-    };
+  // Text that lost a race is put next to the saved one, for the author to choose
+  async function reportConflict(cardId: string, field: Conflict["field"], mine: string | null) {
+    try {
+      const card = await utils.client.cards.byId.query({ id: cardId });
+      onConflict({ cardId, field, mine, theirs: field === "title" ? card.title : (card.features.description ?? null) });
+    } catch (error) {
+      reportLostText(error, mine);
+    }
   }
-  const settleCard = (cardId: string) => void utils.cards.byId.invalidate({ id: cardId });
+  // Text that can't be saved, e.g. because the card was deleted meanwhile, can at least be copied
+  function reportLostText(error: unknown, text: string | null) {
+    toast.error(getErrorMessage(error, "Could not save the card"), {
+      ...(text && { duration: 30_000, action: { label: "Copy my text", onClick: () => void copyText(text) } }),
+    });
+  }
 
   const restoreCard = async (id: string) => {
+    outdated.current.cards.add(id);
     const restored = await run(null, () => cards.restore.mutateAsync({ id }), "Could not restore the card");
     if (restored) toast.success(`Restored to “${restored.list}”`);
-    settleCard(id);
   };
 
   return {
@@ -203,7 +264,7 @@ function useActions(boardId: string, run: ReturnType<typeof useSync>["run"]) {
       ),
     // `next` is the board as it looks after the drop
     moveSection: (id: string, index: number, next: BoardContent) =>
-      run(() => next, () => sections.move.mutateAsync({ id, index }), "Could not move the section"),
+      run(() => next, () => sections.move.mutateAsync({ id, index, after: placedAfter(next.sections, index) }), "Could not move the section"),
     deleteSection: (id: string) =>
       run(
         (data) => ({ sections: data.sections.filter((section) => section.id !== id) }),
@@ -227,7 +288,7 @@ function useActions(boardId: string, run: ReturnType<typeof useSync>["run"]) {
         "Could not rename the list",
       ),
     moveList: (id: string, sectionId: string, index: number, next: BoardContent) =>
-      run(() => next, () => lists.move.mutateAsync({ id, sectionId, index }), "Could not move the list"),
+      run(() => next, () => lists.move.mutateAsync({ id, sectionId, index, after: placedAfter(next.sections.find((section) => section.id === sectionId)?.lists, index) }), "Could not move the list"),
     deleteList: (id: string) =>
       run(
         (data) => mapSections(data, (section) => ({ ...section, lists: section.lists.filter((list) => list.id !== id) })),
@@ -241,43 +302,48 @@ function useActions(boardId: string, run: ReturnType<typeof useSync>["run"]) {
         () => cards.create.mutateAsync({ listId, title }),
         "Could not add the card",
       ),
-    updateCard: (id: string, title: string) => {
-      const rollback = patchOpenCard(id, () => ({ title }));
-      return run(
+    // `base` is the title the editor started from
+    updateCard: (id: string, title: string, base: string) =>
+      run(
         (data) => mapLists(data, (list) => ({ ...list, cards: list.cards.map((card: CardData) => (card.id === id ? { ...card, title } : card)) })),
-        () => cards.update.mutateAsync({ id, title }),
+        () => cards.update.mutateAsync({ id, title, base }),
         "Could not save the card",
-        rollback,
-      ).finally(() => settleCard(id));
-    },
-    // Saves a feature's board-wide settings, e.g. the board's labels
-    setFeatureSettings: async <K extends CardFeatureWithSettings>(feature: K, value: CardFeatureSettings<K>) => {
+        {
+          card: { id, patch: () => ({ title }) },
+          onError: (error) => {
+            if (!hasErrorCode(error, "CONFLICT")) return false;
+            void reportConflict(id, "title", title);
+            return true;
+          },
+        },
+      ),
+    // Saves a feature's board-wide settings, e.g. the board's labels. `base` is what they were before the change
+    setFeatureSettings: async <K extends CardFeatureWithSettings>(feature: K, value: CardFeatureSettings<K>, base: CardFeatureSettings<K>) => {
       const key = { id: boardId };
-      const previous = utils.boards.byId.getData(key);
-      if (previous) {
-        utils.boards.byId.setData(key, { ...previous, featureSettings: { ...previous.featureSettings, [feature]: value } });
-      }
-      try {
-        await setFeatureSettings.mutateAsync({ boardId, feature, value });
-      } catch (error) {
-        if (previous) utils.boards.byId.setData(key, previous);
-        toast.error(getErrorMessage(error, "Could not save the board's settings"));
-      } finally {
-        void utils.boards.byId.invalidate(key);
-      }
+      const show = (settings: CardFeatureSettings<K>) =>
+        utils.boards.byId.setData(key, (current) => current && { ...current, featureSettings: { ...current.featureSettings, [feature]: settings } });
+      outdated.current.board = true;
+      show(value);
+      const saved = run(null, () => setFeatureSettings.mutateAsync({ boardId, feature, value, base }), "Could not save the board's settings", {
+        rollback: () => show(base),
+      });
+      // As in `run`: a refetch already on its way would bring the old settings back
+      await utils.boards.byId.cancel(key);
+      show(value);
+      await saved;
     },
-    setCardDone: (id: string, done: boolean) => {
-      const rollback = patchOpenCard(id, () => ({ done }));
-      return run(
+    setCardDone: (id: string, done: boolean) =>
+      run(
         (data) => mapLists(data, (list) => ({ ...list, cards: list.cards.map((card: CardData) => (card.id === id ? { ...card, done } : card)) })),
         () => cards.setDone.mutateAsync({ id, done }),
         "Could not update the card",
-        rollback,
-      ).finally(() => settleCard(id));
-    },
-    // Saves one feature on a card (null removes it); see the card feature registry
-    setCardFeature: <K extends CardFeatureKey>(id: string, feature: K, value: CardFeatureValue<K> | null) => {
-      const rollback = patchOpenCard(id, (card) => ({ features: withFeature(card.features, feature, value) }));
+        { card: { id, patch: () => ({ done }) } },
+      ),
+    /**
+     * Saves one feature on a card (null removes it); see the card feature registry. `base` is the value the change
+     * was made to: the server applies only the difference, so what others changed meanwhile stays.
+     */
+    setCardFeature: <K extends CardFeatureKey>(id: string, feature: K, value: CardFeatureValue<K> | null, base: CardFeatureValue<K> | null) => {
       // The card's front gets this feature's new badge, computed the same way the server does
       const faceOf = CARD_FEATURES[feature].face as ((value: unknown) => unknown) | undefined;
       const face = value === null || !faceOf ? null : faceOf(value);
@@ -293,22 +359,30 @@ function useActions(boardId: string, run: ReturnType<typeof useSync>["run"]) {
               return { ...card, faces: faces as CardData["faces"] };
             }),
           })),
-        () => cards.setFeature.mutateAsync({ id, feature, value }),
+        () => cards.setFeature.mutateAsync({ id, feature, value, base }),
         "Could not save the card",
-        rollback,
-      ).finally(() => settleCard(id));
+        {
+          card: { id, patch: (card) => ({ features: withFeature(card.features, feature, value) }) },
+          onError: (error) => {
+            if (feature !== "description") return false;
+            if (hasErrorCode(error, "CONFLICT")) void reportConflict(id, "description", value as string | null);
+            else reportLostText(error, value as string | null);
+            return true;
+          },
+        },
+      );
     },
     moveCard: (id: string, listId: string, index: number, next: BoardContent) =>
-      run(() => next, () => cards.move.mutateAsync({ id, listId, index }), "Could not move the card"),
+      run(() => next, () => cards.move.mutateAsync({ id, listId, index, after: placedAfter(findList(next, listId)?.list.cards, index) }), "Could not move the card"),
     // Takes the card off the board, keeping everything on it
     archiveCard: async (id: string) => {
+      outdated.current.cards.add(id);
       const archived = await run(
         (data) => mapLists(data, (list) => ({ ...list, cards: list.cards.filter((card) => card.id !== id) })),
         () => cards.archive.mutateAsync({ id }),
         "Could not archive the card",
       );
       if (archived) toast.success("Card archived", { action: { label: "Undo", onClick: () => void restoreCard(id) } });
-      settleCard(id);
     },
     restoreCard,
     // Deletes a card for good, whether it's on the board or in the archive
@@ -324,58 +398,21 @@ function useActions(boardId: string, run: ReturnType<typeof useSync>["run"]) {
   };
 }
 
-// ---- Live updates ------------------------------------------------------------------------------------
-
-function useLiveBoard(boardId: string, onContentChange: () => void, refreshContent: () => void): Live {
-  const utils = trpc.useUtils();
-  const started = useRef(false);
-
-  const subscription = trpc.boards.events.useSubscription(
-    { boardId },
-    {
-      onStarted: () => {
-        // After a reconnect, catch up on whatever happened while the connection was down
-        if (started.current) {
-          refreshContent();
-          void utils.boards.byId.invalidate({ id: boardId });
-        }
-        started.current = true;
-      },
-      onData: (event: BoardEvent) => {
-        if (event.clientId === clientId) {
-          return;
-        }
-        if (event.kind === "content") {
-          onContentChange();
-        } else {
-          void utils.boards.byId.invalidate({ id: boardId });
-          void utils.boards.list.invalidate();
-        }
-      },
-      onComplete: () => {
-        // The server ends the stream when we lose access; the board query then shows "not found"
-        void utils.boards.byId.invalidate({ id: boardId });
-      },
-    },
-  );
-
-  if (subscription.status === "pending") return "live";
-  if (subscription.status === "error") return "offline";
-  return "connecting";
-}
-
 export function BoardContentProvider({
   boardId,
+  meId,
   canEdit,
   children,
 }: {
   boardId: string;
+  meId: string;
   canEdit: boolean;
   children: React.ReactNode;
 }) {
-  const { run, refresh, onRemoteChange } = useSync(boardId);
-  const actions = useActions(boardId, run);
-  const live = useLiveBoard(boardId, onRemoteChange, refresh);
+  // Usually one at most; more wait their turn
+  const [conflicts, setConflicts] = useState<Conflict[]>([]);
+  const { run, outdated, onContentChange, onBoardChange, onReady } = useSync(boardId);
+  const actions = useActions(boardId, { run, outdated }, (next) => setConflicts((current) => [...current, next]));
 
   // The open card lives in state; the URL (?card=…) only mirrors it, so a card can be linked to and a
   // shared link opens it. The URL is written without a navigation, so nothing reloads
@@ -390,15 +427,26 @@ export function BoardContentProvider({
   const openCard = useCallback((cardId: string) => setCard(cardId), [setCard]);
   const closeCard = useCallback(() => setCard(null), [setCard]);
 
+  const { live, context } = useLiveBoard({ boardId, meId, openCardId, canEdit, onContentChange, onBoardChange, onReady: () => void onReady() });
+
+  const conflict = conflicts[0] ?? null;
+  function resolveConflict(keep: "mine" | "theirs") {
+    setConflicts((current) => current.slice(1));
+    if (!conflict || keep === "theirs") return;
+    const { cardId, field, mine, theirs } = conflict;
+    if (field === "description") void actions.setCardFeature(cardId, field, mine, theirs);
+    else if (mine !== null) void actions.updateCard(cardId, mine, theirs ?? "");
+  }
+
   const [settingsFeature, setSettingsFeature] = useState<CardFeatureWithSettings | true | null>(null);
   const openFeatureSettings = useCallback((feature?: CardFeatureWithSettings) => setSettingsFeature(feature ?? true), []);
   const closeFeatureSettings = useCallback(() => setSettingsFeature(null), []);
 
   return (
     <BoardContentContext.Provider
-      value={{ boardId, canEdit, live, actions, openCardId, openCard, closeCard, settingsFeature, openFeatureSettings, closeFeatureSettings }}
+      value={{ boardId, canEdit, live, actions, openCardId, openCard, closeCard, settingsFeature, openFeatureSettings, closeFeatureSettings, conflict, resolveConflict }}
     >
-      {children}
+      <LiveProvider value={context}>{children}</LiveProvider>
     </BoardContentContext.Provider>
   );
 }

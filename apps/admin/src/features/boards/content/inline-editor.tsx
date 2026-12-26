@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { CheckIcon, XIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { useEditing } from "../live/live-provider";
 
 type InlineEditorProps = {
   initial?: string;
@@ -19,7 +20,10 @@ type InlineEditorProps = {
   newlineOnEnter?: boolean;
   // "lg" edits a heading, like a card's title: larger text, with the buttons in a row as tall as one line of it
   size?: "default" | "lg";
-  onSubmit: (value: string) => void;
+  // Tells others what is being edited, e.g. "title"; see useEditing
+  editing?: string;
+  // `initial` is the text the editor opened with, which others may have changed since
+  onSubmit: (value: string, initial: string) => void;
   onClose: () => void;
   // Extra icon buttons shown after save and cancel, e.g. delete
   extra?: React.ReactNode;
@@ -55,7 +59,7 @@ export function useEditorFromMenu() {
  * in the field, so pressing them never counts as clicking away.
  */
 export function InlineEditor({
-  initial = "",
+  initial: current = "",
   placeholder,
   submitLabel,
   maxLength,
@@ -63,13 +67,18 @@ export function InlineEditor({
   keepOpen = false,
   newlineOnEnter = false,
   size = "default",
+  editing,
   onSubmit,
   onClose,
   extra,
   className,
   fieldClassName,
 }: InlineEditorProps) {
+  // Kept from when the editor opened. Comparing with the current text instead would make leaving the editor
+  // untouched save the old text over someone else's change
+  const [initial] = useState(current);
   const [value, setValue] = useState(initial);
+  useEditing(editing);
   const fieldRef = useRef<HTMLTextAreaElement & HTMLInputElement>(null);
 
   useEffect(() => {
@@ -80,7 +89,7 @@ export function InlineEditor({
   function submit(close: boolean) {
     const trimmed = value.trim();
     if (trimmed && trimmed !== initial.trim()) {
-      onSubmit(trimmed);
+      onSubmit(trimmed, initial);
     }
     if (keepOpen && !close && trimmed) {
       setValue("");

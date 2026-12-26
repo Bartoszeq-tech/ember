@@ -53,7 +53,7 @@ export function FeatureSettingsDialog() {
               key={tab}
               value={board.featureSettings[tab]}
               canEdit={canEdit}
-              save={(value) => void actions.setFeatureSettings(tab, value as never)}
+              save={(value) => void actions.setFeatureSettings(tab, value as never, board.featureSettings[tab] as never)}
             />
           )}
         </div>

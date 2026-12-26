@@ -53,11 +53,17 @@ const contentProcedure = protectedProcedure.meta({ audit: false });
 type Ctx = Pick<Context, "clientId"> & { session: NonNullable<Context["session"]> };
 
 // Checks the user may edit the board, runs the change, then tells the board's viewers
-async function onBoard<T>(ctx: Ctx, boardId: string | Promise<string>, change: (boardId: string) => Promise<T>) {
+async function onBoard<T>(
+  ctx: Ctx,
+  boardId: string | Promise<string>,
+  change: (boardId: string) => Promise<T>,
+  // The card that changes, for changes to a single one
+  cardId?: string,
+) {
   const id = await boardId;
   await assertBoardRole(ctx.session.user.id, id, "member");
   const result = await change(id);
-  notifyBoard(ctx, id, "content");
+  notifyBoard(ctx, id, "content", cardId);
   return result;
 }
 
@@ -70,7 +76,7 @@ export const sectionsRouter = router({
     .mutation(({ ctx, input }) => onBoard(ctx, sectionBoard(input.id), () => renameSection(input.id, input.name))),
   move: contentProcedure
     .input(moveSectionInput)
-    .mutation(({ ctx, input }) => onBoard(ctx, sectionBoard(input.id), (boardId) => moveSection(input.id, boardId, input.index))),
+    .mutation(({ ctx, input }) => onBoard(ctx, sectionBoard(input.id), (boardId) => moveSection(input.id, boardId, input))),
   delete: contentProcedure
     .input(byId)
     .mutation(({ ctx, input }) => onBoard(ctx, sectionBoard(input.id), () => deleteSection(input.id))),
@@ -86,7 +92,7 @@ export const listsRouter = router({
   move: contentProcedure
     .input(moveListInput)
     .mutation(({ ctx, input }) =>
-      onBoard(ctx, listBoard(input.id), (boardId) => moveList(input.id, boardId, input.sectionId, input.index)),
+      onBoard(ctx, listBoard(input.id), (boardId) => moveList(input.id, boardId, input.sectionId, input)),
     ),
   delete: contentProcedure
     .input(byId)
@@ -102,7 +108,7 @@ export const cardsRouter = router({
   setFeature: contentProcedure
     .input(setCardFeatureInput)
     .mutation(({ ctx, input }) =>
-      onBoard(ctx, editableCardBoard(input.id), () => setCardFeature(input.id, input.feature, input.value)),
+      onBoard(ctx, editableCardBoard(input.id), () => setCardFeature(input.id, input.feature, input.value, input.base), input.id),
     ),
   create: contentProcedure
     .input(createCardInput)
@@ -111,21 +117,21 @@ export const cardsRouter = router({
     ),
   update: contentProcedure
     .input(updateCardInput)
-    .mutation(({ ctx, input }) => onBoard(ctx, editableCardBoard(input.id), () => updateCard(input.id, input.title))),
+    .mutation(({ ctx, input }) => onBoard(ctx, editableCardBoard(input.id), () => updateCard(input.id, input.title, input.base), input.id)),
   setDone: contentProcedure
     .input(setCardDoneInput)
-    .mutation(({ ctx, input }) => onBoard(ctx, editableCardBoard(input.id), () => setCardDone(input.id, input.done))),
+    .mutation(({ ctx, input }) => onBoard(ctx, editableCardBoard(input.id), () => setCardDone(input.id, input.done), input.id)),
   move: contentProcedure
     .input(moveCardInput)
     .mutation(({ ctx, input }) =>
-      onBoard(ctx, editableCardBoard(input.id), (boardId) => moveCard(input.id, boardId, input.listId, input.index)),
+      onBoard(ctx, editableCardBoard(input.id), (boardId) => moveCard(input.id, boardId, input.listId, input), input.id),
     ),
   archive: contentProcedure
     .input(byId)
     .mutation(({ ctx, input }) => onBoard(ctx, cardBoard(input.id), () => archiveCard(input.id))),
   restore: contentProcedure
     .input(byId)
-    .mutation(({ ctx, input }) => onBoard(ctx, cardBoard(input.id), (boardId) => restoreCard(input.id, boardId))),
+    .mutation(({ ctx, input }) => onBoard(ctx, cardBoard(input.id), (boardId) => restoreCard(input.id, boardId), input.id)),
   delete: contentProcedure
     .input(byId)
     .mutation(({ ctx, input }) => onBoard(ctx, cardBoard(input.id), () => deleteCard(input.id))),

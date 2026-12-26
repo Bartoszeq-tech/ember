@@ -1,9 +1,11 @@
 import { z } from "zod";
 import { objectId } from "../common.js";
+import { mergeChanges, sameValue } from "../merge.js";
 import { assignees } from "./assignees.js";
 import { checklist } from "./checklist.js";
 import { cover } from "./cover.js";
 import { customFields } from "./custom-fields.js";
+import type { CardFeatureConcurrency } from "./define.js";
 import { description } from "./description.js";
 import { dueDate } from "./due-date.js";
 import { labels } from "./labels.js";
@@ -67,9 +69,12 @@ export function readBoardFeatureSettings(stored: unknown): BoardFeatureSettings 
   return settings as BoardFeatureSettings;
 }
 
-// Replaces one feature's settings on a board. The value is checked against that feature's settings schema
+/**
+ * Saves one feature's settings on a board. The value is checked against that feature's settings schema.
+ * `base` is what the editor saw before the change; with it, others' changes since then are kept (see mergeChanges).
+ */
 export const setBoardFeatureSettingsInput = z
-  .object({ boardId: objectId, feature: z.enum(CARD_FEATURES_WITH_SETTINGS), value: z.unknown() })
+  .object({ boardId: objectId, feature: z.enum(CARD_FEATURES_WITH_SETTINGS), value: z.unknown(), base: z.unknown() })
   .transform((input, ctx) => {
     const parsed = settingsOf(input.feature)!.schema.safeParse(input.value);
     if (!parsed.success) {
@@ -116,9 +121,34 @@ export function cardFaces(features: CardFeatures): CardFaces {
   return faces as CardFaces;
 }
 
-// Sets one feature on one card; a null value removes it. The value is checked against that feature's schema
+/**
+ * Combines a save with what others stored since the editor loaded `base`; null means the card doesn't have the
+ * feature. The result still has to pass the feature's schema: two valid values can add up to one over a limit.
+ */
+export function mergeCardFeature(
+  feature: CardFeatureKey,
+  base: unknown,
+  mine: unknown,
+  theirs: unknown,
+): { conflict: true } | { conflict: false; value: unknown } {
+  const concurrency = (CARD_FEATURES[feature] as { concurrency?: CardFeatureConcurrency }).concurrency ?? "merge";
+  if (concurrency === "replace") return { conflict: false, value: mine };
+  if (concurrency === "ask") {
+    const untouched = sameValue(theirs, base) || sameValue(theirs, mine);
+    return untouched ? { conflict: false, value: mine } : { conflict: true };
+  }
+  const value = mergeChanges(base, mine, theirs) ?? null;
+  const empty = value !== null && typeof value === "object" && Object.keys(value).length === 0;
+  return { conflict: false, value: empty ? null : value };
+}
+
+/**
+ * Sets one feature on one card; a null value removes it. The value is checked against that feature's schema.
+ * `base` is what the editor saw before the change (null for nothing); with it, others' changes since then are
+ * kept, or reported as a conflict. Without it the value simply replaces what's stored.
+ */
 export const setCardFeatureInput = z
-  .object({ id: objectId, feature: z.enum(CARD_FEATURE_KEYS), value: z.unknown() })
+  .object({ id: objectId, feature: z.enum(CARD_FEATURE_KEYS), value: z.unknown(), base: z.unknown() })
   .transform((input, ctx) => {
     if (input.value === null) return { ...input, value: null };
     const parsed = CARD_FEATURES[input.feature].schema.safeParse(input.value);
@@ -130,7 +160,7 @@ export const setCardFeatureInput = z
   });
 export type SetCardFeatureInput = z.input<typeof setCardFeatureInput>;
 
-export { defineCardFeature, LOCAL_ID_PATTERN, type CardFeatureDefinition } from "./define.js";
+export { defineCardFeature, LOCAL_ID_PATTERN, type CardFeatureConcurrency, type CardFeatureDefinition } from "./define.js";
 export { DESCRIPTION_MAX_LENGTH } from "./description.js";
 export { CHECKLIST_ITEM_MAX_LENGTH, CHECKLIST_MAX_ITEMS, CHECKLIST_NAME_MAX_LENGTH, MAX_CHECKLISTS } from "./checklist.js";
 export { CARD_COVER_STYLES, type CardCoverStyle } from "./cover.js";

@@ -40,7 +40,10 @@ export function BoardSettingsDialog({ board, open, onOpenChange }: BoardSettings
   const form = useForm<SettingsValues>({
     resolver: zodResolver(settingsSchema),
     values: { name: board.name, color: board.color as BoardColor },
+    // When someone else changes the board, only what isn't being edited here follows
+    resetOptions: { keepDirtyValues: true },
   });
+  const { isDirty, dirtyFields } = form.formState;
 
   // The banner placeholder follows the color picked in the form, before it's saved
   const color = form.watch("color");
@@ -75,7 +78,7 @@ export function BoardSettingsDialog({ board, open, onOpenChange }: BoardSettings
           <DialogTitle>Board settings</DialogTitle>
           <DialogDescription>Rename the board or change how it looks.</DialogDescription>
         </DialogHeader>
-        <form id={FORM_ID} onSubmit={form.handleSubmit((values) => updateBoard.mutate({ id: board.id, ...values }))} noValidate>
+        <form id={FORM_ID} onSubmit={form.handleSubmit((values) => updateBoard.mutate({ id: board.id, ...(dirtyFields.name && { name: values.name }), ...(dirtyFields.color && { color: values.color }) }))} noValidate>
           <FieldGroup>
             {updateBoard.error && <ErrorAlert error={updateBoard.error} />}
             <FormInput control={form.control} name="name" label="Name" autoComplete="off" />
@@ -106,7 +109,7 @@ export function BoardSettingsDialog({ board, open, onOpenChange }: BoardSettings
         </form>
         <DialogFooter>
           <DialogClose render={<Button variant="outline" />}>Cancel</DialogClose>
-          <Button type="submit" form={FORM_ID} disabled={updateBoard.isPending || !form.formState.isDirty}>
+          <Button type="submit" form={FORM_ID} disabled={updateBoard.isPending || !isDirty}>
             {updateBoard.isPending && <Spinner />}
             Save changes
           </Button>

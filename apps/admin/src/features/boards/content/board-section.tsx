@@ -21,6 +21,7 @@ import { useBoardFilter } from "../filter/board-filter";
 import { ConfirmDeleteDialog, plural } from "./confirm-delete-dialog";
 import { dndId } from "./dnd";
 import { InlineEditor, useEditorFromMenu } from "./inline-editor";
+import { EditingTag } from "../live/presence";
 
 const sectionClassName = "rounded-2xl border bg-card/60 p-2 sm:p-3";
 
@@ -79,6 +80,7 @@ export function BoardSection({ section, collapsed, onToggle, onMoveUp, onMoveDow
             className="max-w-sm flex-1 py-1"
             initial={section.name}
             submitLabel="Save"
+            editing={`section:${section.id}`}
             maxLength={SECTION_NAME_MAX_LENGTH}
             onSubmit={(name) => void actions.renameSection(section.id, name)}
             onClose={() => setRenaming(false)}
@@ -92,6 +94,7 @@ export function BoardSection({ section, collapsed, onToggle, onMoveUp, onMoveDow
               {section.name}
             </h2>
             <SectionSummary section={section} />
+            <EditingTag target={`section:${section.id}`} className="self-center" />
           </div>
         )}
 

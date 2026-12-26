@@ -23,8 +23,9 @@ export type CardFeatureSectionProps<K extends CardFeatureKey> = {
   // The saved data, or null while the feature is being added and nothing is saved yet
   value: CardFeatureValue<K> | null;
   canEdit: boolean;
-  // Saves new data. Changes show at once and sync live to everyone viewing the board
-  save: (value: CardFeatureValue<K>) => void;
+  // Saves new data. Changes show at once and sync live to everyone viewing the board. Only what differs from
+  // `base` is applied, so others' changes stay; it's the current `value` unless editing started from an earlier one
+  save: (value: CardFeatureValue<K>, base?: CardFeatureValue<K> | null) => void;
   // Removes the feature from the card, e.g. when its last label is unticked
   remove: () => void;
   // Gives up adding the feature (only does something while `value` is null)

@@ -10,4 +10,5 @@ export type CardCoverStyle = (typeof CARD_COVER_STYLES)[number];
 export const cover = defineCardFeature({
   schema: z.object({ color: z.enum(LABEL_COLORS), style: z.enum(CARD_COVER_STYLES) }),
   face: (value) => value,
+  concurrency: "replace",
 });

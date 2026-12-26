@@ -16,7 +16,7 @@ export function useFeatureSettings<K extends CardFeatureWithSettings>(key: K) {
   const board = useBoardDetail();
   const { actions } = useBoardContent();
   const value = board?.featureSettings[key] as CardFeatureSettings<K> | undefined;
-  return [value, (next: CardFeatureSettings<K>) => void actions.setFeatureSettings(key, next)] as const;
+  return [value, (next: CardFeatureSettings<K>) => value && void actions.setFeatureSettings(key, next, value)] as const;
 }
 
 export type BoardMemberSummary = { id: string; name: string; username: string | null; image: string | null };

@@ -7,4 +7,5 @@ export const DESCRIPTION_MAX_LENGTH = 10_000;
 export const description = defineCardFeature({
   schema: z.string().trim().min(1).max(DESCRIPTION_MAX_LENGTH, `Keep it under ${DESCRIPTION_MAX_LENGTH} characters`),
   face: () => true as const,
+  concurrency: "ask",
 });

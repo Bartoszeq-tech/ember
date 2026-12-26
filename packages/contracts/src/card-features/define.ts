@@ -10,6 +10,14 @@ import type { z } from "zod";
  * `settings` is optional board-wide configuration shared by all cards, like the board's set of labels or its
  * custom field definitions. It's stored on the board and starts as `settings.default`.
  */
+/**
+ * What happens when two people change the same feature of a card at once:
+ * "merge" (the default) combines both changes, item by item and field by field;
+ * "replace" keeps the last one, for values that are a single choice;
+ * "ask" refuses the second save, so its author can compare the two. For longer text.
+ */
+export type CardFeatureConcurrency = "merge" | "replace" | "ask";
+
 export type CardFeatureDefinition<
   Schema extends z.ZodTypeAny = z.ZodTypeAny,
   Face = unknown,
@@ -18,6 +26,7 @@ export type CardFeatureDefinition<
   schema: Schema;
   face?: (value: z.infer<Schema>) => Face | null;
   settings?: { schema: Settings; default: z.infer<Settings> };
+  concurrency?: CardFeatureConcurrency;
 };
 
 export function defineCardFeature<Schema extends z.ZodTypeAny, Face = never, Settings extends z.ZodTypeAny = z.ZodNever>(

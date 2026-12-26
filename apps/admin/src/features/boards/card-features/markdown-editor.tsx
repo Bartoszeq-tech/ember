@@ -25,16 +25,22 @@ import { Spinner } from "@/components/ui/spinner";
 import { uploadImage, validateImage } from "@/lib/uploads";
 import { cn } from "@/lib/utils";
 import { getErrorMessage } from "@/trpc/errors";
+import { useEditing } from "../live/live-provider";
 
 type MarkdownEditorProps = {
-  initial: string;
+  // The saved text; when it changes while the editor is open, someone else saved it
+  current: string;
   // The card pictures are uploaded for
   cardId: string;
   maxLength: number;
   placeholder?: string;
-  onSave: (value: string) => void;
+  // `initial` is the text the editor opened with
+  onSave: (value: string, initial: string) => void;
   onClose: () => void;
 };
+
+// Stands in for a picture until it has uploaded
+const UPLOADING = /!\[Uploading [^\]]*…\]\(\)\n?/g;
 
 type Edit = { before: string; after?: string; placeholder?: string; line?: boolean };
 
@@ -43,8 +49,10 @@ type Edit = { before: string; after?: string; placeholder?: string; line?: boole
  * they upload right away and land in the text as ![name](url).
  * Ctrl/Cmd+Enter saves, Escape cancels, Ctrl/Cmd+B, I and K format. Leaving the editor with changes saves them.
  */
-export function MarkdownEditor({ initial, cardId, maxLength, placeholder, onSave, onClose }: MarkdownEditorProps) {
+export function MarkdownEditor({ current, cardId, maxLength, placeholder, onSave, onClose }: MarkdownEditorProps) {
+  const [initial] = useState(current);
   const [value, setValue] = useState(initial);
+  useEditing("description");
   const [mode, setMode] = useState<"write" | "preview">("write");
   const [uploads, setUploads] = useState(0);
   const fieldRef = useRef<HTMLTextAreaElement>(null);
@@ -57,15 +65,17 @@ export function MarkdownEditor({ initial, cardId, maxLength, placeholder, onSave
     const length = fieldRef.current?.value.length ?? 0;
     fieldRef.current?.setSelectionRange(length, length);
     // Unsaved text is kept when the editor goes away, e.g. the card window is closed while typing
-    const state = latest.current;
     return () => {
-      if (!state.closed && state.value.trim() && state.value.trim() !== state.initial.trim()) state.onSave(state.value.trim());
+      // Read on the way out: every render replaces the object
+      const state = latest.current;
+      const text = state.value.replace(UPLOADING, "").trim();
+      if (!state.closed && text && text !== state.initial.trim()) state.onSave(text, state.initial);
     };
   }, []);
 
   function finish(save: boolean) {
     latest.current.closed = true;
-    if (save && value.trim() && value.trim() !== initial.trim()) onSave(value.trim());
+    if (save && value.trim() && value.trim() !== initial.trim()) onSave(value.trim(), initial);
     onClose();
   }
 
@@ -194,6 +204,11 @@ export function MarkdownEditor({ initial, cardId, maxLength, placeholder, onSave
         </span>
       </div>
 
+      {current !== initial && (
+        <p role="status" className="border-b bg-amber-500/10 px-3 py-1.5 text-xs text-amber-800 dark:text-amber-300">
+          Someone else saved a new version while you were editing. You can compare the two when you save; cancel to see theirs.
+        </p>
+      )}
       {mode === "write" ? (
         <textarea
           ref={fieldRef}

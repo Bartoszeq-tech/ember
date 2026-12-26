@@ -15,16 +15,17 @@ export const descriptionUI = defineCardFeatureUI<"description">({
   keywords: ["notes", "details", "text", "about", "markdown", "images", "links", "pictures"],
   Face: () => <FaceBadge icon={TextIcon} label="This card has a description" />,
   Section: function DescriptionSection({ value, canEdit, save, discard, card }) {
-    const [editing, setEditing] = useState(false);
+    // Stays open while it's being added, even when someone else adds a description first
+    const [editing, setEditing] = useState(value === null);
 
     if (value === null || editing) {
       return (
         <MarkdownEditor
-          initial={value ?? ""}
           cardId={card.id}
           placeholder="Add more detail… Markdown works, and images can be pasted in."
           maxLength={DESCRIPTION_MAX_LENGTH}
-          onSave={save}
+          current={value ?? ""}
+          onSave={(text, initial) => save(text, initial || null)}
           onClose={() => {
             setEditing(false);
             discard();
