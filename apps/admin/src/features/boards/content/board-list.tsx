@@ -130,7 +130,7 @@ export function BoardList({ list }: { list: ListData }) {
       </div>
 
       <SortableContext items={list.cards.map((card) => dndId("card", card.id))} strategy={verticalListSortingStrategy}>
-        <ul className={cn("grid min-h-2 gap-2 px-2", (list.cards.length > 0 || adding) && "pb-2")}>
+        <ul className={cn("grid min-h-2 grid-cols-1 gap-2 px-2", (list.cards.length > 0 || adding) && "pb-2")}>
           {list.cards.map((card) => (
             <BoardCard key={card.id} card={card} />
           ))}

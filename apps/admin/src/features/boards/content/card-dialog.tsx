@@ -219,7 +219,7 @@ function CardTitle({ title, canEdit, onSave }: { title: string; canEdit: boolean
   return (
     <DialogTitle
       onClick={() => canEdit && setEditing(true)}
-      className={cn("-mx-1 rounded-md px-1 font-heading text-xl leading-snug font-semibold break-words", canEdit && "cursor-text hover:bg-muted/60")}
+      className={cn("-mx-1 rounded-md px-1 font-heading text-xl leading-snug font-semibold wrap-anywhere", canEdit && "cursor-text hover:bg-muted/60")}
     >
       {title}
     </DialogTitle>

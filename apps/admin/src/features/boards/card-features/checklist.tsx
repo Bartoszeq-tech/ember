@@ -85,7 +85,7 @@ function ChecklistItem({
         <>
           <span
             onClick={() => canEdit && setEditing(true)}
-            className={cn("flex-1 text-sm break-words", canEdit && "cursor-text", item.done && "text-muted-foreground line-through")}
+            className={cn("flex-1 text-sm wrap-anywhere", canEdit && "cursor-text", item.done && "text-muted-foreground line-through")}
           >
             {item.text}
           </span>

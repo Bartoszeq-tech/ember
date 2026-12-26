@@ -14,7 +14,7 @@ import { dndId } from "./dnd";
 import { DoneToggle } from "./done-toggle";
 
 export const cardClassName =
-  "block w-full overflow-hidden rounded-lg bg-card px-3 py-2 text-left text-sm break-words whitespace-pre-wrap shadow-xs ring-1 ring-foreground/10";
+  "block w-full overflow-hidden rounded-lg bg-card px-3 py-2 text-left text-sm wrap-anywhere whitespace-pre-wrap shadow-xs ring-1 ring-foreground/10";
 
 // Static look of a card, used for the copy that follows the pointer while dragging
 export function CardPreview({ card }: { card: CardData }) {

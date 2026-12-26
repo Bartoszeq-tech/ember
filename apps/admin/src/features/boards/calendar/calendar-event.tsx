@@ -36,7 +36,7 @@ export function CalendarEvent({ card, variant = "compact", aside }: { card: DueC
     >
       {card.done && <CheckIcon className={cn("shrink-0 text-emerald-600", variant === "compact" ? "mt-0.5 size-3" : "mt-0.5 size-4")} />}
       <span className="grid min-w-0 flex-1">
-        <span className={cn("font-medium", variant === "compact" ? "truncate" : "break-words", card.done && "line-through")}>
+        <span className={cn("font-medium", variant === "compact" ? "truncate" : "wrap-anywhere", card.done && "line-through")}>
           {card.time && <span className="mr-1 font-normal tabular-nums opacity-75">{formatTime(card.time)}</span>}
           {card.title}
         </span>

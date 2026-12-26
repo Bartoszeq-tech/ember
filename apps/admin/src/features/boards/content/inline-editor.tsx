@@ -113,7 +113,7 @@ export function InlineEditor({
     className: cn(
       "w-full rounded-lg border border-input bg-background px-2.5 py-1.5 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50",
       // One line matches the height of the icon buttons beside it
-      multiline ? "field-sizing-content min-h-16 resize-none" : "h-8 py-0",
+      multiline ? "field-sizing-content min-h-16 resize-none wrap-anywhere" : "h-8 py-0",
       // Same type as the card title it replaces; one line of it is as tall as the 40px buttons beside it
       size === "lg" && "min-h-10 py-1 font-heading text-xl leading-snug font-semibold",
       fieldClassName,

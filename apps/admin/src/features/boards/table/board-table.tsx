@@ -66,7 +66,7 @@ export function BoardTable() {
               onChange={canEdit && !isTemp(row.original.id) ? (done) => void actions.setCardDone(row.original.id, done) : undefined}
               className="mt-0.5"
             />
-            <span className={cn("min-w-48 font-medium break-words whitespace-normal", row.original.done && "text-muted-foreground line-through")}>{row.original.title}</span>
+            <span className={cn("min-w-48 font-medium wrap-anywhere whitespace-normal", row.original.done && "text-muted-foreground line-through")}>{row.original.title}</span>
           </span>
         ),
       },
