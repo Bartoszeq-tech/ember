@@ -68,6 +68,8 @@ function ConfirmButton({ label, icon: Icon, title, description, confirmLabel, pe
 export function UserSecurity() {
   const user = useUser();
   const utils = trpc.useUtils();
+  const signInOptions = trpc.instance.signInOptions.useQuery();
+  const passwordsOff = signInOptions.data?.password === false;
 
   const sendReset = trpc.users.sendPasswordReset.useMutation({
     onSuccess: () => toast.success("Reset link sent", { description: `Emailed to ${user.email}.` }),
@@ -99,12 +101,12 @@ export function UserSecurity() {
           <SettingRow
             icon={KeyRoundIcon}
             title="Password"
-            description={`Email a reset link to choose a new password.`}
+            description={passwordsOff ? "Signing in with a password is turned off for this instance." : "Email a reset link to choose a new password."}
             action={
               <Button
                 variant="outline"
                 size="sm"
-                disabled={sendReset.isPending}
+                disabled={sendReset.isPending || passwordsOff}
                 onClick={() => sendReset.mutate({ id: user.id })}
               >
                 {sendReset.isPending ? <Spinner /> : <MailIcon />}
@@ -132,7 +134,7 @@ export function UserSecurity() {
                   label="Turn off"
                   icon={ShieldOffIcon}
                   title="Turn off two-factor authentication?"
-                  description={`${user.name} will sign in with just their password, and their authenticator and backup codes stop working.`}
+                  description={`${user.name} will sign in without a code, and their authenticator and backup codes stop working.`}
                   confirmLabel="Turn off"
                   destructive
                   pending={disableTwoFactor.isPending}

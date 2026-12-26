@@ -116,6 +116,17 @@ export {
   type UpdateBoardMemberInput,
 } from "./boards.js";
 export { objectId, objectIdPattern } from "./common.js";
+export {
+  DEFAULT_ACCESS_SETTINGS,
+  DEFAULT_GITLAB_URL,
+  OAUTH_PROVIDERS,
+  oauthProviderInput,
+  saveOAuthProviderInput,
+  updateAccessSettingsInput,
+  type OAuthProvider,
+  type SaveOAuthProviderInput,
+  type UpdateAccessSettingsInput,
+} from "./instance.js";
 export { mergeChanges, sameValue } from "./merge.js";
 export {
   acceptInvitationInput,

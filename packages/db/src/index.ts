@@ -5,6 +5,7 @@ export { AuditEventModel, type AuditEvent } from "./models/audit-event.js";
 export { BoardModel, type Board } from "./models/board.js";
 export { BoardMemberModel, type BoardMember } from "./models/board-member.js";
 export { CardModel, type Card } from "./models/card.js";
+export { INSTANCE_SETTINGS_ID, InstanceSettingsModel, type InstanceSettings } from "./models/instance-settings.js";
 export { InvitationModel, type Invitation } from "./models/invitation.js";
 export { ListModel, type List } from "./models/list.js";
 export { RoleModel, type Role } from "./models/role.js";

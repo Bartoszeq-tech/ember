@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useState } from "react";
 import { isLocale } from "@ember/i18n";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowLeftIcon, LinkIcon, MailOpenIcon } from "lucide-react";
@@ -10,7 +11,7 @@ import { toast } from "sonner";
 import { ErrorAlert } from "@/components/shared/error-alert";
 import { FormInput } from "@/components/shared/form-input";
 import { Button } from "@/components/ui/button";
-import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Field, FieldGroup, FieldLabel, FieldSeparator } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
@@ -18,11 +19,14 @@ import { usersPath } from "@/config/navigation";
 import { setLocale } from "@/i18n/actions";
 import { authClient } from "@/lib/auth/client";
 import { authRoutes, homeRoute } from "@/lib/auth/routes";
+import type { SignInOptions } from "@/lib/auth/sign-in-options";
 import { getErrorMessage } from "@/trpc/errors";
 import { trpc } from "@/trpc/client";
 import type { RouterOutputs } from "@/trpc/types";
+import { describeOAuthError } from "../providers";
 import { acceptInvitationSchema, type AcceptInvitationValues } from "../schemas";
 import { AuthHeading } from "./auth-heading";
+import { SocialSignIn } from "./social-sign-in";
 
 type InvitationPreview = RouterOutputs["invitations"]["preview"];
 
@@ -42,9 +46,11 @@ type AcceptInvitationFormProps = {
   token?: string;
   // Set when someone opens the link while signed in, e.g. an admin setting the account up for someone
   signedInAs: string | null;
+  options: SignInOptions;
+  oauthError?: string;
 };
 
-export function AcceptInvitationForm({ token, signedInAs }: AcceptInvitationFormProps) {
+export function AcceptInvitationForm({ token, ...props }: AcceptInvitationFormProps) {
   const preview = trpc.invitations.preview.useQuery({ token: token ?? "" }, { enabled: !!token, retry: false });
 
   if (!token) {
@@ -64,17 +70,22 @@ export function AcceptInvitationForm({ token, signedInAs }: AcceptInvitationForm
     );
   }
 
-  return <InvitationForm token={token} invitation={preview.data} signedInAs={signedInAs} />;
+  return <InvitationForm token={token} invitation={preview.data} {...props} />;
 }
 
 type InvitationFormProps = {
   token: string;
   invitation: InvitationPreview;
   signedInAs: string | null;
+  options: SignInOptions;
+  oauthError?: string;
 };
 
-function InvitationForm({ token, invitation, signedInAs }: InvitationFormProps) {
+function InvitationForm({ token, invitation, signedInAs, options, oauthError }: InvitationFormProps) {
   const router = useRouter();
+  const [providerError, setProviderError] = useState<string | null>(oauthError ? describeOAuthError(oauthError) : null);
+  // Joining with a provider signs in as the new person, which would replace the session of whoever opened the link
+  const providers = signedInAs ? [] : options.providers;
 
   const form = useForm<AcceptInvitationValues>({
     resolver: zodResolver(acceptInvitationSchema),
@@ -134,31 +145,59 @@ function InvitationForm({ token, invitation, signedInAs }: InvitationFormProps) 
       <form onSubmit={form.handleSubmit(onSubmit)} noValidate>
         <FieldGroup>
           {accept.error && <ErrorAlert title="Couldn't create your account" error={accept.error} />}
+          {providerError && !accept.error && <ErrorAlert title="Couldn't create your account" message={providerError} />}
 
           <Field>
             <FieldLabel htmlFor="invite-email">Email</FieldLabel>
             <Input id="invite-email" value={invitation.email} disabled readOnly />
           </Field>
-          <FormInput control={form.control} name="name" label="Display name" autoComplete="name" />
-          <FormInput
-            control={form.control}
-            name="password"
-            label="Password"
-            type="password"
-            autoComplete="new-password"
-            autoFocus
-          />
-          <FormInput
-            control={form.control}
-            name="confirmPassword"
-            label="Confirm password"
-            type="password"
-            autoComplete="new-password"
-          />
-          <Button type="submit" size="lg" className="w-full" disabled={isSubmitting}>
-            {isSubmitting && <Spinner />}
-            Create account
-          </Button>
+          {options.password && (
+            <>
+              <FormInput control={form.control} name="name" label="Display name" autoComplete="name" />
+              <FormInput
+                control={form.control}
+                name="password"
+                label="Password"
+                type="password"
+                autoComplete="new-password"
+                autoFocus
+              />
+              <FormInput
+                control={form.control}
+                name="confirmPassword"
+                label="Confirm password"
+                type="password"
+                autoComplete="new-password"
+              />
+              <Button type="submit" size="lg" className="w-full" disabled={isSubmitting}>
+                {isSubmitting && <Spinner />}
+                Create account
+              </Button>
+            </>
+          )}
+
+          {options.password && providers.length > 0 && (
+            <FieldSeparator className="*:data-[slot=field-separator-content]:bg-card">Or join with</FieldSeparator>
+          )}
+          {providers.length > 0 && (
+            <div className="grid gap-2">
+              <SocialSignIn
+                providers={providers}
+                errorPath={`${authRoutes.invite}?token=${encodeURIComponent(token)}`}
+                disabled={isSubmitting}
+                onStart={async () => {
+                  if (isLocale(invitation.locale)) await setLocale(invitation.locale);
+                }}
+                onError={setProviderError}
+              />
+              <p className="text-xs text-muted-foreground">Pick the account that uses {invitation.email}.</p>
+            </div>
+          )}
+          {!options.password && providers.length === 0 && (
+            <p className="text-sm text-muted-foreground">
+              This instance signs people in with a provider. Open the link while signed out to join.
+            </p>
+          )}
         </FieldGroup>
       </form>
     </div>

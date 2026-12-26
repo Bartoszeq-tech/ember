@@ -8,16 +8,24 @@ import { useForm } from "react-hook-form";
 import { ErrorAlert } from "@/components/shared/error-alert";
 import { FormInput } from "@/components/shared/form-input";
 import { Button } from "@/components/ui/button";
-import { FieldGroup } from "@/components/ui/field";
+import { FieldGroup, FieldSeparator } from "@/components/ui/field";
 import { Spinner } from "@/components/ui/spinner";
 import { authClient } from "@/lib/auth/client";
 import { authRoutes, homeRoute } from "@/lib/auth/routes";
+import type { SignInOptions } from "@/lib/auth/sign-in-options";
+import { describeOAuthError } from "../providers";
 import { loginSchema, type LoginValues } from "../schemas";
 import { AuthHeading } from "./auth-heading";
+import { SocialSignIn } from "./social-sign-in";
 
-export function LoginForm() {
+type LoginFormProps = {
+  options: SignInOptions;
+  oauthError?: string;
+};
+
+export function LoginForm({ options, oauthError }: LoginFormProps) {
   const router = useRouter();
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(oauthError ? describeOAuthError(oauthError) : null);
 
   const form = useForm<LoginValues>({
     resolver: zodResolver(loginSchema),
@@ -55,35 +63,52 @@ export function LoginForm() {
         <FieldGroup>
           {error && <ErrorAlert title="Couldn't sign you in" message={error} />}
 
-          <FormInput
-            control={form.control}
-            name="identifier"
-            label="Email or username"
-            type="text"
-            autoComplete="username"
-            placeholder="admin@example.com"
-            autoFocus
-          />
-          <FormInput
-            control={form.control}
-            name="password"
-            label="Password"
-            type="password"
-            autoComplete="current-password"
-            labelAddon={
-              <Link
-                href={authRoutes.forgotPassword}
-                className="text-sm text-muted-foreground transition-colors hover:text-foreground"
-              >
-                Forgot password?
-              </Link>
-            }
-          />
+          {options.password && (
+            <>
+              <FormInput
+                control={form.control}
+                name="identifier"
+                label="Email or username"
+                type="text"
+                autoComplete="username"
+                placeholder="admin@example.com"
+                autoFocus
+              />
+              <FormInput
+                control={form.control}
+                name="password"
+                label="Password"
+                type="password"
+                autoComplete="current-password"
+                labelAddon={
+                  <Link
+                    href={authRoutes.forgotPassword}
+                    className="text-sm text-muted-foreground transition-colors hover:text-foreground"
+                  >
+                    Forgot password?
+                  </Link>
+                }
+              />
 
-          <Button type="submit" size="lg" className="w-full" disabled={isSubmitting}>
-            {isSubmitting && <Spinner />}
-            {isSubmitting ? "Signing in…" : "Sign in"}
-          </Button>
+              <Button type="submit" size="lg" className="w-full" disabled={isSubmitting}>
+                {isSubmitting && <Spinner />}
+                {isSubmitting ? "Signing in…" : "Sign in"}
+              </Button>
+            </>
+          )}
+
+          {options.password && options.providers.length > 0 && (
+            <FieldSeparator className="*:data-[slot=field-separator-content]:bg-card">Or continue with</FieldSeparator>
+          )}
+
+          {options.providers.length > 0 && (
+            <SocialSignIn
+              providers={options.providers}
+              errorPath={authRoutes.login}
+              disabled={isSubmitting}
+              onError={setError}
+            />
+          )}
         </FieldGroup>
       </form>
     </div>

@@ -52,6 +52,11 @@ const envSchema = z.object({
     .url()
     .optional(),
 
+  // Allows password sign-in even when it's turned off in Settings, for when the OAuth provider stops working
+  FORCE_PASSWORD_SIGN_IN: z
+    .enum(["true", "false"])
+    .default("false")
+    .transform((value) => value === "true"),
 
   // **************************************************
   // * Email Configuration

@@ -69,7 +69,7 @@ export function InviteUserForm() {
     >
       <PageHeader
         title="Invite user"
-        description="They'll get a link to choose their password and finish their profile."
+        description="They'll get a link to set up how they sign in and finish their profile."
       />
 
       <div className="grid max-w-3xl gap-6">

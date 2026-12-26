@@ -7,10 +7,12 @@ import {
 import { BoardMemberModel, InvitationModel, RoleAssignmentModel, RoleModel } from "@ember/db";
 import { audit, auditNoop, diff, targets } from "../../core/audit/index.js";
 import { auth } from "../../core/auth/index.js";
+import { activeFilter } from "../../core/auth/registration.js";
+import { getAccessSettings, passwordAllowed } from "../../core/auth/settings.js";
 import { env } from "../../core/config/env.js";
 import { ConflictError, InvalidOperationError, NotFoundError } from "../../core/errors.js";
 import { deleteAvatarUpload, refreshAvatarAfterEmailChange } from "../me/avatar.service.js";
-import { activeFilter, assertUsernameFree } from "./invitations.service.js";
+import { assertUsernameFree } from "./invitations.service.js";
 import { toRoleAssignmentDtos, type PopulatedAssignment } from "./users.mappers.js";
 
 type AuthUser = { id: string; name: string; email: string; emailVerified: boolean; image?: string | null; createdAt: Date };
@@ -140,6 +142,9 @@ export async function updateUserEmail(id: string, input: UpdateUserEmailInput) {
 }
 
 export async function sendUserPasswordReset(id: string) {
+  if (!passwordAllowed(await getAccessSettings())) {
+    throw new InvalidOperationError("Signing in with a password is turned off in the instance's access settings");
+  }
   const user = await findUser(id);
   await auth.api.requestPasswordReset({
     body: { email: user.email, redirectTo: new URL("/auth/reset-password", env.CORS_ORIGIN).toString() },

@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { OAuthProvider } from "@ember/contracts";
 import { authClient } from "@/lib/auth/client";
 
 type AuthResult = { data: unknown; error: { message?: string } | null };
@@ -65,6 +66,36 @@ export function useRevokeOtherSessions() {
   return useMutation({
     mutationFn: () => unwrap(authClient.revokeOtherSessions()),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: securityKeys.sessions }),
+  });
+}
+
+export type LinkedAccount = { providerId: string; accountId: string; createdAt: Date | string };
+
+// Every way this user can sign in; the password is the "credential" provider
+export function useLinkedAccounts() {
+  return useQuery({
+    queryKey: securityKeys.accounts,
+    queryFn: async (): Promise<LinkedAccount[]> => unwrap(authClient.listAccounts()),
+  });
+}
+
+export function useHasPassword() {
+  const accounts = useLinkedAccounts();
+  return { ...accounts, data: accounts.data?.some((account) => account.providerId === "credential") };
+}
+
+export function useConnectAccount() {
+  return useMutation({
+    mutationFn: ({ provider, path }: { provider: OAuthProvider; path: string }) =>
+      unwrap(authClient.linkSocial({ provider, callbackURL: path, errorCallbackURL: path })),
+  });
+}
+
+export function useDisconnectAccount() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (account: { providerId: string; accountId: string }) => unwrap(authClient.unlinkAccount(account)),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: securityKeys.accounts }),
   });
 }
 

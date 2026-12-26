@@ -8,6 +8,7 @@ import { Sparkline } from "@/components/shared/sparkline";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { oauthProviders } from "@/features/auth/providers";
 import { cn } from "@/lib/utils";
 import { trpc } from "@/trpc/client";
 import type { RouterOutputs } from "@/trpc/types";
@@ -220,8 +221,6 @@ function DetailRow({ label, children }: { label: string; children: React.ReactNo
   );
 }
 
-const signInLabels: Record<string, string> = { password: "Password" };
-
 function ConfigurationCard({ system, uploads }: { system: Overview["system"]; uploads: Overview["uploads"] }) {
   const production = system.environment === "production";
   return (
@@ -264,13 +263,6 @@ function ConfigurationCard({ system, uploads }: { system: Overview["system"]; up
               </>
             )}
           </DetailRow>
-          <DetailRow label="Sign-in">
-            {system.signInMethods.map((method) => (
-              <Badge key={method} variant="outline">
-                {signInLabels[method] ?? method}
-              </Badge>
-            ))}
-          </DetailRow>
         </dl>
       </CardContent>
     </Card>
@@ -292,6 +284,13 @@ function AccessCard({ overview }: { overview: Overview }) {
       </CardHeader>
       <CardContent>
         <dl className="divide-y">
+          <DetailRow label="Sign-in">
+            {overview.system.signInMethods.map((method) => (
+              <Badge key={method} variant="outline">
+                {method === "password" ? "Password" : oauthProviders[method].label}
+              </Badge>
+            ))}
+          </DetailRow>
           <DetailRow label="Active sessions">{numberFormat.format(users.activeSessions)}</DetailRow>
           <DetailRow label="Pending invitations">
             {invitations.pending ? (

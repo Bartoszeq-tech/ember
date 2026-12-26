@@ -1,5 +1,6 @@
 import { AssetModel, AuditEventModel, InvitationModel, RoleModel } from "@ember/db";
 import { auth } from "../../core/auth/index.js";
+import { getAccessSettings, passwordAllowed, usableProviders } from "../../core/auth/settings.js";
 import { env } from "../../core/config/env.js";
 import { release } from "../../core/config/version.js";
 
@@ -23,6 +24,7 @@ export async function getInstanceOverview() {
     roles,
     activityLastWeek,
     uploads,
+    access,
   ] = await Promise.all([
     ctx.adapter.count({ model: "user" }),
     ctx.adapter.count({ model: "user", where: [{ field: "suspended", value: true }] }),
@@ -34,6 +36,7 @@ export async function getInstanceOverview() {
     AssetModel.aggregate<{ count: number; bytes: number }>([
       { $group: { _id: null, count: { $sum: 1 }, bytes: { $sum: "$size" } } },
     ]),
+    getAccessSettings(),
   ]);
 
   return {
@@ -48,7 +51,10 @@ export async function getInstanceOverview() {
       environment: env.NODE_ENV,
       storageDriver: env.STORAGE_DRIVER,
       emailTransport: env.EMAIL_TRANSPORT,
-      signInMethods: ["password"],
+      signInMethods: [
+        ...(passwordAllowed(access) ? (["password"] as const) : []),
+        ...usableProviders(access).map((provider) => provider.id),
+      ],
     },
   };
 }

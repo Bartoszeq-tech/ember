@@ -1,4 +1,5 @@
 import type { AuditAction, AuditGroup } from "@ember/contracts";
+import { oauthProviders } from "@/features/auth/providers";
 
 // Read as "<actor> <phrase> <target>"; typed against the catalog so a new action can't ship without a label
 export const actionPhrases: Record<AuditAction, string> = {
@@ -10,6 +11,8 @@ export const actionPhrases: Record<AuditAction, string> = {
   "auth.two_factor_disabled": "turned off two-factor authentication",
   "auth.sessions_revoked": "signed out of their sessions",
   "auth.avatar_changed": "changed their profile picture",
+  "auth.account_linked": "connected an account",
+  "auth.account_unlinked": "disconnected an account",
 
   "user.profile_updated": "updated the profile of",
   "user.email_changed": "changed the email of",
@@ -40,6 +43,10 @@ export const actionPhrases: Record<AuditAction, string> = {
   "board.member_role_changed": "changed a member's role on",
   "board.member_removed": "removed a member from",
   "board.left": "left the board",
+
+  "instance.access_updated": "changed the access settings",
+  "instance.oauth_provider_saved": "changed the sign-in provider",
+  "instance.oauth_provider_removed": "removed the sign-in provider",
 };
 
 // Self-service auth events name the actor already, so repeating them as the target reads badly
@@ -50,6 +57,8 @@ export const selfActions = new Set<AuditAction>([
   "auth.two_factor_enabled",
   "auth.two_factor_disabled",
   "auth.sessions_revoked",
+  "auth.account_linked",
+  "auth.account_unlinked",
 ]);
 
 // Short names for pickers and filters
@@ -62,6 +71,8 @@ export const actionNames: Record<AuditAction, string> = {
   "auth.two_factor_disabled": "Two-factor turned off",
   "auth.sessions_revoked": "Signed out of sessions",
   "auth.avatar_changed": "Profile picture changed",
+  "auth.account_linked": "Account connected",
+  "auth.account_unlinked": "Account disconnected",
 
   "user.profile_updated": "Profile updated",
   "user.email_changed": "Email changed",
@@ -92,12 +103,17 @@ export const actionNames: Record<AuditAction, string> = {
   "board.member_role_changed": "Board member role changed",
   "board.member_removed": "Board member removed",
   "board.left": "Left a board",
+
+  "instance.access_updated": "Access settings changed",
+  "instance.oauth_provider_saved": "Sign-in provider changed",
+  "instance.oauth_provider_removed": "Sign-in provider removed",
 };
 
 export const groupLabels: Record<AuditGroup, string> = {
   auth: "Sign-in & security",
   access: "Users & roles",
   boards: "Boards",
+  instance: "Instance",
 };
 
 export const fieldLabels: Record<string, string> = {
@@ -109,6 +125,12 @@ export const fieldLabels: Record<string, string> = {
   permissions: "Permissions",
   role: "Role",
   banner: "Banner",
+  passwordSignIn: "Password sign-in",
+  linkByEmail: "Match accounts by email",
+  enabled: "Turned on",
+  clientId: "Client ID",
+  tenantId: "Tenant",
+  url: "Address",
 };
 
 // Fields holding an uploaded image id; their changes read as "uploaded", "replaced" or "removed"
@@ -131,10 +153,14 @@ export const metaLabels: Record<string, string> = {
   email: "Email",
   username: "Username",
   scope: "Scope",
+  provider: "Provider",
+  secretReplaced: "Secret replaced",
+  accountsDisconnected: "Accounts disconnected",
 };
 
 export const signInMethods: Record<string, string> = {
   email: "Email & password",
   username: "Username & password",
   "two-factor": "Two-factor code",
+  ...Object.fromEntries(Object.entries(oauthProviders).map(([id, { label }]) => [id, label])),
 };

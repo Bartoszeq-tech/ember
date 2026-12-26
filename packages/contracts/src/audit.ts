@@ -1,4 +1,4 @@
-export const AUDIT_GROUPS = ["auth", "access", "boards"] as const;
+export const AUDIT_GROUPS = ["auth", "access", "boards", "instance"] as const;
 export type AuditGroup = (typeof AUDIT_GROUPS)[number];
 
 export type AuditSeverity = "info" | "notice" | "critical";
@@ -16,6 +16,8 @@ export const AUDIT_ACTIONS = defineActions({
   "auth.two_factor_disabled": { group: "auth", severity: "critical" },
   "auth.sessions_revoked": { group: "auth", severity: "info" },
   "auth.avatar_changed": { group: "auth", severity: "info" },
+  "auth.account_linked": { group: "auth", severity: "notice" },
+  "auth.account_unlinked": { group: "auth", severity: "notice" },
 
   "user.profile_updated": { group: "access", severity: "info" },
   "user.email_changed": { group: "access", severity: "notice" },
@@ -47,6 +49,9 @@ export const AUDIT_ACTIONS = defineActions({
   "board.member_removed": { group: "boards", severity: "notice" },
   "board.left": { group: "boards", severity: "info" },
 
+  "instance.access_updated": { group: "instance", severity: "critical" },
+  "instance.oauth_provider_saved": { group: "instance", severity: "critical" },
+  "instance.oauth_provider_removed": { group: "instance", severity: "critical" },
 });
 
 export type AuditAction = keyof typeof AUDIT_ACTIONS;

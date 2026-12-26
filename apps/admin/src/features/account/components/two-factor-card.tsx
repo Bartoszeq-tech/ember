@@ -49,6 +49,7 @@ import {
   useConfirmTwoFactor,
   useDisableTwoFactor,
   useEnableTwoFactor,
+  useHasPassword,
   useRegenerateBackupCodes,
   useTwoFactorEnabled,
 } from "../hooks/use-security";
@@ -587,7 +588,10 @@ function DisabledRow({ onEnable }: { onEnable: () => void }) {
 export function TwoFactorCard() {
   const enabled = useTwoFactorEnabled();
   const [setupOpen, setSetupOpen] = useState(false);
-  const ready = enabled.isSuccess;
+  const password = useHasPassword();
+  const ready = enabled.isSuccess && password.isSuccess;
+  // People who only sign in with a provider have no password to confirm with
+  const requiresPassword = password.data ?? true;
   const isOn = enabled.data === true;
 
   return (
@@ -612,17 +616,17 @@ export function TwoFactorCard() {
         </CardDescription>
       </CardHeader>
       <CardContent className="relative">
-        {enabled.isError ? (
-          <ErrorAlert error={enabled.error} />
+        {enabled.error || password.error ? (
+          <ErrorAlert error={enabled.error ?? password.error} />
         ) : !ready ? (
           <Skeleton className="h-10" />
         ) : isOn ? (
-          <EnabledRows requiresPassword />
+          <EnabledRows requiresPassword={requiresPassword} />
         ) : (
           <DisabledRow onEnable={() => setSetupOpen(true)} />
         )}
       </CardContent>
-      {ready && <SetupDialog open={setupOpen} onOpenChange={setSetupOpen} requiresPassword />}
+      {ready && <SetupDialog open={setupOpen} onOpenChange={setSetupOpen} requiresPassword={requiresPassword} />}
     </Card>
   );
 }

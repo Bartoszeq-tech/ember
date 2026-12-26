@@ -4,8 +4,19 @@ import { APIError, createAuthMiddleware } from "better-auth/api";
 import { twoFactor, username } from "better-auth/plugins";
 import { env } from "../config/env.js";
 import { mongoClient } from "../db/client.js";
-import { auditPasswordReset, auditTrail } from "./audit-trail.js";
+import { accessPolicy } from "./access-policy.js";
+import { auditAccountLinked, auditPasswordReset, auditTrail } from "./audit-trail.js";
+import { oauthTwoFactor } from "./oauth-two-factor.js";
+import { admitOAuthUser, isOAuthCallback, welcomeOAuthUser } from "./registration.js";
 import { sendEmail } from "../email/index.js";
+
+// Providers are only used to find out who someone is, so the tokens that give access to their account aren't kept
+function withoutTokens<T extends object>(account: T) {
+  const tokens = ["accessToken", "refreshToken", "idToken"].filter((field) => field in account);
+  return { data: { ...account, ...Object.fromEntries(tokens.map((field) => [field, null])) } };
+}
+
+const signInUrl = new URL("/auth/login", env.CORS_ORIGIN).toString();
 
 export const auth = betterAuth({
   baseURL: env.BETTER_AUTH_URL,
@@ -37,6 +48,16 @@ export const auth = betterAuth({
   session: {
     freshAge: 0,
   },
+  account: {
+    updateAccountOnSignIn: false,
+    accountLinking: {
+      enabled: true,
+      // For connecting an account from the security page, where people are already signed in as themselves.
+      // Signing in only ever links accounts with the same verified email
+      allowDifferentEmails: true,
+    },
+  },
+  onAPIError: { errorURL: signInUrl },
   hooks: {
     before: createAuthMiddleware(async (ctx) => {
       if (ctx.path === "/update-user" && ctx.body && typeof ctx.body === "object" && "image" in ctx.body) {
@@ -48,8 +69,26 @@ export const auth = betterAuth({
     }),
   },
   databaseHooks: {
+    user: {
+      create: {
+        before: async (user, context) => (isOAuthCallback(context) ? admitOAuthUser(user, context) : undefined),
+        after: async (user, context) => {
+          if (isOAuthCallback(context)) await welcomeOAuthUser(user, context);
+        },
+      },
+    },
+    account: {
+      create: {
+        before: async (account) => withoutTokens(account),
+        after: async (account, context) => {
+          if (isOAuthCallback(context)) await auditAccountLinked(account, context);
+        },
+      },
+      update: { before: async (account) => withoutTokens(account) },
+    },
     session: {
       create: {
+        // Every sign-in path (password, OAuth, 2FA) ends by creating a session, so this is the one gate
         async before(session, context) {
           const user = await context?.context.internalAdapter.findUserById(session.userId);
           if (user && (user as typeof user & { suspended?: boolean }).suspended) {
@@ -62,13 +101,21 @@ export const auth = betterAuth({
       },
     },
   },
-  disabledPaths: ["/sign-up/email", "/is-username-available"],
+  disabledPaths: [
+    "/sign-up/email",
+    "/is-username-available",
+    "/get-access-token",
+    "/refresh-token",
+    "/account-info",
+  ],
   plugins: [
+    accessPolicy(),
     username(),
     twoFactor({
       issuer: "Ember",
       allowPasswordless: true,
     }),
+    oauthTwoFactor({ twoFactorPage: "/auth/two-factor" }),
     auditTrail(),
   ],
 });

@@ -3,6 +3,8 @@ import type { AcceptInvitationInput, CreateInvitationInput } from "@ember/contra
 import { InvitationModel, RoleAssignmentModel, RoleModel, withTransaction } from "@ember/db";
 import { audit, targets, userActor } from "../../core/audit/index.js";
 import { auth } from "../../core/auth/index.js";
+import { activeFilter, isUsernameTaken } from "../../core/auth/registration.js";
+import { getAccessSettings, passwordAllowed } from "../../core/auth/settings.js";
 import { env } from "../../core/config/env.js";
 import { sendEmail } from "../../core/email/index.js";
 import { ConflictError, InvalidOperationError, NotFoundError } from "../../core/errors.js";
@@ -32,15 +34,9 @@ function invitationUrl(token: string) {
   return url.toString();
 }
 
-export const activeFilter = () => ({ status: "pending", expiresAt: { $gt: new Date() } });
-
 export async function assertUsernameFree(username: string, exceptInvitationId?: unknown) {
   const ctx = await auth.$context;
-  const [user, invitation] = await Promise.all([
-    ctx.adapter.findOne({ model: "user", where: [{ field: "username", value: username }] }),
-    InvitationModel.exists({ ...activeFilter(), username, _id: { $ne: exceptInvitationId } }),
-  ]);
-  if (user || invitation) {
+  if (await isUsernameTaken(ctx.adapter, username, exceptInvitationId)) {
     throw new ConflictError("This username is already taken");
   }
 }
@@ -207,6 +203,9 @@ export async function previewInvitation(token: string) {
 }
 
 export async function acceptInvitation({ token, password, ...profile }: AcceptInvitationInput) {
+  if (!passwordAllowed(await getAccessSettings())) {
+    throw new InvalidOperationError("Passwords are turned off. Join with one of the sign-in providers instead");
+  }
   const ctx = await auth.$context;
   const pending = await findInvitationByToken(token);
   await assertUsernameFree(pending.username, pending._id);

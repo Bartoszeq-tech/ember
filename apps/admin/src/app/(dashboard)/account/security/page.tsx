@@ -4,8 +4,12 @@ import { getSession } from "@/lib/auth/session";
 
 export const metadata: Metadata = { title: "Security" };
 
-export default async function SecurityPage() {
-  const session = await getSession();
+type SecurityPageProps = {
+  searchParams: Promise<{ error?: string }>;
+};
 
-  return <SecurityOverview email={session!.user.email} />;
+export default async function SecurityPage({ searchParams }: SecurityPageProps) {
+  const [{ error }, session] = await Promise.all([searchParams, getSession()]);
+
+  return <SecurityOverview email={session!.user.email} oauthError={error} />;
 }

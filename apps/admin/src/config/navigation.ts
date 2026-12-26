@@ -67,7 +67,7 @@ export const instanceSettingsPath = "/settings";
 
 export const instanceSettingsNavigation: SubNavItem[] = [
   { title: "Overview", href: instanceSettingsPath, icon: GaugeIcon, exact: true },
-  { title: "Access", href: `${instanceSettingsPath}/access`, icon: KeySquareIcon, comingSoon: true },
+  { title: "Access", href: `${instanceSettingsPath}/access`, icon: KeySquareIcon, permission: "instance.access.manage" },
   { title: "Data", href: `${instanceSettingsPath}/data`, icon: DatabaseIcon, comingSoon: true },
 ];
 
@@ -89,7 +89,7 @@ export const accountNavigation: AccountNavItem[] = [
   },
   {
     title: "Security",
-    description: "Password and two-factor authentication",
+    description: "Password, connected accounts and two-factor authentication",
     href: `${accountPath}/security`,
     icon: LockKeyholeIcon,
   },
@@ -137,6 +137,7 @@ export function rolePath(id: string) {
 export const segmentLabels: Record<string, string> = {
   boards: "Boards",
   settings: "Settings",
+  access: "Access",
   users: "Users",
   roles: "Roles",
   new: "New",

@@ -5,6 +5,7 @@ import {
   DownloadIcon,
   ImageIcon,
   KeyRoundIcon,
+  KeySquareIcon,
   LinkIcon,
   LogInIcon,
   LogOutIcon,
@@ -21,6 +22,7 @@ import {
   SquareKanbanIcon,
   SquarePenIcon,
   Trash2Icon,
+  UnlinkIcon,
   UserCogIcon,
   UserMinusIcon,
   UserCheckIcon,
@@ -53,6 +55,8 @@ export const actionIcons: Record<AuditAction, { icon: LucideIcon; tone: Activity
   "auth.two_factor_disabled": { icon: ShieldOffIcon, tone: "red" },
   "auth.sessions_revoked": { icon: LogOutIcon, tone: "slate" },
   "auth.avatar_changed": { icon: ImageIcon, tone: "sky" },
+  "auth.account_linked": { icon: LinkIcon, tone: "emerald" },
+  "auth.account_unlinked": { icon: UnlinkIcon, tone: "slate" },
 
   "user.profile_updated": { icon: UserPenIcon, tone: "sky" },
   "user.email_changed": { icon: MailIcon, tone: "sky" },
@@ -83,4 +87,8 @@ export const actionIcons: Record<AuditAction, { icon: LucideIcon; tone: Activity
   "board.member_role_changed": { icon: UserCogIcon, tone: "sky" },
   "board.member_removed": { icon: UserMinusIcon, tone: "slate" },
   "board.left": { icon: LogOutIcon, tone: "slate" },
+
+  "instance.access_updated": { icon: KeySquareIcon, tone: "amber" },
+  "instance.oauth_provider_saved": { icon: KeySquareIcon, tone: "amber" },
+  "instance.oauth_provider_removed": { icon: KeySquareIcon, tone: "red" },
 };

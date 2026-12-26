@@ -39,6 +39,7 @@ const INLINE_META = new Set([
   "roles",
   "user",
   "method",
+  "provider",
   "reason",
 ]);
 
@@ -158,6 +159,9 @@ function Sentence({ event, count }: { event: ActivityEvent; count: number }) {
         </>
       )}
       {method && !failed && <Muted>with {method}</Muted>}
+      {typeof meta.provider === "string" && (
+        <span className="font-medium">{signInMethods[meta.provider] ?? meta.provider}</span>
+      )}
       {failure && <Muted>· {failure}</Muted>}
       {count > 1 && (
         <Badge
