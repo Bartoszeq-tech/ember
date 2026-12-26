@@ -13,7 +13,7 @@ import { isTemp, useBoardContent } from "./board-content-provider";
 import { dndId } from "./dnd";
 import { DoneToggle } from "./done-toggle";
 
-const cardClassName =
+export const cardClassName =
   "block w-full overflow-hidden rounded-lg bg-card px-3 py-2 text-left text-sm break-words whitespace-pre-wrap shadow-xs ring-1 ring-foreground/10";
 
 // Static look of a card, used for the copy that follows the pointer while dragging
@@ -27,7 +27,7 @@ export function CardPreview({ card }: { card: CardData }) {
 
 // Cover, title and badges. The done check shows on done cards, and on hover for people who can change it.
 // A full cover shows only the title, like the card's name painted on it
-function CardFront({ card, onDoneChange }: { card: CardData; onDoneChange?: (done: boolean) => void }) {
+export function CardFront({ card, onDoneChange }: { card: CardData; onDoneChange?: (done: boolean) => void }) {
   const cover = coverClasses(card.faces.cover);
   return (
     <>

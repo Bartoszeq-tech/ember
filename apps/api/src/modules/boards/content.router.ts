@@ -19,6 +19,7 @@ import { protectedProcedure } from "../../core/trpc/procedures.js";
 import { assertBoardRole } from "./boards.access.js";
 import { notifyBoard } from "./boards.events.js";
 import {
+  archiveCard,
   cardBoard,
   createCard,
   createList,
@@ -26,6 +27,7 @@ import {
   deleteCard,
   deleteList,
   deleteSection,
+  editableCardBoard,
   getCard,
   listBoard,
   moveCard,
@@ -33,6 +35,7 @@ import {
   moveSection,
   renameList,
   renameSection,
+  restoreCard,
   sectionBoard,
   setCardDone,
   setCardFeature,
@@ -99,7 +102,7 @@ export const cardsRouter = router({
   setFeature: contentProcedure
     .input(setCardFeatureInput)
     .mutation(({ ctx, input }) =>
-      onBoard(ctx, cardBoard(input.id), () => setCardFeature(input.id, input.feature, input.value)),
+      onBoard(ctx, editableCardBoard(input.id), () => setCardFeature(input.id, input.feature, input.value)),
     ),
   create: contentProcedure
     .input(createCardInput)
@@ -108,15 +111,21 @@ export const cardsRouter = router({
     ),
   update: contentProcedure
     .input(updateCardInput)
-    .mutation(({ ctx, input }) => onBoard(ctx, cardBoard(input.id), () => updateCard(input.id, input.title))),
+    .mutation(({ ctx, input }) => onBoard(ctx, editableCardBoard(input.id), () => updateCard(input.id, input.title))),
   setDone: contentProcedure
     .input(setCardDoneInput)
-    .mutation(({ ctx, input }) => onBoard(ctx, cardBoard(input.id), () => setCardDone(input.id, input.done))),
+    .mutation(({ ctx, input }) => onBoard(ctx, editableCardBoard(input.id), () => setCardDone(input.id, input.done))),
   move: contentProcedure
     .input(moveCardInput)
     .mutation(({ ctx, input }) =>
-      onBoard(ctx, cardBoard(input.id), (boardId) => moveCard(input.id, boardId, input.listId, input.index)),
+      onBoard(ctx, editableCardBoard(input.id), (boardId) => moveCard(input.id, boardId, input.listId, input.index)),
     ),
+  archive: contentProcedure
+    .input(byId)
+    .mutation(({ ctx, input }) => onBoard(ctx, cardBoard(input.id), () => archiveCard(input.id))),
+  restore: contentProcedure
+    .input(byId)
+    .mutation(({ ctx, input }) => onBoard(ctx, cardBoard(input.id), (boardId) => restoreCard(input.id, boardId))),
   delete: contentProcedure
     .input(byId)
     .mutation(({ ctx, input }) => onBoard(ctx, cardBoard(input.id), () => deleteCard(input.id))),

@@ -25,6 +25,9 @@ const GAP = 1024;
 const MIN_GAP = 1e-6;
 const ORDER = { position: 1, _id: 1 } as const;
 
+// Cards on the board. Archived ones stay in the collection, so anything reading "the board's cards" needs this
+export const ACTIVE = { archivedAt: null } as const;
+
 type Positioned = { _id: Types.ObjectId; position: number };
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type AnyModel = Model<any>;
@@ -55,8 +58,8 @@ async function nextPosition(model: AnyModel, filter: Record<string, unknown>) {
   return (last?.position ?? 0) + GAP;
 }
 
-async function assertBelowLimit(model: AnyModel, boardId: string, limit: number, what: string) {
-  if ((await model.countDocuments({ board: boardId })) >= limit) {
+async function assertBelowLimit(model: AnyModel, boardId: string, limit: number, what: string, filter: Record<string, unknown> = {}) {
+  if ((await model.countDocuments({ board: boardId, ...filter })) >= limit) {
     throw new InvalidOperationError(`A board can have at most ${limit} ${what}`);
   }
 }
@@ -75,14 +78,26 @@ export const sectionBoard = (id: string) => boardOf(SectionModel, id, "Section")
 export const listBoard = (id: string) => boardOf(ListModel, id, "List");
 export const cardBoard = (id: string) => boardOf(CardModel, id, "Card");
 
+// For changes to a card: archived ones can be looked at, but have to be restored before they're edited
+export async function editableCardBoard(id: string) {
+  const card = await CardModel.findById(id, "board archivedAt").lean();
+  if (!card) {
+    throw new NotFoundError("Card");
+  }
+  if (card.archivedAt) {
+    throw new InvalidOperationError("This card is archived. Restore it to make changes");
+  }
+  return String(card.board);
+}
+
 // ---- Reading -------------------------------------------------------------------------------------------
 
-// Everything on a board, nested and in display order
+// Everything on a board except archived cards, nested and in display order
 export async function getBoardContent(boardId: string) {
   const [sections, lists, cards] = await Promise.all([
     SectionModel.find({ board: boardId }, "name").sort(ORDER).lean(),
     ListModel.find({ board: boardId }, "section name").sort(ORDER).lean(),
-    CardModel.find({ board: boardId }, "list title done features").sort(ORDER).lean(),
+    CardModel.find({ board: boardId, ...ACTIVE }, "list title done features").sort(ORDER).lean(),
   ]);
 
   type CardSummary = { id: string; title: string; done: boolean; faces: ReturnType<typeof cardFaces> };
@@ -126,7 +141,7 @@ export async function listAssignedCards(userId: string) {
   const boardIds = (await BoardMemberModel.find({ userId }, "board").lean()).map((membership) => membership.board);
   if (!boardIds.length) return { cards: [], more: false };
 
-  const found = await CardModel.find({ board: { $in: boardIds }, done: false, "features.assignees": userId }, "board list title features")
+  const found = await CardModel.find({ board: { $in: boardIds }, done: false, ...ACTIVE, "features.assignees": userId }, "board list title features")
     .sort({ updatedAt: -1 })
     .limit(ASSIGNED_LIMIT + 1)
     .lean();
@@ -185,13 +200,13 @@ export async function moveSection(id: string, boardId: string, index: number) {
 const cardIdsWhere = async (filter: Record<string, unknown>) =>
   (await CardModel.find(filter, "_id").lean()).map((card) => String(card._id));
 
-// Removes the section with all of its lists and their cards
+// Removes the section with all of its lists and their cards. Cards archived earlier stay in the archive
 export async function deleteSection(id: string) {
   const { result, images } = await withTransaction(async () => {
     const lists = await ListModel.find({ section: id }, "_id").lean();
     const listIds = lists.map((list) => list._id);
-    const images = await releaseCardImages(await cardIdsWhere({ list: { $in: listIds } }));
-    const { deletedCount: cards } = await CardModel.deleteMany({ list: { $in: listIds } });
+    const images = await releaseCardImages(await cardIdsWhere({ list: { $in: listIds }, ...ACTIVE }));
+    const { deletedCount: cards } = await CardModel.deleteMany({ list: { $in: listIds }, ...ACTIVE });
     await ListModel.deleteMany({ section: id });
     await SectionModel.deleteOne({ _id: id });
     return { result: { lists: listIds.length, cards }, images };
@@ -228,10 +243,11 @@ export async function moveList(id: string, boardId: string, sectionId: string, i
   });
 }
 
+// Cards archived from the list earlier stay in the archive
 export async function deleteList(id: string) {
   const { result, images } = await withTransaction(async () => {
-    const images = await releaseCardImages(await cardIdsWhere({ list: id }));
-    const { deletedCount: cards } = await CardModel.deleteMany({ list: id });
+    const images = await releaseCardImages(await cardIdsWhere({ list: id, ...ACTIVE }));
+    const { deletedCount: cards } = await CardModel.deleteMany({ list: id, ...ACTIVE });
     await ListModel.deleteOne({ _id: id });
     return { result: { cards }, images };
   });
@@ -242,12 +258,12 @@ export async function deleteList(id: string) {
 // ---- Cards ---------------------------------------------------------------------------------------------
 
 export async function createCard({ listId, title }: CreateCardInput, boardId: string, userId: string) {
-  await assertBelowLimit(CardModel, boardId, MAX_CARDS_PER_BOARD, "cards");
+  await assertBelowLimit(CardModel, boardId, MAX_CARDS_PER_BOARD, "cards", ACTIVE);
   const card = await CardModel.create({
     board: boardId,
     list: listId,
     title,
-    position: await nextPosition(CardModel, { list: listId }),
+    position: await nextPosition(CardModel, { list: listId, ...ACTIVE }),
     createdBy: userId,
   });
   return { id: String(card._id), title: card.title };
@@ -267,7 +283,7 @@ export async function moveCard(id: string, boardId: string, listId: string, inde
     throw new NotFoundError("List");
   }
   await withTransaction(async () => {
-    const position = await positionAt(CardModel, { list: listId }, index, id);
+    const position = await positionAt(CardModel, { list: listId, ...ACTIVE }, index, id);
     await CardModel.updateOne({ _id: id }, { $set: { list: listId, position } });
   });
 }
@@ -293,6 +309,7 @@ export async function getCard(id: string) {
     id: String(card._id),
     title: card.title,
     done: card.done ?? false,
+    archivedAt: card.archivedAt?.toISOString() ?? null,
     list: { id: String(card.list), name: list?.name ?? "" },
     section: { id: list ? String(list.section) : "", name: section?.name ?? "" },
     features: readCardFeatures(card.features),
@@ -314,6 +331,65 @@ export async function setCardFeature(id: string, feature: CardFeatureKey, value:
     throw new NotFoundError("Card");
   }
   await cardFeatureHooks[feature]?.afterSave?.(id, value);
+}
+
+// The board's archived cards, latest first, looking like they do on the board. At most as many as a board holds
+export async function listArchivedCards(boardId: string) {
+  const cards = await CardModel.find({ board: boardId, archivedAt: { $ne: null } }, "list title done features archivedAt")
+    .sort({ archivedAt: -1, _id: -1 })
+    .limit(MAX_CARDS_PER_BOARD)
+    .lean();
+  const [sections, lists] = await Promise.all([
+    SectionModel.find({ board: boardId }, "name").lean(),
+    ListModel.find({ board: boardId }, "section name").lean(),
+  ]);
+  const sectionNames = new Map(sections.map((section) => [String(section._id), section.name]));
+  const listById = new Map(
+    lists.map((list) => [String(list._id), { id: String(list._id), name: list.name, section: sectionNames.get(String(list.section)) ?? "" }]),
+  );
+  return cards.map((card) => ({
+    id: String(card._id),
+    title: card.title,
+    done: card.done ?? false,
+    faces: cardFaces(readCardFeatures(card.features)),
+    archivedAt: card.archivedAt!.toISOString(),
+    // Null when the list has been deleted since
+    list: listById.get(String(card.list)) ?? null,
+  }));
+}
+
+export async function archiveCard(id: string) {
+  await CardModel.updateOne({ _id: id, ...ACTIVE }, { $set: { archivedAt: new Date() } });
+  return { id };
+}
+
+// The board's first list in reading order, for cards whose own list is gone
+async function firstList(boardId: string) {
+  const sections = await SectionModel.find({ board: boardId }, "_id").sort(ORDER).lean();
+  for (const section of sections) {
+    const list = await ListModel.findOne({ section: section._id }, "name").sort(ORDER).lean();
+    if (list) return list;
+  }
+  return null;
+}
+
+// Puts an archived card back where it was, or at the end of the board's first list when its list was deleted
+export async function restoreCard(id: string, boardId: string) {
+  const card = await CardModel.findById(id, "list archivedAt").lean();
+  if (!card) {
+    throw new NotFoundError("Card");
+  }
+  const own = await ListModel.findById(card.list, "name").lean();
+  const list = own ?? (await firstList(boardId));
+  if (!list) {
+    throw new InvalidOperationError("Add a list to the board first, so the card has somewhere to go");
+  }
+  if (card.archivedAt) {
+    await assertBelowLimit(CardModel, boardId, MAX_CARDS_PER_BOARD, "cards", ACTIVE);
+    const moved = own ? {} : { list: list._id, position: await nextPosition(CardModel, { list: list._id, ...ACTIVE }) };
+    await CardModel.updateOne({ _id: id }, { $set: { archivedAt: null, ...moved } });
+  }
+  return { list: list.name };
 }
 
 export async function deleteCard(id: string) {

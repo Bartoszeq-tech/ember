@@ -18,6 +18,7 @@ import {
   type BoardRole,
   type CardFeatures,
 } from "@ember/contracts";
+import { ACTIVE } from "../content.service.js";
 import { AssetModel, BoardMemberModel, BoardModel, CardModel, ListModel, SectionModel, withTransaction } from "@ember/db";
 import { audit, targets } from "../../../core/audit/index.js";
 import { auth } from "../../../core/auth/index.js";
@@ -123,7 +124,7 @@ export async function exportBoard(boardId: string, { images = true }: { images?:
   const [sections, lists, cards, members] = await Promise.all([
     SectionModel.find({ board: boardId }, "name").sort(ORDER).lean(),
     ListModel.find({ board: boardId }, "section name").sort(ORDER).lean(),
-    CardModel.find({ board: boardId }, "list title done features").sort(ORDER).lean(),
+    CardModel.find({ board: boardId, ...ACTIVE }, "list title done features").sort(ORDER).lean(),
     BoardMemberModel.find({ board: boardId }, "userId role").sort({ createdAt: 1 }).lean(),
   ]);
 

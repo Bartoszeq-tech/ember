@@ -60,12 +60,18 @@ function Choice({ on, onClick, children, label }: { on: boolean; onClick: () => 
   );
 }
 
-// Search plus a "Filter" dialog, above every view of the board. Press / to jump to the search
-export function FilterBar() {
+// Search plus a "Filter" dialog, above every view of the board. Press / to jump to the search.
+// `archive` counts the archived cards instead of the ones on the board
+export function FilterBar({ archive = false }: { archive?: boolean }) {
   const { filter, setFilter, clear, active, matches } = useBoardFilter();
   const { boardId } = useBoardContent();
   const content = trpc.boards.content.useQuery({ id: boardId }).data;
+  const archived = trpc.boards.archivedCards.useQuery({ id: boardId }, { enabled: archive }).data;
   const [total, shown] = useMemo(() => {
+    if (archive) {
+      const cards = archived ?? [];
+      return [cards.length, cards.filter((card) => matches(card, { list: card.list?.name ?? "", section: card.list?.section ?? "" })).length];
+    }
     let all = 0;
     let found = 0;
     for (const section of content?.sections ?? []) {
@@ -77,7 +83,7 @@ export function FilterBar() {
       }
     }
     return [all, found];
-  }, [content, matches]);
+  }, [content, archive, archived, matches]);
   const [labelSettings] = useFeatureSettings("labels");
   const labels = labelSettings?.labels ?? [];
   const members = useBoardMembers();

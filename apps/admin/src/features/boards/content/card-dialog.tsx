@@ -2,13 +2,14 @@
 
 import { useState } from "react";
 import { CARD_FEATURE_KEYS, CARD_TITLE_MAX_LENGTH, type CardFeatureKey, type CardFeatureValue } from "@ember/contracts";
-import { CheckIcon, ChevronDownIcon, CircleCheckIcon, MoreHorizontalIcon, Settings2Icon, SparklesIcon, Trash2Icon, XIcon } from "lucide-react";
+import { ArchiveIcon, ArchiveRestoreIcon, CheckIcon, ChevronDownIcon, CircleCheckIcon, MoreHorizontalIcon, Settings2Icon, SparklesIcon, Trash2Icon, XIcon } from "lucide-react";
 import { ErrorAlert } from "@/components/shared/error-alert";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Skeleton } from "@/components/ui/skeleton";
+import { formatRelative } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { hasErrorCode } from "@/trpc/errors";
 import { trpc } from "@/trpc/client";
@@ -16,6 +17,7 @@ import { labelColors } from "../card-features/colors";
 import { cardFeatureUIs } from "../card-features/registry";
 import type { CardBasics, CardFeatureUI } from "../card-features/types";
 import { useBoardContent } from "./board-content-provider";
+import { DeleteCardDialog } from "./delete-card-dialog";
 import { FeaturePicker } from "./feature-picker";
 import { InlineEditor } from "./inline-editor";
 
@@ -225,7 +227,8 @@ function CardTitle({ title, canEdit, onSave }: { title: string; canEdit: boolean
 }
 
 function CardWindow({ cardId }: { cardId: string }) {
-  const { canEdit, actions, closeCard, openFeatureSettings } = useBoardContent();
+  const { canEdit: canEditBoard, actions, closeCard, openFeatureSettings } = useBoardContent();
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
   const card = trpc.cards.byId.useQuery({ id: cardId }, { retry: false });
   const { alwaysShown, addActions } = useFeatureAvailability();
   // Features being added: shown in the window, but nothing saved until the first save
@@ -258,6 +261,8 @@ function CardWindow({ cardId }: { cardId: string }) {
   }
 
   const data = card.data;
+  // Archived cards can be looked at, but have to be restored before they're changed
+  const canEdit = canEditBoard && !data.archivedAt;
   const setDraft = (key: CardFeatureKey, on: boolean) =>
     setDrafts((previous) => {
       const next = new Set(previous);
@@ -289,12 +294,33 @@ function CardWindow({ cardId }: { cardId: string }) {
   return (
     <>
       {cover && <div aria-hidden className={cn("h-16 shrink-0 rounded-t-xl", labelColors[cover.color].solid)} />}
+      {canEditBoard && <DeleteCardDialog card={confirmingDelete ? data : null} onOpenChange={setConfirmingDelete} onDeleted={closeCard} />}
+      {data.archivedAt && (
+        <div className={cn("flex flex-wrap items-center gap-2 border-b bg-muted px-4 py-2", !cover && "rounded-t-xl")}>
+          <ArchiveIcon className="size-4 shrink-0 text-muted-foreground" />
+          <p className="min-w-0 flex-1 text-sm">Archived {formatRelative(new Date(data.archivedAt))}</p>
+          {canEditBoard && (
+            <>
+              <Button variant="outline" size="sm" onClick={() => void actions.restoreCard(data.id)}>
+                <ArchiveRestoreIcon /> Restore
+              </Button>
+              <Button variant="destructive" size="sm" onClick={() => setConfirmingDelete(true)}>
+                <Trash2Icon /> Delete
+              </Button>
+            </>
+          )}
+        </div>
+      )}
       <div className="grid gap-2.5 px-4 pt-4 pb-3">
         <div className="flex items-start gap-2">
           <div className="grid min-w-0 flex-1 gap-1">
             <CardTitle title={data.title} canEdit={canEdit} onSave={(title) => void actions.updateCard(data.id, title)} />
             <DialogDescription render={<div />}>
-              <ListPicker cardId={data.id} list={data.list} section={data.section.name} />
+              {data.archivedAt ? (
+                <span>{data.list.name ? `Was in ${data.list.name}` : "Its list was deleted"}</span>
+              ) : (
+                <ListPicker cardId={data.id} list={data.list} section={data.section.name} />
+              )}
             </DialogDescription>
           </div>
           <div className="flex shrink-0 items-center gap-0.5">
@@ -305,12 +331,15 @@ function CardWindow({ cardId }: { cardId: string }) {
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-40">
                   <DropdownMenuItem
-                    variant="destructive"
                     onClick={() => {
                       closeCard();
-                      void actions.deleteCard(data.id);
+                      void actions.archiveCard(data.id);
                     }}
                   >
+                    <ArchiveIcon /> Archive card
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem variant="destructive" onClick={() => setConfirmingDelete(true)}>
                     <Trash2Icon /> Delete card
                   </DropdownMenuItem>
                 </DropdownMenuContent>

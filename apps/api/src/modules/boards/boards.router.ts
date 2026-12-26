@@ -15,7 +15,7 @@ import { shutdownSignal } from "../../core/lifecycle.js";
 import { listen } from "../../core/realtime/index.js";
 import { assertBoardRole, getBoardAccess } from "./boards.access.js";
 import { boardChannel, notifyBoard } from "./boards.events.js";
-import { getBoardContent, listAssignedCards } from "./content.service.js";
+import { getBoardContent, listArchivedCards, listAssignedCards } from "./content.service.js";
 import "./boards.permissions.js";
 import "./boards.uploads.js";
 import "./card-images.js";
@@ -49,6 +49,11 @@ export const boardsRouter = router({
   content: protectedProcedure.input(byId).query(async ({ ctx, input }) => {
     await assertBoardRole(ctx.session.user.id, input.id, "observer");
     return getBoardContent(input.id);
+  }),
+
+  archivedCards: protectedProcedure.input(byId).query(async ({ ctx, input }) => {
+    await assertBoardRole(ctx.session.user.id, input.id, "observer");
+    return listArchivedCards(input.id);
   }),
 
   /**

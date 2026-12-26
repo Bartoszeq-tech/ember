@@ -3,7 +3,7 @@
 import { useCallback, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { CalendarDaysIcon, DownloadIcon, LogOutIcon, MoreHorizontalIcon, SettingsIcon, SquareKanbanIcon, TableIcon, TagsIcon, Trash2Icon, UsersIcon } from "lucide-react";
+import { ArchiveIcon, CalendarDaysIcon, DownloadIcon, LogOutIcon, MoreHorizontalIcon, SettingsIcon, SquareKanbanIcon, TableIcon, TagsIcon, Trash2Icon, UsersIcon } from "lucide-react";
 import { HeaderActions } from "@/components/layout/header-actions";
 import { SegmentedControl } from "@/components/shared/segmented-control";
 import { ErrorAlert } from "@/components/shared/error-alert";
@@ -27,6 +27,7 @@ import { BoardBackground } from "./board-background";
 import { DeleteBoardDialog, LeaveBoardDialog } from "./board-confirm-dialogs";
 import { BoardMembersDialog } from "./board-members-dialog";
 import { BoardSettingsDialog } from "./board-settings-dialog";
+import { BoardArchive } from "../archive/board-archive";
 import { BoardCalendar } from "../calendar/board-calendar";
 import { BoardCanvas } from "../content/board-canvas";
 import { CardDialog } from "../content/card-dialog";
@@ -158,12 +159,13 @@ function BoardHeader({ board, meId }: { board: BoardDetail; meId: string }) {
   );
 }
 
-type ViewMode = "board" | "table" | "calendar";
+type ViewMode = "board" | "table" | "calendar" | "archive";
 
 const viewModes = [
   { value: "board", label: "Board", icon: SquareKanbanIcon },
   { value: "table", label: "Table", icon: TableIcon },
   { value: "calendar", label: "Calendar", icon: CalendarDaysIcon },
+  { value: "archive", label: "Archive", icon: ArchiveIcon },
 ] as const satisfies { value: ViewMode; label: string; icon: typeof SquareKanbanIcon }[];
 
 const isViewMode = (value: string | null): value is ViewMode => viewModes.some((mode) => mode.value === value);
@@ -201,12 +203,12 @@ export function BoardView({ boardId, meId }: { boardId: string; meId: string }) 
   return (
     <BoardContentProvider boardId={boardId} canEdit={board.data.myRole !== "observer"}>
       <HeaderActions>
-        <SegmentedControl label="Board view" value={view} onChange={setView} options={viewModes} />
+        <SegmentedControl label="Board view" value={view} onChange={setView} options={viewModes} className="max-w-full overflow-x-auto" />
       </HeaderActions>
       <BoardFilterProvider>
         <BoardHeader board={board.data} meId={meId} />
-        <FilterBar />
-        {view === "board" ? <BoardCanvas /> : view === "table" ? <BoardTable /> : <BoardCalendar />}
+        <FilterBar archive={view === "archive"} />
+        {view === "board" ? <BoardCanvas /> : view === "table" ? <BoardTable /> : view === "calendar" ? <BoardCalendar /> : <BoardArchive />}
         <CardDialog />
         <FeatureSettingsDialog />
       </BoardFilterProvider>

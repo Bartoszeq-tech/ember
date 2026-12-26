@@ -50,6 +50,7 @@ export function ExportBoardDialog({ board, open, onOpenChange }: ExportBoardDial
           <DialogTitle>Export board</DialogTitle>
           <DialogDescription>
             Downloads the whole board as one {BOARD_ARCHIVE_EXTENSION} file: its sections, lists, cards, labels and fields.
+            Archived cards aren&apos;t included.
             Import it here or on another Ember instance.
           </DialogDescription>
         </DialogHeader>

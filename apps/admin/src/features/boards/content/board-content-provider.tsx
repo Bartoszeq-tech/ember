@@ -97,7 +97,10 @@ function useSync(boardId: string) {
   const inFlight = useRef(0);
   const key = useMemo(() => ({ id: boardId }), [boardId]);
 
-  const refresh = useCallback(() => utils.boards.content.invalidate(key), [utils, key]);
+  const refresh = useCallback(() => {
+    void utils.boards.archivedCards.invalidate(key);
+    return utils.boards.content.invalidate(key);
+  }, [utils, key]);
 
   const run = useCallback(
     async <T,>(
@@ -160,6 +163,8 @@ function useActions(boardId: string, run: ReturnType<typeof useSync>["run"]) {
     create: trpc.cards.create.useMutation(),
     update: trpc.cards.update.useMutation(),
     move: trpc.cards.move.useMutation(),
+    archive: trpc.cards.archive.useMutation(),
+    restore: trpc.cards.restore.useMutation(),
     delete: trpc.cards.delete.useMutation(),
     setFeature: trpc.cards.setFeature.useMutation(),
     setDone: trpc.cards.setDone.useMutation(),
@@ -176,6 +181,12 @@ function useActions(boardId: string, run: ReturnType<typeof useSync>["run"]) {
     };
   }
   const settleCard = (cardId: string) => void utils.cards.byId.invalidate({ id: cardId });
+
+  const restoreCard = async (id: string) => {
+    const restored = await run(null, () => cards.restore.mutateAsync({ id }), "Could not restore the card");
+    if (restored) toast.success(`Restored to “${restored.list}”`);
+    settleCard(id);
+  };
 
   return {
     createSection: (name: string) =>
@@ -289,12 +300,27 @@ function useActions(boardId: string, run: ReturnType<typeof useSync>["run"]) {
     },
     moveCard: (id: string, listId: string, index: number, next: BoardContent) =>
       run(() => next, () => cards.move.mutateAsync({ id, listId, index }), "Could not move the card"),
-    deleteCard: (id: string) =>
-      run(
+    // Takes the card off the board, keeping everything on it
+    archiveCard: async (id: string) => {
+      const archived = await run(
+        (data) => mapLists(data, (list) => ({ ...list, cards: list.cards.filter((card) => card.id !== id) })),
+        () => cards.archive.mutateAsync({ id }),
+        "Could not archive the card",
+      );
+      if (archived) toast.success("Card archived", { action: { label: "Undo", onClick: () => void restoreCard(id) } });
+      settleCard(id);
+    },
+    restoreCard,
+    // Deletes a card for good, whether it's on the board or in the archive
+    deleteCard: (id: string) => {
+      // A failed delete refetches the archive, which brings the card back
+      utils.boards.archivedCards.setData({ id: boardId }, (current) => current?.filter((card) => card.id !== id));
+      return run(
         (data) => mapLists(data, (list) => ({ ...list, cards: list.cards.filter((card) => card.id !== id) })),
         () => cards.delete.mutateAsync({ id }),
         "Could not delete the card",
-      ),
+      );
+    },
   };
 }
 
