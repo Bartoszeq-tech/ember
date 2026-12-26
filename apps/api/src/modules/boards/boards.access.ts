@@ -16,14 +16,14 @@ export function hasBoardRole(role: BoardRole | null, required: BoardRole) {
 export async function getBoardAccess(userId: string, boardId: string) {
   const [board, membership] = await Promise.all([
     BoardModel.findById(boardId).populate<{ banner: { _id: unknown; key: string } | null }>("banner", "key").lean(),
-    BoardMemberModel.findOne({ board: boardId, userId }, "role").lean(),
+    BoardMemberModel.findOne({ board: boardId, userId }, "role favorite").lean(),
   ]);
   if (!board) {
     throw new NotFoundError("Board");
   }
   const memberRole = (membership?.role as BoardRole | undefined) ?? null;
   const override = await can(userId, "boards.manage");
-  return { board, member: memberRole !== null, role: override ? "admin" : memberRole } as const;
+  return { board, member: memberRole !== null, favorite: membership?.favorite ?? false, role: override ? "admin" : memberRole } as const;
 }
 
 // Boards the user can't open are reported as missing, so their existence doesn't leak

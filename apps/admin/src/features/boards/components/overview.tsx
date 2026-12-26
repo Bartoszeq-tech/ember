@@ -270,7 +270,7 @@ export function Overview({ firstName }: { firstName: string }) {
         <Card className="lg:col-span-3">
           <CardHeader>
             <CardTitle>Your boards</CardTitle>
-            <CardDescription>Most recently changed first</CardDescription>
+            <CardDescription>Favorites first, then most recently changed</CardDescription>
             <CardAction>
               <Button variant="ghost" size="sm" nativeButton={false} render={<Link href={boardsPath} />}>
                 All boards <ArrowRightIcon />
@@ -286,7 +286,7 @@ export function Overview({ firstName }: { firstName: string }) {
                       <Skeleton className="h-32 rounded-xl" />
                     </li>
                   ))
-                : boards.data?.slice(0, BOARD_TILES).map((board) => (
+                : [...(boards.data ?? [])].sort((a, b) => Number(b.favorite) - Number(a.favorite)).slice(0, BOARD_TILES).map((board) => (
                     <li key={board.id}>
                       <BoardTile board={board} />
                     </li>

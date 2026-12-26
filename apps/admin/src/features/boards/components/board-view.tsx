@@ -37,6 +37,7 @@ import { BoardFilterProvider } from "../filter/board-filter";
 import { FilterBar } from "../filter/filter-bar";
 import { BoardContentProvider, useBoardContent } from "../content/board-content-provider";
 import { ExportBoardDialog } from "../transfer/export-board-dialog";
+import { FavoriteButton } from "./favorite-button";
 import { MemberAvatars } from "./member-avatars";
 
 // Shows whether changes by others appear on their own
@@ -93,7 +94,10 @@ function BoardHeader({ board, meId }: { board: BoardDetail; meId: string }) {
     >
       <BoardBackground board={board} shade />
       <div className="relative min-w-0">
-        <h1 className="truncate font-heading text-2xl font-semibold tracking-tight drop-shadow-sm">{board.name}</h1>
+        <div className="flex items-center gap-1.5">
+          <h1 className="truncate font-heading text-2xl font-semibold tracking-tight drop-shadow-sm">{board.name}</h1>
+          {board.isMember && <FavoriteButton board={board} />}
+        </div>
         <div className="flex flex-wrap items-center gap-x-3">
           <p className="text-sm text-white/80">
             {board.isMember ? `You're ${board.myRole === "admin" ? "an" : "a"} ${boardRoles[board.myRole].label.toLowerCase()}` : "Viewing as an app administrator"}

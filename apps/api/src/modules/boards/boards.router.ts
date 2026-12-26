@@ -27,6 +27,7 @@ import {
   listBoards,
   listMemberCandidates,
   removeBoardMember,
+  setBoardFavorite,
   setBoardFeatureSettings,
   updateBoard,
   updateBoardMemberRole,
@@ -42,8 +43,17 @@ export const boardsRouter = router({
 
   byId: protectedProcedure.input(byId).query(async ({ ctx, input }) => {
     const access = await assertBoardRole(ctx.session.user.id, input.id, "observer");
-    return getBoard(access.board, { role: access.role!, member: access.member });
+    return getBoard(access.board, { role: access.role!, member: access.member, favorite: access.favorite });
   }),
+
+  // A personal preference: it isn't audited, and other people viewing the board aren't told
+  setFavorite: protectedProcedure
+    .meta({ audit: false })
+    .input(z.object({ id: objectId, favorite: z.boolean() }))
+    .mutation(async ({ ctx, input }) => {
+      await assertBoardRole(ctx.session.user.id, input.id, "observer");
+      await setBoardFavorite(input.id, ctx.session.user.id, input.favorite);
+    }),
 
   // Sections, lists and cards, nested in display order
   content: protectedProcedure.input(byId).query(async ({ ctx, input }) => {

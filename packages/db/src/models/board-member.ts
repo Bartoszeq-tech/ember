@@ -7,6 +7,8 @@ const boardMemberSchema = new Schema(
     board: { type: Schema.Types.ObjectId, ref: "Board", required: true },
     userId: { type: String, required: true },
     role: { type: String, enum: BOARD_ROLES, required: true },
+    // Whether this person marked the board as a favorite; only they see it
+    favorite: { type: Boolean, default: false },
     addedBy: { type: String, default: null },
   },
   { timestamps: true },

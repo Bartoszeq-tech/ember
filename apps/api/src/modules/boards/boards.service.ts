@@ -68,7 +68,7 @@ async function loadProfiles(ids: string[]): Promise<Map<string, UserProfile>> {
 
 // Boards the user belongs to, most recently changed first, with a few member avatars for the tiles
 export async function listBoards(userId: string) {
-  const memberships = await BoardMemberModel.find({ userId }, "board role").lean();
+  const memberships = await BoardMemberModel.find({ userId }, "board role favorite").lean();
   const boardIds = memberships.map((membership) => membership.board);
   const [boards, members] = await Promise.all([
     BoardModel.find({ _id: { $in: boardIds } }).sort({ updatedAt: -1 }).populate(BANNER).lean<BoardDoc[]>(),
@@ -77,24 +77,28 @@ export async function listBoards(userId: string) {
   const profiles = await loadProfiles(members.map((member) => member.userId));
   const roles = new Map(memberships.map((membership) => [String(membership.board), membership.role as BoardRole]));
 
+  const favorites = new Set(memberships.filter((membership) => membership.favorite).map((membership) => String(membership.board)));
+
   return boards.map((board) => {
     const boardMembers = members.filter((member) => String(member.board) === String(board._id));
     return {
       ...toBoardDto(board),
       role: roles.get(String(board._id))!,
+      favorite: favorites.has(String(board._id)),
       memberCount: boardMembers.length,
       members: boardMembers.slice(0, 5).flatMap((member) => profiles.get(member.userId) ?? []),
     };
   });
 }
 
-export async function getBoard(board: BoardDoc, access: { role: BoardRole; member: boolean }) {
+export async function getBoard(board: BoardDoc, access: { role: BoardRole; member: boolean; favorite: boolean }) {
   const members = await BoardMemberModel.find({ board: board._id }).sort({ createdAt: 1 }).lean();
   const profiles = await loadProfiles(members.map((member) => member.userId));
   return {
     ...toBoardDto(board),
     myRole: access.role,
     isMember: access.member,
+    favorite: access.favorite,
     featureSettings: readBoardFeatureSettings(board.featureSettings),
     members: members.flatMap((member) => {
       const profile = profiles.get(member.userId);
@@ -102,6 +106,14 @@ export async function getBoard(board: BoardDoc, access: { role: BoardRole; membe
       return profile ? [{ ...profile, role: member.role as BoardRole, addedAt: member.createdAt.toISOString() }] : [];
     }),
   };
+}
+
+// Kept on the user's own membership, so it's personal and goes away when they leave the board
+export async function setBoardFavorite(boardId: string, userId: string, favorite: boolean) {
+  const { matchedCount } = await BoardMemberModel.updateOne({ board: boardId, userId }, { $set: { favorite } });
+  if (!matchedCount) {
+    throw new InvalidOperationError("Only members of a board can add it to their favorites");
+  }
 }
 
 // Replaces one card feature's board-wide settings, e.g. the board's labels

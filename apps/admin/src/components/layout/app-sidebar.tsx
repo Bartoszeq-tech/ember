@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { BrandLogo, BrandWordmark } from "@/components/shared/brand-logo";
@@ -21,6 +21,7 @@ import {
 } from "@/config/navigation";
 import { usePermissions } from "@/features/access/hooks/use-permissions";
 import type { SessionUser } from "@/lib/auth/session";
+import { NavFavorites } from "./nav-favorites";
 import { NavSection } from "./nav-section";
 import { NavUser } from "./nav-user";
 
@@ -79,14 +80,12 @@ export function AppSidebar({ user, ...props }: AppSidebarProps) {
         <SidebarBrand />
       </SidebarHeader>
       <SidebarContent>
-        {sections.map((section) => (
-          <NavSection
-            key={section.label}
-            label={section.label}
-            items={section.items}
-            openGroup={openGroup}
-            onOpenGroupChange={setOpenGroup}
-          />
+        {sections.map((section, index) => (
+          <Fragment key={section.label}>
+            <NavSection label={section.label} items={section.items} openGroup={openGroup} onOpenGroupChange={setOpenGroup} />
+            {/* Right under the section with Boards */}
+            {index === 0 && <NavFavorites />}
+          </Fragment>
         ))}
       </SidebarContent>
       <SidebarFooter>
