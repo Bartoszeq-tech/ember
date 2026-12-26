@@ -16,7 +16,7 @@ import { coverClasses } from "../card-features/cover";
 import { CardFront, cardClassName } from "../content/board-card";
 import { useBoardContent } from "../content/board-content-provider";
 import { plural } from "../content/confirm-delete-dialog";
-import { DeleteCardDialog } from "../content/delete-card-dialog";
+import { DeleteCardPopover } from "../content/delete-card-popover";
 import { useBoardFilter } from "../filter/board-filter";
 
 const PAGE_SIZE = 60;
@@ -69,7 +69,7 @@ function groupCards(cards: ArchivedCard[], sort: Sort, groupBy: GroupBy): Group[
 }
 
 // The card as it looked on the board, over a strip saying where it was and what can be done with it
-function ArchivedTile({ card, onDelete }: { card: ArchivedCard; onDelete: () => void }) {
+function ArchivedTile({ card }: { card: ArchivedCard }) {
   const { canEdit, openCard, actions } = useBoardContent();
   const [restoring, setRestoring] = useState(false);
   const cover = coverClasses(card.faces.cover);
@@ -106,17 +106,21 @@ function ArchivedTile({ card, onDelete }: { card: ArchivedCard; onDelete: () => 
             <Button variant="outline" size="sm" className="flex-1" disabled={restoring} onClick={() => void restore()}>
               <ArchiveRestoreIcon /> Restore
             </Button>
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              aria-label={`Delete ${card.title}`}
-              title="Delete permanently"
-              disabled={restoring}
-              className="text-muted-foreground hover:text-destructive"
-              onClick={onDelete}
-            >
-              <Trash2Icon />
-            </Button>
+            <DeleteCardPopover
+              card={card}
+              trigger={
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label={`Delete ${card.title}`}
+                  title="Delete permanently"
+                  disabled={restoring}
+                  className="text-muted-foreground hover:text-destructive"
+                >
+                  <Trash2Icon />
+                </Button>
+              }
+            />
           </div>
         )}
       </div>
@@ -132,7 +136,6 @@ export function BoardArchive() {
   const [sort, setSort] = useState<Sort>("newest");
   const [groupBy, setGroupBy] = useState<GroupBy>("date");
   const [limit, setLimit] = useState(PAGE_SIZE);
-  const [deleting, setDeleting] = useState<ArchivedCard | null>(null);
 
   const groups = useMemo(() => {
     const cards = (archived.data ?? []).filter((card) => matches(card, { list: card.list?.name ?? "", section: card.list?.section ?? "" }));
@@ -197,7 +200,7 @@ export function BoardArchive() {
           )}
           <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,16rem),1fr))] gap-3">
             {group.cards.map((card) => (
-              <ArchivedTile key={card.id} card={card} onDelete={() => setDeleting(card)} />
+              <ArchivedTile key={card.id} card={card} />
             ))}
           </ul>
         </section>
@@ -208,7 +211,6 @@ export function BoardArchive() {
           Show more ({total - limit} left)
         </Button>
       )}
-      <DeleteCardDialog card={deleting} onOpenChange={(open) => !open && setDeleting(null)} />
     </div>
   );
 }

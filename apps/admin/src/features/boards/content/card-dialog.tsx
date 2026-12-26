@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { CARD_FEATURE_KEYS, CARD_TITLE_MAX_LENGTH, type CardFeatureKey, type CardFeatureValue } from "@ember/contracts";
 import { ArchiveIcon, ArchiveRestoreIcon, CheckIcon, ChevronDownIcon, CircleCheckIcon, MoreHorizontalIcon, Settings2Icon, SparklesIcon, Trash2Icon, XIcon } from "lucide-react";
 import { ErrorAlert } from "@/components/shared/error-alert";
@@ -18,9 +18,9 @@ import { cardFeatureUIs } from "../card-features/registry";
 import type { CardBasics, CardFeatureUI } from "../card-features/types";
 import { CardViewers, EditingTag } from "../live/presence";
 import { useBoardContent } from "./board-content-provider";
-import { DeleteCardDialog } from "./delete-card-dialog";
+import { DeleteCardPopover } from "./delete-card-popover";
 import { FeaturePicker } from "./feature-picker";
-import { InlineEditor } from "./inline-editor";
+import { InlineEditor, useEditorFromMenu } from "./inline-editor";
 
 // The registry is keyed by feature, so each entry's types line up; inside a loop they need this one cast
 const uiOf = (key: CardFeatureKey) => cardFeatureUIs[key] as unknown as CardFeatureUI<CardFeatureKey>;
@@ -232,6 +232,9 @@ function CardTitle({ title, canEdit, onSave }: { title: string; canEdit: boolean
 function CardWindow({ cardId }: { cardId: string }) {
   const { canEdit: canEditBoard, actions, closeCard, openFeatureSettings } = useBoardContent();
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const actionsRef = useRef<HTMLButtonElement>(null);
+  // The menu must not take focus back from the popover it opens, which would close it
+  const { fromMenu, menuProps } = useEditorFromMenu();
   const card = trpc.cards.byId.useQuery({ id: cardId }, { retry: false });
   const { alwaysShown, addActions } = useFeatureAvailability();
   // Features being added: shown in the window, but nothing saved until the first save
@@ -298,7 +301,6 @@ function CardWindow({ cardId }: { cardId: string }) {
   return (
     <>
       {cover && <div aria-hidden className={cn("h-16 shrink-0 rounded-t-xl", labelColors[cover.color].solid)} />}
-      {canEditBoard && <DeleteCardDialog card={confirmingDelete ? data : null} onOpenChange={setConfirmingDelete} onDeleted={closeCard} />}
       {data.archivedAt && (
         <div className={cn("flex flex-wrap items-center gap-2 border-b bg-muted px-4 py-2", !cover && "rounded-t-xl")}>
           <ArchiveIcon className="size-4 shrink-0 text-muted-foreground" />
@@ -308,9 +310,15 @@ function CardWindow({ cardId }: { cardId: string }) {
               <Button variant="outline" size="sm" onClick={() => void actions.restoreCard(data.id)}>
                 <ArchiveRestoreIcon /> Restore
               </Button>
-              <Button variant="destructive" size="sm" onClick={() => setConfirmingDelete(true)}>
-                <Trash2Icon /> Delete
-              </Button>
+              <DeleteCardPopover
+                card={data}
+                onDeleted={closeCard}
+                trigger={
+                  <Button variant="destructive" size="sm">
+                    <Trash2Icon /> Delete
+                  </Button>
+                }
+              />
             </>
           )}
         </div>
@@ -332,10 +340,10 @@ function CardWindow({ cardId }: { cardId: string }) {
             <CardViewers cardId={data.id} />
             {canEdit && (
               <DropdownMenu>
-                <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" aria-label="Card actions" />}>
+                <DropdownMenuTrigger ref={actionsRef} render={<Button variant="ghost" size="icon-sm" aria-label="Card actions" />}>
                   <MoreHorizontalIcon />
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-40">
+                <DropdownMenuContent align="end" className="w-40" {...menuProps}>
                   <DropdownMenuItem
                     onClick={() => {
                       closeCard();
@@ -345,11 +353,14 @@ function CardWindow({ cardId }: { cardId: string }) {
                     <ArchiveIcon /> Archive card
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem variant="destructive" onClick={() => setConfirmingDelete(true)}>
+                  <DropdownMenuItem variant="destructive" onClick={fromMenu(() => setConfirmingDelete(true))}>
                     <Trash2Icon /> Delete card
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
+            )}
+            {canEdit && (
+              <DeleteCardPopover card={data} anchor={actionsRef} open={confirmingDelete} onOpenChange={setConfirmingDelete} onDeleted={closeCard} />
             )}
             <DialogClose render={<Button variant="ghost" size="icon-sm" aria-label="Close" />}>
               <XIcon />
