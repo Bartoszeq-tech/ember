@@ -7,6 +7,7 @@ import {
   getSortedRowModel,
   useReactTable,
   type ColumnDef,
+  type Row as TableRowData,
   type SortingState,
 } from "@tanstack/react-table";
 import { ArrowDownIcon, ArrowUpDownIcon, ArrowUpIcon, TableIcon } from "lucide-react";
@@ -16,13 +17,20 @@ import { cn } from "@/lib/utils";
 import { trpc } from "@/trpc/client";
 import type { CardData } from "@/trpc/types";
 import { AvatarStack, useMemberLookup } from "../card-features/assignees";
-import { FieldValueChip, fieldText, useCustomFields } from "../card-features/custom-fields";
-import { DueLabel, dueKey } from "../card-features/due-date";
+import { dateFieldValue, FieldValueChip, fieldText, useCustomFields } from "../card-features/custom-fields";
+import { dueKey } from "../card-features/dates";
+import { DueLabel } from "../card-features/due-date";
 import { LabelChip } from "../card-features/labels";
 import { useFeatureSettings } from "../content/use-board-data";
 import { isTemp, useBoardContent } from "../content/board-content-provider";
 import { DoneToggle } from "../content/done-toggle";
 import { useBoardFilter } from "../filter/board-filter";
+
+// Orders date columns by their key; cards without a date come after those with one
+const byDate = (a: TableRowData<Row>, b: TableRowData<Row>, id: string) => {
+  const x = a.getValue<string>(id), y = b.getValue<string>(id);
+  return x === y ? 0 : !x ? 1 : !y ? -1 : x < y ? -1 : 1;
+};
 
 type Row = CardData & { list: string; section: string; listOrder: number };
 
@@ -91,10 +99,7 @@ export function BoardTable() {
         header: "Due",
         accessorFn: (row) => (row.faces.dueDate ? dueKey(row.faces.dueDate) : ""),
         sortUndefined: "last",
-        sortingFn: (a, b, id) => {
-          const x = a.getValue<string>(id), y = b.getValue<string>(id);
-          return x === y ? 0 : !x ? 1 : !y ? -1 : x < y ? -1 : 1;
-        },
+        sortingFn: byDate,
         cell: ({ row }) => {
           const due = row.original.faces.dueDate;
           return due ? <DueLabel due={due} done={row.original.done} /> : null;
@@ -124,8 +129,13 @@ export function BoardTable() {
       header: field.name,
       accessorFn: (row) => {
         const value = row.faces.customFields?.[field.id];
+        if (field.type === "date") {
+          const date = dateFieldValue(field, value);
+          return date ? dueKey(date) : "";
+        }
         return field.type === "number" && typeof value === "number" ? value : fieldText(field, value);
       },
+      ...(field.type === "date" && { sortingFn: byDate }),
       cell: ({ row }) => <FieldValueChip field={field} value={row.original.faces.customFields?.[field.id]} compact />,
     }));
     return [...base.slice(0, 3), ...custom, ...base.slice(3)];

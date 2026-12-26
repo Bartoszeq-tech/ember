@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 
-// The date and time triggers look like the custom field editors: borderless until hovered, the same height
+// The date and time triggers (of due dates and date fields) look like the custom field editors: borderless until hovered, the same height
 export const dueTriggerClass = cn(
   "group/due flex h-8 items-center gap-2 rounded-lg border border-transparent px-2.5 text-left text-sm outline-none transition-colors",
   "hover:border-input focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 data-popup-open:border-input dark:hover:bg-input/30",
@@ -78,8 +78,8 @@ function TimeCell({ selected, ...props }: { selected: boolean } & Omit<React.Com
   return <Button variant={selected ? "default" : "ghost"} size="icon" aria-pressed={selected} className="font-normal tabular-nums" {...props} />;
 }
 
-// The optional time beside the due date, picked in a popover laid out like the date's
-export function DueTimePicker({ time, onChange }: { time?: string; onChange: (time: string | undefined) => void }) {
+// The optional time beside a date, picked in a popover laid out like the date's
+export function DueTimePicker({ label, time, onChange }: { label: string; time?: string; onChange: (time: string | undefined) => void }) {
   const [open, setOpen] = useState(false);
   // What's being typed, or null while the field just shows the time
   const [draft, setDraft] = useState<string | null>(null);
@@ -119,7 +119,7 @@ export function DueTimePicker({ time, onChange }: { time?: string; onChange: (ti
         }
       }}
     >
-      <PopoverTrigger aria-label={time ? `Due time, ${formatTime(time)}` : "Add a due time"} className={cn(dueTriggerClass, "shrink-0")}>
+      <PopoverTrigger aria-label={time ? `${label}, ${formatTime(time)}` : `Add ${label.toLowerCase()}`} className={cn(dueTriggerClass, "shrink-0")}>
         <ClockIcon className="size-4 shrink-0 text-muted-foreground" />
         {time ? <span className="font-medium tabular-nums">{formatTime(time)}</span> : <span className="text-muted-foreground">Add time</span>}
         <DueTriggerChevron />

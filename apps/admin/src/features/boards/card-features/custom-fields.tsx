@@ -7,7 +7,7 @@ import {
   type CustomFieldDefinition,
   type CustomFieldType,
 } from "@ember/contracts";
-import { CheckIcon, CheckSquareIcon, HashIcon, ListIcon, SlidersHorizontalIcon, TextCursorInputIcon } from "lucide-react";
+import { CalendarIcon, CheckIcon, CheckSquareIcon, HashIcon, ListIcon, SlidersHorizontalIcon, TextCursorInputIcon } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -16,6 +16,8 @@ import { useBoardContent } from "../content/board-content-provider";
 import { useFeatureSettings } from "../content/use-board-data";
 import { labelColors } from "./colors";
 import { CustomFieldsSettings } from "./custom-fields-settings";
+import { DatePicker } from "./date-picker";
+import { formatDue, fromDay, toDay, type DateValue } from "./dates";
 import { defineCardFeatureUI } from "./types";
 
 type Values = CardFeatureValue<"customFields">;
@@ -26,7 +28,22 @@ export const fieldTypes: Record<CustomFieldType, { label: string; icon: typeof H
   number: { label: "Number", icon: HashIcon },
   select: { label: "Dropdown", icon: ListIcon },
   checkbox: { label: "Checkbox", icon: CheckSquareIcon },
+  date: { label: "Date", icon: CalendarIcon },
 };
+
+// Reads a stored "YYYY-MM-DD" or "YYYY-MM-DDTHH:MM"; undefined for anything else, including days that don't exist
+function parseDate(value: FieldValue | undefined): DateValue | undefined {
+  const match = typeof value === "string" ? /^(\d{4}-\d{2}-\d{2})(?:T((?:[01]\d|2[0-3]):[0-5]\d))?$/.exec(value) : null;
+  const date = match?.[1];
+  if (!date || toDay(fromDay(date)) !== date) return undefined;
+  return match[2] ? { date, time: match[2] } : { date };
+}
+
+// A date field's value, without its time while the field doesn't include one
+export function dateFieldValue(field: CustomFieldDefinition, value: FieldValue | undefined) {
+  const parsed = field.type === "date" ? parseDate(value) : undefined;
+  return parsed && !field.includeTime ? { date: parsed.date } : parsed;
+}
 
 // A stored value only counts when it fits the field's current type (types can change after values were saved)
 export function fieldValue(field: CustomFieldDefinition, value: FieldValue | undefined) {
@@ -40,6 +57,10 @@ export function fieldValue(field: CustomFieldDefinition, value: FieldValue | und
       return value === true ? true : undefined;
     case "select":
       return typeof value === "string" ? field.options.find((option) => option.id === value) : undefined;
+    case "date": {
+      const date = dateFieldValue(field, value);
+      return date && formatDue(date);
+    }
   }
 }
 
@@ -76,6 +97,26 @@ export function FieldValueChip({ field, value, compact }: { field: CustomFieldDe
   );
 }
 
+function DateFieldEditor({ field, value, canEdit, onChange }: { field: CustomFieldDefinition; value: FieldValue | undefined; canEdit: boolean; onChange: (value: FieldValue | undefined) => void }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <DatePicker
+      label={field.name}
+      value={dateFieldValue(field, value) ?? null}
+      canEdit={canEdit}
+      withTime={field.includeTime ?? false}
+      open={open}
+      onOpenChange={setOpen}
+      onChange={(next) => {
+        if (!next) return onChange(undefined);
+        // With times off, a time saved earlier stays with the value, for when they're turned on again
+        const time = field.includeTime ? next.time : parseDate(value)?.time;
+        onChange(time ? `${next.date}T${time}` : next.date);
+      }}
+    />
+  );
+}
+
 // Edits one value. Text and numbers save when leaving the field or on Enter
 export function FieldEditor({ field, value, canEdit, onChange }: { field: CustomFieldDefinition; value: FieldValue | undefined; canEdit: boolean; onChange: (value: FieldValue | undefined) => void }) {
   const stored = field.type === "text" || field.type === "number" ? String(fieldValue(field, value) ?? "") : "";
@@ -91,6 +132,9 @@ export function FieldEditor({ field, value, canEdit, onChange }: { field: Custom
         <span className={checked ? undefined : "text-muted-foreground"}>{checked ? "Yes" : "No"}</span>
       </label>
     );
+  }
+  if (field.type === "date") {
+    return <DateFieldEditor field={field} value={value} canEdit={canEdit} onChange={onChange} />;
   }
   if (field.type === "select") {
     const option = fieldValue(field, value) as CustomFieldDefinition["options"][number] | undefined;
@@ -163,8 +207,8 @@ export function useCustomFields() {
 export const customFieldsUI = defineCardFeatureUI<"customFields">({
   label: "Custom fields",
   icon: SlidersHorizontalIcon,
-  description: "The board's own fields: dropdowns, text, numbers, checkboxes",
-  keywords: ["fields", "properties", "attributes", "stage", "status", "priority", "estimate", "path", "dropdown"],
+  description: "The board's own fields: dropdowns, text, numbers, checkboxes, dates",
+  keywords: ["fields", "properties", "attributes", "stage", "status", "priority", "estimate", "path", "dropdown", "date"],
   Face: function CustomFieldsFace({ face }) {
     const fields = useCustomFields();
     return (

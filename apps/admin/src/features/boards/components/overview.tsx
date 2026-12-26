@@ -23,7 +23,8 @@ import { cn } from "@/lib/utils";
 import { trpc } from "@/trpc/client";
 import type { RouterOutputs } from "@/trpc/types";
 import { boardColors } from "../board-styles";
-import { dueKey, formatDue, isOverdue, localDay, relativeDay, statusStyles, useMinute, type DueDate } from "../card-features/due-date";
+import { dueKey, formatDue, localDay, relativeDay } from "../card-features/dates";
+import { isOverdue, statusStyles, useMinute, type DueDate } from "../card-features/due-date";
 import { BoardTile } from "./boards-grid";
 import { CreateBoardDialog } from "./create-board-dialog";
 

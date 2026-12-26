@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import type { BoardContent } from "@/trpc/types";
-import { dueKey, dueStatus, useMinute, type DueStatus } from "../card-features/due-date";
+import { dueKey } from "../card-features/dates";
+import { dueStatus, useMinute, type DueStatus } from "../card-features/due-date";
 import { useBoardFilter } from "../filter/board-filter";
 
 export type DueCard = {

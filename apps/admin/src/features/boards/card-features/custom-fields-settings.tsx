@@ -31,6 +31,7 @@ const typeHints: Record<CustomFieldType, string> = {
   number: "A number, like an estimate",
   select: "One choice from a list, like a stage",
   checkbox: "Yes or no, like Approved",
+  date: "A day, optionally with a time",
 };
 
 // Moves the item at `index` one place up (-1) or down (+1)
@@ -56,10 +57,10 @@ function useFieldUsage(fields: CustomFieldDefinition[]) {
   }, [faces, fields]);
 }
 
-// The four field types as cards to pick from, each with what it's for
+// The field types as cards to pick from, each with what it's for
 function TypePicker({ value, onChange }: { value: CustomFieldType; onChange: (type: CustomFieldType) => void }) {
   return (
-    <div role="radiogroup" aria-label="Field type" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+    <div role="radiogroup" aria-label="Field type" className="grid grid-cols-2 gap-2 sm:grid-cols-3">
       {CUSTOM_FIELD_TYPES.map((type) => {
         const Icon = fieldTypes[type].icon;
         const selected = value === type;
@@ -183,6 +184,18 @@ function OptionsEditor({ options, onChange }: { options: Option[]; onChange: (op
   );
 }
 
+function SettingSwitch({ title, hint, checked, onChange }: { title: string; hint: string; checked: boolean; onChange: (checked: boolean) => void }) {
+  return (
+    <label className="flex items-center justify-between gap-3 rounded-lg border bg-background px-3 py-2.5">
+      <span className="grid gap-0.5">
+        <span className="text-sm font-medium">{title}</span>
+        <span className="text-xs text-muted-foreground">{hint}</span>
+      </span>
+      <Switch checked={checked} onCheckedChange={onChange} />
+    </label>
+  );
+}
+
 function FieldDetails({
   field,
   index,
@@ -226,13 +239,20 @@ function FieldDetails({
         )}
       </div>
       {field.type === "select" && <OptionsEditor options={field.options} onChange={(options) => onChange({ options })} />}
-      <label className="flex items-center justify-between gap-3 rounded-lg border bg-background px-3 py-2.5">
-        <span className="grid gap-0.5">
-          <span className="text-sm font-medium">Show on cards</span>
-          <span className="text-xs text-muted-foreground">Show the value on the front of cards, not only when a card is open.</span>
-        </span>
-        <Switch checked={field.showOnCard} onCheckedChange={(showOnCard) => onChange({ showOnCard })} />
-      </label>
+      {field.type === "date" && (
+        <SettingSwitch
+          title="Include time"
+          hint="Lets cards add a time to the date. Turning it off hides times already set, without deleting them."
+          checked={field.includeTime ?? false}
+          onChange={(includeTime) => onChange({ includeTime })}
+        />
+      )}
+      <SettingSwitch
+        title="Show on cards"
+        hint="Show the value on the front of cards, not only when a card is open."
+        checked={field.showOnCard}
+        onChange={(showOnCard) => onChange({ showOnCard })}
+      />
       <div className="flex items-center gap-1">
         <Button variant="ghost" size="sm" disabled={index === 0} onClick={() => onMove(-1)}>
           <ArrowUpIcon /> Move up
@@ -253,6 +273,7 @@ function FieldDetails({
 function NewField({ onCreate, onCancel }: { onCreate: (field: CustomFieldDefinition) => void; onCancel: () => void }) {
   const [name, setName] = useState("");
   const [type, setType] = useState<CustomFieldType>("select");
+  const [includeTime, setIncludeTime] = useState(false);
   return (
     <form
       className="grid gap-3 rounded-xl border bg-muted/30 p-3"
@@ -260,7 +281,7 @@ function NewField({ onCreate, onCancel }: { onCreate: (field: CustomFieldDefinit
         event.preventDefault();
         if (!name.trim()) return;
         // Dropdowns are usually what people want to see at a glance, so they show on cards from the start
-        onCreate({ id: localId(), name: name.trim(), type, options: [], showOnCard: type === "select" });
+        onCreate({ id: localId(), name: name.trim(), type, options: [], showOnCard: type === "select", ...(type === "date" && { includeTime }) });
       }}
       onKeyDown={(event) => {
         if (event.key === "Escape") {
@@ -280,6 +301,7 @@ function NewField({ onCreate, onCancel }: { onCreate: (field: CustomFieldDefinit
         className="h-9 bg-background"
       />
       <TypePicker value={type} onChange={setType} />
+      {type === "date" && <SettingSwitch title="Include time" hint="Lets cards add a time to the date." checked={includeTime} onChange={setIncludeTime} />}
       <div className="flex justify-end gap-1.5">
         <Button type="button" variant="ghost" size="sm" onClick={onCancel}>
           Cancel
@@ -358,7 +380,7 @@ export function CustomFieldsSettings({ canEdit }: { canEdit: boolean }) {
           const expanded = open === field.id;
           const used = usage.get(field.id) ?? 0;
           const summary = [
-            fieldTypes[field.type].label,
+            field.type === "date" && field.includeTime ? "Date and time" : fieldTypes[field.type].label,
             field.type === "select" && plural(field.options.length, "choice"),
             used ? `filled on ${plural(used, "card")}` : "not filled in yet",
           ]
