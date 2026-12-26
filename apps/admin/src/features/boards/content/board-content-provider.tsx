@@ -13,12 +13,13 @@ import {
 import { toast } from "sonner";
 import { getErrorMessage, hasErrorCode } from "@/trpc/errors";
 import { trpc } from "@/trpc/client";
-import type { BoardContent, CardData, ListData, RouterOutputs, SectionData } from "@/trpc/types";
+import type { BoardContent, CardComment, CardData, ListData, RouterOutputs, SectionData } from "@/trpc/types";
 import { copyText, type Conflict } from "../live/conflict-dialog";
 import { LiveProvider, useLiveBoard, type LiveState } from "../live/live-provider";
 
 type BoardContentContextValue = {
   boardId: string;
+  meId: string;
   canEdit: boolean;
   live: LiveState;
   actions: ReturnType<typeof useActions>;
@@ -46,6 +47,9 @@ export function useBoardContent() {
 }
 
 // ---- Pure helpers for editing the cached board --------------------------------------------------------
+
+// How a card's comments are loaded, and so where they are in the cache
+export const commentsInput = (cardId: string) => ({ cardId, limit: 20 });
 
 export const tempId = () => `temp-${Math.random().toString(36).slice(2)}`;
 export const isTemp = (id: string) => id.startsWith("temp-");
@@ -120,8 +124,10 @@ function useSync(boardId: string) {
     void utils.boards.content.invalidate(key);
     if (allCards) void utils.cards.byId.invalidate();
     else for (const id of cards) void utils.cards.byId.invalidate({ id });
-    // Only the open card's history is loaded, and any change may have added to it
+    // Only the open card's history and comments are loaded, and any change may have added to it
     void utils.cards.activity.invalidate();
+    void utils.activity.list.invalidate();
+    void utils.comments.list.invalidate();
     if (board) {
       void utils.boards.byId.invalidate(key);
       void utils.boards.list.invalidate();
@@ -228,6 +234,24 @@ function useActions(boardId: string, { run, outdated }: Pick<ReturnType<typeof u
     setDone: trpc.cards.setDone.useMutation(),
   };
 
+  const comments = {
+    create: trpc.comments.create.useMutation(),
+    update: trpc.comments.update.useMutation(),
+    delete: trpc.comments.delete.useMutation(),
+  };
+
+  // Changes the loaded comments of a card. A failed change is undone by the refetch that follows every change
+  async function patchComments(cardId: string, patch: (items: CardComment[]) => CardComment[]) {
+    const key = commentsInput(cardId);
+    await utils.comments.list.cancel(key);
+    utils.comments.list.setInfiniteData(key, (data) => data && { ...data, pages: data.pages.map((page) => ({ ...page, items: patch(page.items) })) });
+  }
+  const addToCommentCount = (cardId: string, change: number) => (data: BoardContent) =>
+    mapLists(data, (list) => ({
+      ...list,
+      cards: list.cards.map((card: CardData) => (card.id === cardId ? { ...card, comments: Math.max(0, card.comments + change) } : card)),
+    }));
+
   const setFeatureSettings = trpc.boards.setFeatureSettings.useMutation();
 
   // Text that lost a race is put next to the saved one, for the author to choose
@@ -240,8 +264,8 @@ function useActions(boardId: string, { run, outdated }: Pick<ReturnType<typeof u
     }
   }
   // Text that can't be saved, e.g. because the card was deleted meanwhile, can at least be copied
-  function reportLostText(error: unknown, text: string | null) {
-    toast.error(getErrorMessage(error, "Could not save the card"), {
+  function reportLostText(error: unknown, text: string | null, failure = "Could not save the card") {
+    toast.error(getErrorMessage(error, failure), {
       ...(text && { duration: 30_000, action: { label: "Copy my text", onClick: () => void copyText(text) } }),
     });
   }
@@ -301,7 +325,7 @@ function useActions(boardId: string, { run, outdated }: Pick<ReturnType<typeof u
 
     createCard: (listId: string, title: string) =>
       run(
-        (data) => mapLists(data, (list) => (list.id === listId ? { ...list, cards: [...list.cards, { id: tempId(), title, done: false, faces: {} }] } : list)),
+        (data) => mapLists(data, (list) => (list.id === listId ? { ...list, cards: [...list.cards, { id: tempId(), title, done: false, comments: 0, faces: {} }] } : list)),
         () => cards.create.mutateAsync({ listId, title }),
         "Could not add the card",
       ),
@@ -375,6 +399,35 @@ function useActions(boardId: string, { run, outdated }: Pick<ReturnType<typeof u
         },
       );
     },
+    // Resolves to undefined when it couldn't be sent
+    addComment: (cardId: string, text: string) =>
+      run(
+        addToCommentCount(cardId, 1),
+        async () => {
+          const comment = await comments.create.mutateAsync({ cardId, text });
+          const key = commentsInput(cardId);
+          await utils.comments.list.cancel(key);
+          utils.comments.list.setInfiniteData(key, (data) => {
+            const [first, ...rest] = data?.pages ?? [];
+            return data && first && { ...data, pages: [{ ...first, items: [comment, ...first.items.filter((item) => item.id !== comment.id)] }, ...rest] };
+          });
+          return comment;
+        },
+        "Could not add the comment",
+      ),
+    editComment: async (cardId: string, id: string, text: string) => {
+      await patchComments(cardId, (items) => items.map((item) => (item.id === id ? { ...item, text } : item)));
+      await run(null, () => comments.update.mutateAsync({ id, text }), "Could not save the comment", {
+        onError: (error) => {
+          reportLostText(error, text, "Could not save the comment");
+          return true;
+        },
+      });
+    },
+    deleteComment: async (cardId: string, id: string) => {
+      await patchComments(cardId, (items) => items.filter((item) => item.id !== id));
+      await run(addToCommentCount(cardId, -1), () => comments.delete.mutateAsync({ id }), "Could not delete the comment");
+    },
     moveCard: (id: string, listId: string, index: number, next: BoardContent) =>
       run(() => next, () => cards.move.mutateAsync({ id, listId, index, after: placedAfter(findList(next, listId)?.list.cards, index) }), "Could not move the card"),
     // Takes the card off the board, keeping everything on it
@@ -447,7 +500,7 @@ export function BoardContentProvider({
 
   return (
     <BoardContentContext.Provider
-      value={{ boardId, canEdit, live, actions, openCardId, openCard, closeCard, settingsFeature, openFeatureSettings, closeFeatureSettings, conflict, resolveConflict }}
+      value={{ boardId, meId, canEdit, live, actions, openCardId, openCard, closeCard, settingsFeature, openFeatureSettings, closeFeatureSettings, conflict, resolveConflict }}
     >
       <LiveProvider value={context}>{children}</LiveProvider>
     </BoardContentContext.Provider>

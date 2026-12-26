@@ -1,6 +1,6 @@
 "use client";
 
-import ReactMarkdown, { type Components } from "react-markdown";
+import ReactMarkdown, { type Components, type Options } from "react-markdown";
 import remarkBreaks from "remark-breaks";
 import remarkGfm from "remark-gfm";
 import { cn } from "@/lib/utils";
@@ -43,10 +43,10 @@ const components: Components = {
   ),
 };
 
-export function Markdown({ children, className }: { children: string; className?: string }) {
+export function Markdown({ children, className, rehypePlugins }: { children: string; className?: string; rehypePlugins?: Options["rehypePlugins"] }) {
   return (
     <div className={cn("text-sm leading-relaxed wrap-anywhere", className)}>
-      <ReactMarkdown remarkPlugins={[remarkGfm, remarkBreaks]} components={components}>
+      <ReactMarkdown remarkPlugins={[remarkGfm, remarkBreaks]} rehypePlugins={rehypePlugins} components={components}>
         {children}
       </ReactMarkdown>
     </div>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useContext, useState } from "react";
 import { BotIcon, ChevronDownIcon, UserRoundIcon } from "lucide-react";
 import { UserBadge } from "@/components/shared/user-badge";
 import { Badge } from "@/components/ui/badge";
@@ -20,6 +20,7 @@ import {
 } from "../format";
 import { actionIcons, toneClasses } from "../icons";
 import {
+  ActivityLookupsContext,
   BoardChip,
   EntityChip,
   useEntityHref,
@@ -43,6 +44,7 @@ const INLINE_META = new Set([
   "provider",
   "reason",
   "part",
+  "comment",
 ]);
 
 function ActionIcon({ action }: { action: ActivityEvent["action"] }) {
@@ -118,6 +120,7 @@ const Muted = ({
 
 function Sentence({ event, count }: { event: ActivityEvent; count: number }) {
   const { actor, target, meta } = event;
+  const { boardId } = useContext(ActivityLookupsContext);
   const failed = event.action === "auth.sign_in_failed";
   const showTarget =
     target &&
@@ -152,7 +155,7 @@ function Sentence({ event, count }: { event: ActivityEvent; count: number }) {
           <EntityChip entity={target} board={board} />
         ))}
       {part && <Muted>· {part}</Muted>}
-      {board && (
+      {board && board.id !== boardId && (
         <>
           <Muted>on</Muted>
           <BoardChip board={board} />
@@ -352,7 +355,7 @@ export function ActivityRunRow({ run }: { run: ActivityRun }) {
   const at = new Date(latest.at);
   const detailsId = `activity-${run.key}`;
   const entities = [...roleEntries(latest), ...boardEntries(latest)];
-  const hasBody = open && (latest.changes.length > 0 || entities.length > 0);
+  const hasBody = !!latest.comment || (open && (latest.changes.length > 0 || entities.length > 0));
 
   return (
     <li
@@ -373,6 +376,9 @@ export function ActivityRunRow({ run }: { run: ActivityRun }) {
         </span>
         <div className="grid min-w-0 flex-1 gap-1.5">
           <Sentence event={latest} count={run.events.length} />
+          {latest.comment && (
+            <p className={cn("w-fit max-w-full rounded-lg border bg-card px-3 py-1.5 text-sm wrap-anywhere", !open && "line-clamp-2")}>{latest.comment}</p>
+          )}
           {open && latest.changes.length > 0 && (
             <ul className="grid gap-0.5 text-sm">
               {latest.changes.map((change) => (

@@ -1,5 +1,5 @@
 import { sameValue, type AuditAction, type CardFeatureKey, type CardFeatureValue } from "@ember/contracts";
-import { AuditEventModel, BoardModel, ListModel } from "@ember/db";
+import { AuditEventModel, BoardModel, CardModel, ListModel } from "@ember/db";
 import { audit, currentLog, diff, getAuditScope, type AuditChange, type AuditTarget } from "../../core/audit/index.js";
 import { auth } from "../../core/auth/index.js";
 
@@ -7,7 +7,8 @@ import { auth } from "../../core/auth/index.js";
  * What ends up in the activity log when a board's content changes. The aim is to answer "what happened to this
  * card, and who did it?" without recording every click:
  * - logged with details: creating, renaming, finishing, archiving and deleting cards, moving them to another list,
- *   their due dates and assignees, and deleting lists or sections along with their cards;
+ *   their due dates and assignees, comments being added or deleted (without their text), and deleting lists or
+ *   sections along with their cards;
  * - logged as "edited", at most once in a while per person: everything else on a card, without its content;
  * - left out: reordering, cover colors, and creating, renaming or moving lists and sections.
  *
@@ -55,6 +56,18 @@ export const logCardMoved = (card: CardRef, fromListId: string, toListId: string
     const name = (id: string) => lists.find((list) => String(list._id) === id)?.name ?? null;
     await recordCard("card.moved", card, { changes: [{ field: "list", from: name(fromListId), to: name(toListId) }] });
   });
+
+async function recordComment(action: "card.commented" | "card.comment_deleted", cardId: string, meta: Record<string, unknown>) {
+  const card = await CardModel.findById(cardId, "title board").lean();
+  if (card) await recordCard(action, card, { meta });
+}
+
+export const logCommentAdded = (cardId: string, commentId: string) =>
+  safely("card.commented", () => recordComment("card.commented", cardId, { comment: commentId }));
+
+// `commentBy` is given when it was someone else's comment
+export const logCommentDeleted = (cardId: string, commentBy: string | null) =>
+  safely("card.comment_deleted", () => recordComment("card.comment_deleted", cardId, { ...(commentBy && { commentBy }) }));
 
 const formatDue = (due: CardFeatureValue<"dueDate"> | null) => due && [due.date, due.time].filter(Boolean).join(" ");
 

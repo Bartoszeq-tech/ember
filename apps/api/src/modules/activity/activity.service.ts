@@ -1,12 +1,15 @@
 import { AUDIT_ACTIONS, objectIdPattern, type AuditAction } from "@ember/contracts";
-import { AuditEventModel, BoardMemberModel, RoleModel, type AuditEvent } from "@ember/db";
+import { AuditEventModel, BoardMemberModel, CardCommentModel, RoleModel, type AuditEvent } from "@ember/db";
 import { auth } from "../../core/auth/index.js";
 import { can } from "../../core/rbac/can.js";
+import { commentExcerpt } from "../boards/comment-text.js";
 
 export type ActivityFilter = {
   // Leaves out what happened on boards this person can't open
   viewerId?: string;
   cardId?: string;
+  // The board itself and everything on it
+  boardId?: string;
   userId?: string;
   actions?: AuditAction[];
   includeEmails?: boolean;
@@ -32,11 +35,20 @@ function collectRefs(event: StoredEvent) {
   return refs.flatMap((ref) => (ref.type === "role" && typeof ref.id === "string" ? [ref.id] : []));
 }
 
+function commentId(event: StoredEvent) {
+  const id = (event.meta as { comment?: unknown } | undefined)?.comment;
+  return typeof id === "string" && objectIdPattern.test(id) ? id : null;
+}
+
 async function loadLookups(events: StoredEvent[]) {
   const refs = events.map(collectRefs);
   const roleIds = [...new Set(refs.flat())].filter((id) => objectIdPattern.test(id));
   const roles = roleIds.length ? await RoleModel.find({ _id: { $in: roleIds } }, "name color").lean() : [];
+  // What comments say now; ones deleted since show without text
+  const commentIds = events.map((event) => commentId(event)).filter((id) => id !== null);
+  const comments = commentIds.length ? await CardCommentModel.find({ _id: { $in: commentIds } }, "text").lean() : [];
   return {
+    comments: new Map(comments.map((comment) => [String(comment._id), commentExcerpt(comment.text)])),
     roles: Object.fromEntries(roles.map((role) => [String(role._id), { name: role.name, color: role.color }])),
   };
 }
@@ -61,7 +73,7 @@ async function loadProfiles(events: StoredEvent[], includeEmails: boolean) {
   return new Map(users.map((user) => [user.id, { image: user.image ?? null, email: includeEmails ? user.email : null }]));
 }
 
-function toActivityDto(event: StoredEvent, profiles: Map<string, UserProfile>) {
+function toActivityDto(event: StoredEvent, profiles: Map<string, UserProfile>, comments: Map<string, string>) {
   const profile = (id: string | null | undefined) => (id ? profiles.get(id) : undefined);
   const action = event.action as AuditAction;
   return {
@@ -89,6 +101,8 @@ function toActivityDto(event: StoredEvent, profiles: Map<string, UserProfile>) {
         exists: event.target.type !== "user" || profiles.has(event.target.id),
       }
       : null,
+    // The start of the comment the event is about
+    comment: comments.get(commentId(event) ?? "") ?? null,
     changes: (event.changes ?? []).map((change) => ({ field: change.field, from: change.from as unknown, to: change.to as unknown })),
     meta: (event.meta ?? {}) as Record<string, unknown>,
     request: event.request
@@ -110,6 +124,7 @@ async function visibleBoards(userId: string) {
 export async function listActivity({
   viewerId,
   cardId,
+  boardId,
   userId,
   actions,
   includeEmails = false,
@@ -123,6 +138,9 @@ export async function listActivity({
     ...(cardId && { "target.type": "card", "target.id": cardId }),
   };
   const and: Record<string, unknown>[] = [];
+  if (boardId) {
+    and.push({ $or: [{ "target.type": "board", "target.id": boardId }, { "meta.board.id": boardId }] });
+  }
   if (userId) {
     and.push({ $or: [{ "actor.id": userId }, { "target.type": "user", "target.id": userId }] });
   }
@@ -136,8 +154,8 @@ export async function listActivity({
         { "actor.name": pattern },
         { "actor.username": pattern },
         { "target.label": pattern },
-        { "meta.identifier": pattern },
-        { "request.ip": pattern },
+        // Not on a board's own page: people there can't see addresses, so they mustn't be able to guess them either
+        ...(boardId ? [] : [{ "meta.identifier": pattern }, { "request.ip": pattern }]),
       ],
     });
   }
@@ -157,10 +175,16 @@ export async function listActivity({
   const [lookups, profiles] = await Promise.all([loadLookups(page), loadProfiles(page, includeEmails)]);
 
   return {
-    items: page.map((event) => toActivityDto(event, profiles)),
+    items: page.map((event) => toActivityDto(event, profiles, lookups.comments)),
     roles: lookups.roles,
     nextCursor: events.length > limit ? String(page.at(-1)!._id) : null,
   };
+}
+
+// Same as for a card, below: everyone who can open the board sees this, so no addresses or devices
+export async function listBoardActivity(boardId: string, filter: ActivityFilter) {
+  const page = await listActivity({ ...filter, boardId, includeEmails: false });
+  return { ...page, items: page.items.map((item) => ({ ...item, request: null })) };
 }
 
 // Where people were when they made a change (IP address, device) is only for the activity log

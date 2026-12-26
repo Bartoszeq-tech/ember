@@ -67,6 +67,8 @@ type ActivityFeedProps = {
   userId?: string;
   // The signed-in user's own activity, which needs no activity.view
   mine?: boolean;
+  // Everything on one board, for anyone who can open it
+  boardId?: string;
   emptyDescription?: string;
 };
 
@@ -78,7 +80,7 @@ export function ActivityFeed(props: ActivityFeedProps) {
   );
 }
 
-function Feed({ userId, mine, emptyDescription }: ActivityFeedProps) {
+function Feed({ userId, mine, boardId, emptyDescription }: ActivityFeedProps) {
   const filters = useActivityFilters();
   const { search, actions, sinceDays } = filters.values;
   const procedure = mine ? trpc.activity.mine : trpc.activity.list;
@@ -86,6 +88,7 @@ function Feed({ userId, mine, emptyDescription }: ActivityFeedProps) {
   const query = procedure.useInfiniteQuery(
     {
       userId,
+      boardId,
       actions: actions.length ? actions : undefined,
       search: search || undefined,
       sinceDays: sinceDays ?? undefined,
@@ -106,15 +109,16 @@ function Feed({ userId, mine, emptyDescription }: ActivityFeedProps) {
   const lookups = useMemo<ActivityLookups>(
     () => ({
       roles: Object.assign({}, ...(pages ?? []).map((page) => page.roles)),
+      boardId,
     }),
-    [pages],
+    [pages, boardId],
   );
   const days = groupActivity(events);
   const refreshing = query.isPlaceholderData;
 
   return (
     <div className="grid gap-3">
-      <ActivityFilters filters={filters} />
+      <ActivityFilters filters={filters} board={boardId !== undefined} />
 
       {query.error ? (
         <ErrorAlert error={query.error} />

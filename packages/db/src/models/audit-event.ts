@@ -53,6 +53,8 @@ const auditEventSchema = new Schema(
 auditEventSchema.index({ "actor.id": 1, _id: -1 });
 auditEventSchema.index({ "target.type": 1, "target.id": 1, _id: -1 });
 auditEventSchema.index({ action: 1, _id: -1 });
+// One board's activity
+auditEventSchema.index({ "meta.board.id": 1, _id: -1 });
 
 const appendOnly = () => {
   throw new Error("Audit events are append-only");

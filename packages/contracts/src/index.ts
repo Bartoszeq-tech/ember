@@ -117,6 +117,14 @@ export {
   type UpdateBoardMemberInput,
 } from "./boards.js";
 export { isCustomColor, type CustomColor } from "./colors.js";
+export {
+  COMMENT_MAX_LENGTH,
+  createCommentInput,
+  splitMentions,
+  updateCommentInput,
+  type CreateCommentInput,
+  type UpdateCommentInput,
+} from "./comments.js";
 export { objectId, objectIdPattern } from "./common.js";
 export {
   DEFAULT_ACCESS_SETTINGS,

@@ -1,12 +1,12 @@
-import { AssetModel } from "@ember/db";
+import { AssetModel, CardCommentModel, CardModel } from "@ember/db";
 import { releaseAssets } from "../../core/uploads/index.js";
 import { registerUploadPurpose } from "../../core/uploads/index.js";
 import { assertBoardRole } from "./boards.access.js";
 import { cardBoard } from "./content.service.js";
 
 /**
- * Pictures in card descriptions. An upload starts unattached and belongs to the card it was uploaded for.
- * Saving the description attaches the images it uses and releases the ones it no longer uses; released and
+ * Pictures in card descriptions and comments. An upload starts unattached and belongs to the card it was uploaded
+ * for. Saving either attaches the images the card uses and releases the ones it no longer uses; released and
  * never-saved uploads are removed by the upload sweeper after a day. Deleting a card deletes its images.
  */
 
@@ -22,11 +22,19 @@ registerUploadPurpose("card.image", {
   },
 });
 
-// Storage keys look like card/image/<uuid>.webp; the description holds them inside their public URLs
+// Storage keys look like card/image/<uuid>.webp; the text holds them inside their public URLs
 const IMAGE_KEY = /card\/image\/[0-9a-f-]{36}\.webp/g;
 
-export async function syncCardImages(cardId: string, markdown: string | null) {
-  const keys = [...new Set(markdown?.match(IMAGE_KEY) ?? [])];
+// Call after the text is saved: it looks at everything written on the card, so an image is only released once
+// neither the description nor any comment uses it
+export async function syncCardImages(cardId: string) {
+  const [card, comments] = await Promise.all([
+    CardModel.findById(cardId, "features.description").lean(),
+    CardCommentModel.find({ card: cardId, text: /card\/image\// }, "text").lean(),
+  ]);
+  const description = (card?.features as { description?: unknown } | undefined)?.description;
+  const texts = [typeof description === "string" ? description : "", ...comments.map((comment) => comment.text)];
+  const keys = [...new Set(texts.flatMap((text) => text.match(IMAGE_KEY) ?? []))];
   await AssetModel.updateMany(
     { purpose: "card.image", target: cardId, key: { $in: keys }, attachedAt: null },
     { attachedAt: new Date() },

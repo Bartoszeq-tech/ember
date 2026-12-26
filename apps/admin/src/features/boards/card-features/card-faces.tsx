@@ -1,5 +1,7 @@
 import { CARD_FEATURE_KEYS, type CardFaces, type CardFeatureKey } from "@ember/contracts";
+import { MessageSquareIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { FaceBadge } from "./face-badge";
 import { cardFeatureUIs } from "./registry";
 import type { CardFaceBasics, CardFeatureUI } from "./types";
 
@@ -26,10 +28,16 @@ export function CardFacesTop({ faces, card }: { faces: CardFaces; card: CardFace
 export function CardFaceBadges({ faces, card, className }: { faces: CardFaces; card: CardFaceBasics; className?: string }) {
   const badges = useSlot("badges", faces, card);
   const end = useSlot("end", faces, card);
-  if (!badges.length && !end.length) return null;
+  const comments = card.comments ?? 0;
+  if (!badges.length && !end.length && !comments) return null;
   return (
     <span className={cn("mt-1.5 flex flex-wrap items-center gap-1", className)}>
       {badges}
+      {comments > 0 && (
+        <FaceBadge icon={MessageSquareIcon} label={comments === 1 ? "1 comment" : `${comments} comments`}>
+          {comments}
+        </FaceBadge>
+      )}
       {end.length > 0 && <span className="ml-auto flex items-center gap-1">{end}</span>}
     </span>
   );

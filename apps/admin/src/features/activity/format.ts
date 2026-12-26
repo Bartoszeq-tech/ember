@@ -76,6 +76,8 @@ function sameRun(a: ActivityEvent, b: ActivityEvent) {
     a.actor.id === b.actor.id &&
     a.target?.id === b.target?.id &&
     a.meta.part === b.meta.part &&
+    // Each comment says something else
+    a.meta.comment === b.meta.comment &&
     a.request?.ip === b.request?.ip &&
     a.changes.length === 0 &&
     b.changes.length === 0 &&

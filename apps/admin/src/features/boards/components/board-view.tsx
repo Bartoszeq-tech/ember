@@ -3,7 +3,7 @@
 import { useCallback, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { ArchiveIcon, CalendarDaysIcon, DownloadIcon, LogOutIcon, MoreHorizontalIcon, SettingsIcon, SquareKanbanIcon, TableIcon, TagsIcon, Trash2Icon, UsersIcon } from "lucide-react";
+import { ArchiveIcon, CalendarDaysIcon, DownloadIcon, HistoryIcon, LogOutIcon, MoreHorizontalIcon, SettingsIcon, SquareKanbanIcon, TableIcon, TagsIcon, Trash2Icon, UsersIcon } from "lucide-react";
 import { HeaderActions } from "@/components/layout/header-actions";
 import { SegmentedControl } from "@/components/shared/segmented-control";
 import { ErrorAlert } from "@/components/shared/error-alert";
@@ -15,9 +15,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
-import { boardsPath } from "@/config/navigation";
+import { boardActivityPath } from "@/config/navigation";
 import { cn } from "@/lib/utils";
 import { hasErrorCode } from "@/trpc/errors";
 import { trpc } from "@/trpc/client";
@@ -26,6 +25,7 @@ import { boardRoles } from "../board-styles";
 import { BoardBackground } from "./board-background";
 import { DeleteBoardDialog, LeaveBoardDialog } from "./board-confirm-dialogs";
 import { BoardMembersDialog } from "./board-members-dialog";
+import { BoardNotFound } from "./board-not-found";
 import { BoardSettingsDialog } from "./board-settings-dialog";
 import { BoardArchive } from "../archive/board-archive";
 import { BoardCalendar } from "../calendar/board-calendar";
@@ -61,25 +61,6 @@ function LiveStatus() {
 }
 
 type OpenDialog = "members" | "settings" | "export" | "delete" | "leave" | null;
-
-function BoardNotFound() {
-  return (
-    <Empty className="border">
-      <EmptyHeader>
-        <EmptyMedia variant="icon">
-          <SquareKanbanIcon />
-        </EmptyMedia>
-        <EmptyTitle>Board not found</EmptyTitle>
-        <EmptyDescription>It may have been deleted, or you&apos;re not a member of it.</EmptyDescription>
-      </EmptyHeader>
-      <EmptyContent>
-        <Button nativeButton={false} render={<Link href={boardsPath} />}>
-          Back to boards
-        </Button>
-      </EmptyContent>
-    </Empty>
-  );
-}
 
 function BoardHeader({ board, meId }: { board: BoardDetail; meId: string }) {
   const [dialog, setDialog] = useState<OpenDialog>(null);
@@ -129,6 +110,9 @@ function BoardHeader({ board, meId }: { board: BoardDetail; meId: string }) {
             <DropdownMenuContent align="end" className="w-48">
               <DropdownMenuItem onClick={() => openFeatureSettings()}>
                 <TagsIcon /> Labels &amp; fields
+              </DropdownMenuItem>
+              <DropdownMenuItem render={<Link href={boardActivityPath(board.id)} />}>
+                <HistoryIcon /> Activity
               </DropdownMenuItem>
               {isAdmin && (
                 <DropdownMenuItem onClick={() => setDialog("settings")}>

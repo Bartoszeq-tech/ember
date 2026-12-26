@@ -241,10 +241,15 @@ function EventPicker({
 
 type ActivityFiltersProps = {
   filters: ReturnType<typeof useActivityFilters>;
+  // On a board's own page, only what can happen on one is offered
+  board?: boolean;
 };
+
+const BOARD_GROUPS = ["boards", "cards"] as const;
 
 export function ActivityFilters({
   filters: { values, update, active },
+  board,
 }: ActivityFiltersProps) {
   const [search, setSearch] = useState(values.search);
 
@@ -272,7 +277,7 @@ export function ActivityFilters({
           <Input
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            placeholder="Search people, cards, roles or IP addresses…"
+            placeholder={board ? "Search people, cards or lists…" : "Search people, cards, roles or IP addresses…"}
             aria-label="Search activity"
             className="pl-8"
           />
@@ -281,7 +286,7 @@ export function ActivityFilters({
           <EventPicker
             selected={values.actions}
             onChange={(actions) => update({ actions })}
-            groups={AUDIT_GROUPS}
+            groups={board ? BOARD_GROUPS : AUDIT_GROUPS}
           />
           <Select
             items={rangeItems}

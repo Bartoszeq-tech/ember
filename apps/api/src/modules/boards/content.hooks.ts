@@ -9,5 +9,5 @@ import { syncCardImages } from "./card-images.js";
 type CardFeatureHooks = { afterSave?: (cardId: string, value: unknown) => Promise<void> };
 
 export const cardFeatureHooks: Partial<Record<CardFeatureKey, CardFeatureHooks>> = {
-  description: { afterSave: (cardId, value) => syncCardImages(cardId, typeof value === "string" ? value : null) },
+  description: { afterSave: (cardId) => syncCardImages(cardId) },
 };

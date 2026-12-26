@@ -12,6 +12,14 @@ export type NotificationData = {
     due: string | null;
     automatic: boolean;
   };
+  "comment-mention": {
+    cardId: string;
+    boardId: string;
+    title: string;
+    board: string;
+    author: string;
+    excerpt: string;
+  };
 };
 export type NotificationKind = keyof NotificationData;
 export type NotificationMessage = { [K in NotificationKind]: { kind: K; data: NotificationData[K] } }[NotificationKind];
@@ -32,14 +40,16 @@ const appUrl = (path: string) => new URL(path, env.CORS_ORIGIN).toString();
  */
 export const channels: Record<string, Channel> = {
   email: {
-    async send(recipient, { data }, id) {
-      const { cardId, boardId, ...details } = data;
-      await sendEmail({
-        to: recipient.email,
-        template: "card-reminder",
-        props: { ...details, name: recipient.name, url: appUrl(`/boards/${boardId}?card=${cardId}`), settingsUrl: appUrl("/account") },
-        idempotencyKey: `notification/${id}`,
-      });
+    async send(recipient, message, id) {
+      const url = appUrl(`/boards/${message.data.boardId}?card=${message.data.cardId}`);
+      const envelope = { to: recipient.email, idempotencyKey: `notification/${id}` };
+      if (message.kind === "comment-mention") {
+        const { title, board, author, excerpt } = message.data;
+        await sendEmail({ ...envelope, template: "comment-mention", props: { title, board, author, excerpt, name: recipient.name, url } });
+      } else {
+        const { cardId: _cardId, boardId: _boardId, ...details } = message.data;
+        await sendEmail({ ...envelope, template: "card-reminder", props: { ...details, name: recipient.name, url, settingsUrl: appUrl("/account") } });
+      }
     },
   },
 };

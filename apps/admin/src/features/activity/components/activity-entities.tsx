@@ -11,6 +11,8 @@ import type { EntityRef } from "../format";
 
 export type ActivityLookups = {
   roles: Record<string, { name: string; color: string }>;
+  // The board whose own page this is, which needn't be named in every row
+  boardId?: string;
 };
 
 export const ActivityLookupsContext = createContext<ActivityLookups>({

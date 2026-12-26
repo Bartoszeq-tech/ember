@@ -17,7 +17,7 @@ export const UPLOAD_PURPOSES = {
   "board.banner": { maxBytes: 5 * MB, width: 1920, height: 640, fit: "cover" },
   // A user's own profile picture; the target is the user
   "user.avatar": { maxBytes: 5 * MB, width: 512, height: 512, fit: "cover" },
-  // Pictures in a card's description; the target is the card
+  // Pictures in a card's description and comments; the target is the card
   "card.image": { maxBytes: 10 * MB, width: 2400, height: 2400, fit: "inside" },
 } as const satisfies Record<string, UploadPurposeSpec>;
 

@@ -58,6 +58,9 @@ export const AUDIT_ACTIONS = defineActions({
   "card.due_date_changed": { group: "cards", severity: "info" },
   // Any other part of a card; which one is in meta.part
   "card.edited": { group: "cards", severity: "info" },
+  // The text isn't kept in the log, so deleting a comment really removes it; meta.comment is its id
+  "card.commented": { group: "cards", severity: "info" },
+  "card.comment_deleted": { group: "cards", severity: "info" },
   "card.archived": { group: "cards", severity: "info" },
   "card.restored": { group: "cards", severity: "info" },
   "card.deleted": { group: "cards", severity: "notice" },

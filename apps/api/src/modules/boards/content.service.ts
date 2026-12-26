@@ -12,7 +12,7 @@ import {
   type CreateListInput,
   type CreateSectionInput,
 } from "@ember/contracts";
-import { BoardMemberModel, BoardModel, CardModel, CardReminderModel, ListModel, SectionModel, withTransaction } from "@ember/db";
+import { BoardMemberModel, BoardModel, CardCommentModel, CardModel, CardReminderModel, ListModel, SectionModel, withTransaction } from "@ember/db";
 import { releaseCardImages } from "./card-images.js";
 import {
   logCard,
@@ -106,15 +106,27 @@ export async function editableCardBoard(id: string) {
 
 // ---- Reading -------------------------------------------------------------------------------------------
 
+// How many comments each card of the board has; cards without any are left out
+async function countComments(boardId: string) {
+  // Aggregations don't turn strings into ids on their own
+  const board = CardCommentModel.castObject({ board: boardId }).board;
+  const counts = await CardCommentModel.aggregate<{ _id: Types.ObjectId; count: number }>([
+    { $match: { board } },
+    { $group: { _id: "$card", count: { $sum: 1 } } },
+  ]);
+  return new Map(counts.map(({ _id, count }) => [String(_id), count]));
+}
+
 // Everything on a board except archived cards, nested and in display order
 export async function getBoardContent(boardId: string) {
-  const [sections, lists, cards] = await Promise.all([
+  const [sections, lists, cards, comments] = await Promise.all([
     SectionModel.find({ board: boardId }, "name").sort(ORDER).lean(),
     ListModel.find({ board: boardId }, "section name").sort(ORDER).lean(),
     CardModel.find({ board: boardId, ...ACTIVE }, "list title done features").sort(ORDER).lean(),
+    countComments(boardId),
   ]);
 
-  type CardSummary = { id: string; title: string; done: boolean; faces: ReturnType<typeof cardFaces> };
+  type CardSummary = { id: string; title: string; done: boolean; comments: number; faces: ReturnType<typeof cardFaces> };
   const cardsByList = new Map<string, CardSummary[]>();
   for (const card of cards) {
     const key = String(card.list);
@@ -122,6 +134,7 @@ export async function getBoardContent(boardId: string) {
       id: String(card._id),
       title: card.title,
       done: card.done ?? false,
+      comments: comments.get(String(card._id)) ?? 0,
       faces: cardFaces(readCardFeatures(card.features)),
     };
     cardsByList.set(key, [...(cardsByList.get(key) ?? []), summary]);
@@ -217,6 +230,7 @@ const cardIdsWhere = async (filter: Record<string, unknown>) =>
 // Removes what belongs to cards about to be deleted, in the same transaction; returns images to delete after it
 async function releaseCards(cardIds: string[]) {
   await CardReminderModel.deleteMany({ card: { $in: cardIds } });
+  await CardCommentModel.deleteMany({ card: { $in: cardIds } });
   return releaseCardImages(cardIds);
 }
 
@@ -388,9 +402,10 @@ export async function listArchivedCards(boardId: string) {
     .sort({ archivedAt: -1, _id: -1 })
     .limit(MAX_CARDS_PER_BOARD)
     .lean();
-  const [sections, lists] = await Promise.all([
+  const [sections, lists, comments] = await Promise.all([
     SectionModel.find({ board: boardId }, "name").lean(),
     ListModel.find({ board: boardId }, "section name").lean(),
+    countComments(boardId),
   ]);
   const sectionNames = new Map(sections.map((section) => [String(section._id), section.name]));
   const listById = new Map(
@@ -400,6 +415,7 @@ export async function listArchivedCards(boardId: string) {
     id: String(card._id),
     title: card.title,
     done: card.done ?? false,
+    comments: comments.get(String(card._id)) ?? 0,
     faces: cardFaces(readCardFeatures(card.features)),
     archivedAt: card.archivedAt!.toISOString(),
     // Null when the list has been deleted since

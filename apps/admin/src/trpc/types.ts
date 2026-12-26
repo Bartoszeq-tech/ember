@@ -12,6 +12,7 @@ export type BoardContent = RouterOutputs["boards"]["content"];
 export type SectionData = BoardContent["sections"][number];
 export type ListData = SectionData["lists"][number];
 export type CardData = ListData["cards"][number];
+export type CardComment = RouterOutputs["comments"]["list"]["items"][number];
 export type ArchivedCard = RouterOutputs["boards"]["archivedCards"][number];
 export type Role = RouterOutputs["roles"]["list"][number];
 export type PermissionGroup = RouterOutputs["roles"]["permissionGroups"][number];

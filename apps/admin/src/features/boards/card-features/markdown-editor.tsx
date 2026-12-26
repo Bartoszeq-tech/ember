@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import {
   BoldIcon,
   CheckIcon,
@@ -25,6 +25,8 @@ import { Spinner } from "@/components/ui/spinner";
 import { uploadImage, validateImage } from "@/lib/uploads";
 import { cn } from "@/lib/utils";
 import { getErrorMessage } from "@/trpc/errors";
+import { matchPeople, mentionBefore, MentionPicker } from "../comments/mention-picker";
+import type { BoardMemberSummary } from "../content/use-board-data";
 import { useEditing } from "../live/live-provider";
 
 type MarkdownEditorProps = {
@@ -37,10 +39,25 @@ type MarkdownEditorProps = {
   // `initial` is the text the editor opened with
   onSave: (value: string, initial: string) => void;
   onClose: () => void;
+  // What others are told is being edited; null for something nobody else can see yet
+  editing?: string | null;
+  // Text to start from instead of the saved one
+  draft?: string;
+  // Gets the text as it's typed. With it, leaving the editor doesn't save: the owner keeps the draft
+  onDraft?: (text: string) => void;
+  // Puts labelled buttons under the text instead of the small ones in the toolbar
+  submitLabel?: string;
+  // For narrow places: starts a few lines tall, with only the most used buttons
+  compact?: boolean;
+  // Offered when typing "@"
+  people?: BoardMemberSummary[];
 };
 
 // Stands in for a picture until it has uploaded
 const UPLOADING = /!\[Uploading [^\]]*…\]\(\)\n?/g;
+
+// The buttons a compact editor has
+const COMPACT_TOOLS = new Set(["Bold", "Italic", "Bulleted list", "Code", "Link"]);
 
 type Edit = { before: string; after?: string; placeholder?: string; line?: boolean };
 
@@ -49,16 +66,56 @@ type Edit = { before: string; after?: string; placeholder?: string; line?: boole
  * they upload right away and land in the text as ![name](url).
  * Ctrl/Cmd+Enter saves, Escape cancels, Ctrl/Cmd+B, I and K format. Leaving the editor with changes saves them.
  */
-export function MarkdownEditor({ current, cardId, maxLength, placeholder, onSave, onClose }: MarkdownEditorProps) {
+export function MarkdownEditor({
+  current,
+  cardId,
+  maxLength,
+  placeholder,
+  onSave,
+  onClose,
+  editing = "description",
+  draft,
+  onDraft,
+  submitLabel,
+  compact,
+  people,
+}: MarkdownEditorProps) {
   const [initial] = useState(current);
-  const [value, setValue] = useState(initial);
-  useEditing("description");
+  const [value, setValue] = useState(draft ?? initial);
+  useEditing(editing);
   const [mode, setMode] = useState<"write" | "preview">("write");
   const [uploads, setUploads] = useState(0);
   const fieldRef = useRef<HTMLTextAreaElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
-  const latest = useRef({ value, initial, closed: false, onSave });
-  latest.current = { ...latest.current, value, initial, onSave };
+  const latest = useRef({ value, initial, closed: false, onSave, onDraft });
+  latest.current = { ...latest.current, value, initial, onSave, onDraft };
+
+  useEffect(() => {
+    if (!latest.current.closed) latest.current.onDraft?.(value.replace(UPLOADING, ""));
+  }, [value]);
+
+  // The people offered for the "@…" at the cursor; Escape puts them away until another "@" is typed
+  const pickerId = useId();
+  const [cursor, setCursor] = useState(-1);
+  const [dismissed, setDismissed] = useState(-1);
+  const [active, setActive] = useState(0);
+  const mention = people && cursor >= 0 && mode === "write" ? mentionBefore(value, cursor) : null;
+  const offered = mention && mention.start !== dismissed ? matchPeople(people!, mention.query) : [];
+  const picking = offered.length > 0;
+  useEffect(() => setActive(0), [mention?.query, mention?.start]);
+
+  function pickPerson(person: BoardMemberSummary) {
+    const field = fieldRef.current;
+    if (!mention || !field) return;
+    const inserted = `@${person.username} `;
+    const at = mention.start + inserted.length;
+    setValue(value.slice(0, mention.start) + inserted + value.slice(cursor).replace(/^ /, ""));
+    setCursor(-1);
+    requestAnimationFrame(() => {
+      field.focus();
+      field.setSelectionRange(at, at);
+    });
+  }
 
   useEffect(() => {
     fieldRef.current?.focus();
@@ -69,7 +126,7 @@ export function MarkdownEditor({ current, cardId, maxLength, placeholder, onSave
       // Read on the way out: every render replaces the object
       const state = latest.current;
       const text = state.value.replace(UPLOADING, "").trim();
-      if (!state.closed && text && text !== state.initial.trim()) state.onSave(text, state.initial);
+      if (!state.closed && !state.onDraft && text && text !== state.initial.trim()) state.onSave(text, state.initial);
     };
   }, []);
 
@@ -168,7 +225,7 @@ export function MarkdownEditor({ current, cardId, maxLength, placeholder, onSave
           className="mr-1"
         />
         {mode === "write" &&
-          tools.map(({ label, icon: Icon, edit, shortcut }) => (
+          tools.filter((tool) => !compact || COMPACT_TOOLS.has(tool.label)).map(({ label, icon: Icon, edit, shortcut }) => (
             <Button
               key={label}
               variant="ghost"
@@ -195,12 +252,16 @@ export function MarkdownEditor({ current, cardId, maxLength, placeholder, onSave
         )}
         <span className="ml-auto flex items-center gap-0.5">
           {uploads > 0 && <Spinner className="mr-1 size-3.5 text-muted-foreground" />}
-          <Button size="icon-xs" aria-label="Save" title="Save (Ctrl+Enter)" disabled={uploads > 0} onClick={() => finish(true)}>
-            <CheckIcon />
-          </Button>
-          <Button variant="ghost" size="icon-xs" aria-label="Cancel" title="Cancel (Esc)" onClick={() => finish(false)}>
-            <XIcon />
-          </Button>
+          {!submitLabel && (
+            <>
+              <Button size="icon-xs" aria-label="Save" title="Save (Ctrl+Enter)" disabled={uploads > 0} onClick={() => finish(true)}>
+                <CheckIcon />
+              </Button>
+              <Button variant="ghost" size="icon-xs" aria-label="Cancel" title="Cancel (Esc)" onClick={() => finish(false)}>
+                <XIcon />
+              </Button>
+            </>
+          )}
         </span>
       </div>
 
@@ -216,7 +277,19 @@ export function MarkdownEditor({ current, cardId, maxLength, placeholder, onSave
           maxLength={maxLength}
           placeholder={placeholder}
           aria-label={placeholder ?? "Text"}
-          onChange={(event) => setValue(event.target.value)}
+          {...(people && {
+            role: "combobox",
+            "aria-autocomplete": "list" as const,
+            "aria-expanded": picking,
+            "aria-controls": picking ? pickerId : undefined,
+            "aria-activedescendant": picking ? `${pickerId}-${active}` : undefined,
+          })}
+          onChange={(event) => {
+            setValue(event.target.value);
+            setCursor(event.target.selectionStart);
+          }}
+          onSelect={(event) => setCursor(event.currentTarget.selectionStart === event.currentTarget.selectionEnd ? event.currentTarget.selectionStart : -1)}
+          onBlur={() => setCursor(-1)}
           onPaste={(event) => {
             const images = [...event.clipboardData.files].filter((file) => file.type.startsWith("image/"));
             if (images.length) {
@@ -234,6 +307,24 @@ export function MarkdownEditor({ current, cardId, maxLength, placeholder, onSave
           onKeyDown={(event) => {
             event.stopPropagation();
             const mod = event.ctrlKey || event.metaKey;
+            if (picking && !mod && !event.nativeEvent.isComposing) {
+              const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
+              if (step) {
+                event.preventDefault();
+                setActive((index) => (index + step + offered.length) % offered.length);
+                return;
+              }
+              if (event.key === "Enter" || event.key === "Tab") {
+                event.preventDefault();
+                pickPerson(offered[Math.min(active, offered.length - 1)]!);
+                return;
+              }
+              if (event.key === "Escape") {
+                event.preventDefault();
+                setDismissed(mention!.start);
+                return;
+              }
+            }
             if (event.key === "Escape") {
               event.preventDefault();
               finish(false);
@@ -248,11 +339,22 @@ export function MarkdownEditor({ current, cardId, maxLength, placeholder, onSave
               }
             }
           }}
-          className="field-sizing-content block max-h-[60svh] min-h-40 w-full resize-none bg-transparent px-3 py-2 font-mono text-sm outline-none placeholder:font-sans placeholder:text-muted-foreground"
+          className={cn(compact ? "min-h-20" : "min-h-40 font-mono", "field-sizing-content block max-h-[60svh] w-full resize-none bg-transparent px-3 py-2 text-sm outline-none placeholder:font-sans placeholder:text-muted-foreground")}
         />
       ) : (
-        <div className={cn("max-h-[60svh] min-h-40 overflow-y-auto px-3 py-2")}>
+        <div className={cn("max-h-[60svh] overflow-y-auto px-3 py-2", compact ? "min-h-20" : "min-h-40")}>
           {value.trim() ? <Markdown>{value}</Markdown> : <p className="text-sm text-muted-foreground">Nothing to preview.</p>}
+        </div>
+      )}
+      {picking && <MentionPicker id={pickerId} people={offered} active={Math.min(active, offered.length - 1)} onPick={pickPerson} />}
+      {submitLabel && (
+        <div className="flex items-center gap-1.5 border-t bg-muted/40 p-1.5">
+          <Button size="sm" title={`${submitLabel} (Ctrl+Enter)`} disabled={uploads > 0 || !value.trim()} onClick={() => finish(true)}>
+            {submitLabel}
+          </Button>
+          <Button variant="ghost" size="sm" title="Cancel (Esc)" onClick={() => finish(false)}>
+            Cancel
+          </Button>
         </div>
       )}
       <input

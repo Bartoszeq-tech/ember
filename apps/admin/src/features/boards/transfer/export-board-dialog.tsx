@@ -49,7 +49,7 @@ export function ExportBoardDialog({ board, open, onOpenChange }: ExportBoardDial
         <DialogHeader>
           <DialogTitle>Export board</DialogTitle>
           <DialogDescription>
-            Downloads the whole board as one {BOARD_ARCHIVE_EXTENSION} file: its sections, lists, cards, labels and fields.
+            Downloads the whole board as one {BOARD_ARCHIVE_EXTENSION} file: its sections, lists, cards, comments, labels and fields.
             Archived cards aren&apos;t included.
             Import it here or on another Ember instance.
           </DialogDescription>
@@ -59,7 +59,7 @@ export function ExportBoardDialog({ board, open, onOpenChange }: ExportBoardDial
             <FieldContent>
               <FieldLabel htmlFor="export-images">Include images</FieldLabel>
               <FieldDescription className="text-xs">
-                The banner and pictures in card descriptions. Turn off for a much smaller file.
+                The banner and pictures in card descriptions and comments. Turn off for a much smaller file.
               </FieldDescription>
             </FieldContent>
             <Switch id="export-images" checked={images} onCheckedChange={setImages} disabled={pending} />

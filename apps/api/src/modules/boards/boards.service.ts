@@ -41,7 +41,7 @@ function toBoardDto(board: BoardDoc) {
   };
 }
 
-async function loadProfiles(ids: string[]): Promise<Map<string, UserProfile>> {
+export async function loadProfiles(ids: string[]): Promise<Map<string, UserProfile>> {
   if (!ids.length) {
     return new Map();
   }

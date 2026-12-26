@@ -9,7 +9,6 @@ import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } fr
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Skeleton } from "@/components/ui/skeleton";
-import { CardActivity } from "@/features/activity/components/card-activity";
 import { CardReminders } from "@/features/reminders/card-reminders";
 import { formatRelative } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -19,6 +18,7 @@ import { labelPaint } from "../card-features/colors";
 import { cardFeatureUIs } from "../card-features/registry";
 import type { CardBasics, CardFeatureUI } from "../card-features/types";
 import { CardViewers, EditingTag } from "../live/presence";
+import { CardComments } from "../comments/card-comments";
 import { useBoardContent } from "./board-content-provider";
 import { DeleteCardPopover } from "./delete-card-popover";
 import { FeaturePicker } from "./feature-picker";
@@ -376,42 +376,45 @@ function CardWindow({ cardId }: { cardId: string }) {
         </div>
       </div>
 
-      <div className="-mt-px">
-        {properties.length > 0 && (
-          <section aria-label="Details">
-            <header className="flex h-8 items-center gap-2 border-y bg-muted/70 pr-1 pl-4">
-              <h3 className="flex-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase">Details</h3>
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                aria-label="Labels and fields of this board"
-                title="Labels & fields of this board"
-                className="text-muted-foreground"
-                onClick={() => openFeatureSettings()}
-              >
-                <Settings2Icon />
-              </Button>
-            </header>
-            <dl className="grid grid-cols-[minmax(7rem,max-content)_minmax(0,1fr)_auto] items-start gap-x-4 gap-y-1.5 px-4 py-3">
-              {properties.map((key) => (
-                <PropertyRow key={key} {...featureProps(key)} />
-              ))}
-            </dl>
-          </section>
-        )}
-        {sections.map((key) => (
-          <FeatureSection key={key} {...featureProps(key)} />
-        ))}
-        {shown.length === 0 && (
-          <div className="flex flex-col items-center gap-1 border-t px-4 py-6 text-center">
-            <SparklesIcon className="size-5 text-muted-foreground" />
-            <p className="text-sm font-medium">Just a title for now</p>
-            <p className="text-sm text-muted-foreground">
-              {canEdit ? "Use Add to give it labels, people, a description, checklists and more." : "Nothing else has been added to this card."}
-            </p>
-          </div>
-        )}
-        <CardActivity cardId={data.id} />
+      {/* Details and conversation side by side, each scrolling on its own; one below the other on small screens */}
+      <div className="-mt-px lg:grid lg:min-h-0 lg:flex-auto lg:grid-cols-[minmax(0,1fr)_23rem] lg:grid-rows-[minmax(0,1fr)]">
+        <div className="min-w-0 lg:min-h-96 lg:overflow-y-auto lg:[scrollbar-width:thin]">
+          {properties.length > 0 && (
+            <section aria-label="Details">
+              <header className="flex h-8 items-center gap-2 border-y bg-muted/70 pr-1 pl-4">
+                <h3 className="flex-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase">Details</h3>
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label="Labels and fields of this board"
+                  title="Labels & fields of this board"
+                  className="text-muted-foreground"
+                  onClick={() => openFeatureSettings()}
+                >
+                  <Settings2Icon />
+                </Button>
+              </header>
+              <dl className="grid grid-cols-[minmax(7rem,max-content)_minmax(0,1fr)_auto] items-start gap-x-4 gap-y-1.5 px-4 py-3">
+                {properties.map((key) => (
+                  <PropertyRow key={key} {...featureProps(key)} />
+                ))}
+              </dl>
+            </section>
+          )}
+          {sections.map((key) => (
+            <FeatureSection key={key} {...featureProps(key)} />
+          ))}
+          {shown.length === 0 && (
+            <div className="flex flex-col items-center gap-1 border-t px-4 py-6 text-center">
+              <SparklesIcon className="size-5 text-muted-foreground" />
+              <p className="text-sm font-medium">Just a title for now</p>
+              <p className="text-sm text-muted-foreground">
+                {canEdit ? "Use Add to give it labels, people, a description, checklists and more." : "Nothing else has been added to this card."}
+              </p>
+            </div>
+          )}
+        </div>
+        <CardComments cardId={data.id} canComment={canEdit} className="lg:border-l" />
       </div>
     </>
   );
@@ -422,7 +425,7 @@ export function CardDialog() {
   const { openCardId, closeCard } = useBoardContent();
   return (
     <Dialog open={openCardId !== null} onOpenChange={(open) => !open && closeCard()}>
-      <DialogContent showCloseButton={false} className="max-h-[90svh] gap-0 overflow-y-auto p-0 sm:max-w-3xl">
+      <DialogContent showCloseButton={false} className="flex max-h-[90svh] flex-col gap-0 overflow-y-auto p-0 sm:max-w-3xl lg:max-w-5xl lg:overflow-hidden">
         {openCardId && <CardWindow key={openCardId} cardId={openCardId} />}
       </DialogContent>
     </Dialog>

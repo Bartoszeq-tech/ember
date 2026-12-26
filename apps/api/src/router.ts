@@ -1,5 +1,6 @@
 import { router } from "./core/trpc/init.js";
 import { boardsRouter } from "./modules/boards/boards.router.js";
+import { commentsRouter } from "./modules/boards/comments.router.js";
 import { cardsRouter, listsRouter, sectionsRouter } from "./modules/boards/content.router.js";
 import { activityRouter } from "./modules/activity/activity.router.js";
 import { invitationsRouter } from "./modules/access/invitations.router.js";
@@ -18,6 +19,7 @@ export const appRouter = router({
   sections: sectionsRouter,
   lists: listsRouter,
   cards: cardsRouter,
+  comments: commentsRouter,
   reminders: remindersRouter,
   // Access
   invitations: invitationsRouter,

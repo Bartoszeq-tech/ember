@@ -1,4 +1,5 @@
 import {
+  type BoardRole,
   createCardInput,
   createListInput,
   createSectionInput,
@@ -50,21 +51,21 @@ const byId = z.object({ id: objectId });
  * decides. That's why mutations here aren't required to record an event.
  * Observers can only look; members and admins can change everything on the board.
  */
-const contentProcedure = protectedProcedure.meta({ audit: false });
+export const contentProcedure = protectedProcedure.meta({ audit: false });
 
 type Ctx = Pick<Context, "clientId"> & { session: NonNullable<Context["session"]> };
 
 // Checks the user may edit the board, runs the change, then tells the board's viewers
-async function onBoard<T>(
+export async function onBoard<T>(
   ctx: Ctx,
   boardId: string | Promise<string>,
-  change: (boardId: string) => Promise<T>,
+  change: (boardId: string, role: BoardRole) => Promise<T>,
   // The card that changes, for changes to a single one
   cardId?: string,
 ) {
   const id = await boardId;
-  await assertBoardRole(ctx.session.user.id, id, "member");
-  const result = await change(id);
+  const { role } = await assertBoardRole(ctx.session.user.id, id, "member");
+  const result = await change(id, role!);
   notifyBoard(ctx, id, "content", cardId);
   return result;
 }

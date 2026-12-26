@@ -5,6 +5,7 @@ import {
   BOARD_ROLES,
   boardColor,
   CARD_TITLE_MAX_LENGTH,
+  COMMENT_MAX_LENGTH,
   DEFAULT_BOARD_COLOR,
   LIST_NAME_MAX_LENGTH,
   MAX_CARDS_PER_BOARD,
@@ -18,7 +19,7 @@ import {
   type CardFeatures,
 } from "@ember/contracts";
 import { ACTIVE } from "../content.service.js";
-import { AssetModel, BoardMemberModel, BoardModel, CardModel, ListModel, SectionModel, withTransaction } from "@ember/db";
+import { AssetModel, BoardMemberModel, BoardModel, CardCommentModel, CardModel, ListModel, SectionModel, withTransaction } from "@ember/db";
 import { audit, targets } from "../../../core/audit/index.js";
 import { auth } from "../../../core/auth/index.js";
 import { NotFoundError } from "../../../core/errors.js";
@@ -33,7 +34,9 @@ import { ARCHIVE_VERSION, decodeArchive, encodeArchive, InvalidArchiveError } fr
  * - people (members and assignees) are listed once, by email, and cards refer to them by index; an import
  *   matches them to accounts on the receiving instance
  * - card links refer to other cards by their index in reading order
- * - images are blobs referred to by index: the banner by number, description images as "ember-asset:<n>"
+ * - comments go with their card, oldest first, with just the name of who wrote them. An import keeps that name but
+ *   never links it to an account: a file could claim anyone said anything
+ * - images are blobs referred to by index: the banner by number, images in descriptions and comments as "ember-asset:<n>"
  * - empty values are left out (a card that isn't done has no "done", a card with no features no "f")
  *
  * Labels and custom fields use ids local to the board, so they carry over as they are.
@@ -42,7 +45,7 @@ import { ARCHIVE_VERSION, decodeArchive, encodeArchive, InvalidArchiveError } fr
 const GAP = 1024;
 const ORDER = { position: 1, _id: 1 } as const;
 const ASSET_REF = /ember-asset:(\d+)/g;
-// Storage keys of description images (see card-images.ts)
+// Storage keys of images in descriptions and comments (see card-images.ts)
 const CARD_IMAGE_KEY = /card\/image\/[0-9a-f-]{36}\.webp/g;
 const MAX_PEOPLE = 2000;
 const MAX_ASSETS = 10_000;
@@ -76,6 +79,9 @@ const manifestSchema = z.object({
                 title: name(CARD_TITLE_MAX_LENGTH),
                 done: z.boolean().optional(),
                 f: z.record(z.string(), z.unknown()).optional(),
+                comments: z
+                  .array(z.object({ by: z.string().max(200), at: z.string().datetime(), text: z.string().trim().min(1).max(COMMENT_MAX_LENGTH * 2) }))
+                  .optional(),
               }),
             ),
           }),
@@ -120,12 +126,14 @@ export async function exportBoard(boardId: string, { images = true }: { images?:
   if (!board) {
     throw new NotFoundError("Board");
   }
-  const [sections, lists, cards, members] = await Promise.all([
+  const [sections, lists, cards, members, comments] = await Promise.all([
     SectionModel.find({ board: boardId }, "name").sort(ORDER).lean(),
     ListModel.find({ board: boardId }, "section name").sort(ORDER).lean(),
     CardModel.find({ board: boardId, ...ACTIVE }, "list title done features").sort(ORDER).lean(),
     BoardMemberModel.find({ board: boardId }, "userId role").sort({ createdAt: 1 }).lean(),
+    CardCommentModel.find({ board: boardId }, "card author importedAuthor text createdAt").sort({ _id: 1 }).lean(),
   ]);
+  const commentsByCard = groupBy(comments, (comment) => String(comment.card));
 
   // Cards in reading order, which is also how links refer to them
   const cardsByList = groupBy(cards, (card) => String(card.list));
@@ -140,7 +148,7 @@ export async function exportBoard(boardId: string, { images = true }: { images?:
   const roles = new Map(members.map((member) => [member.userId, member.role as BoardRole]));
   const assigneeIds = [...features.values()].flatMap((value) => value.assignees ?? []);
   const userIds = [...new Set([...roles.keys(), ...assigneeIds])];
-  const users = new Map((await findUsers("id", userIds)).map((user) => [user.id, user]));
+  const users = new Map((await findUsers("id", [...userIds, ...comments.flatMap((comment) => comment.author ?? [])])).map((user) => [user.id, user]));
   const people = userIds.flatMap((id) => {
     const user = users.get(id);
     return user ? [{ id, email: user.email, name: user.name, role: roles.get(id) ?? null }] : [];
@@ -159,13 +167,37 @@ export async function exportBoard(boardId: string, { images = true }: { images?:
 
   const banner = board.banner ? await addBlob(board.banner.key) : null;
 
-  // Description images that are this board's own uploads; anything else (pasted links) stays a plain URL
-  const imageKeys = [...features.values()].flatMap((value) => value.description?.match(CARD_IMAGE_KEY) ?? []);
+  // Images in the text that are this board's own uploads; anything else (pasted links) stays a plain URL
+  const texts = [
+    ...[...features.values()].map((value) => value.description ?? ""),
+    ...ordered.flatMap((card) => (commentsByCard.get(String(card._id)) ?? []).map((comment) => comment.text)),
+  ];
+  const imageKeys = texts.flatMap((text) => text.match(CARD_IMAGE_KEY) ?? []);
   const storedKeys = new Set(
     imageKeys.length && images
       ? (await AssetModel.find({ purpose: "card.image", key: { $in: imageKeys } }, "key").lean()).map((asset) => asset.key)
       : [],
   );
+
+  async function exportText(text: string) {
+    let result = text;
+    for (const key of new Set(text.match(CARD_IMAGE_KEY) ?? [])) {
+      const blob = storedKeys.has(key) ? await addBlob(key) : null;
+      if (blob !== null) {
+        result = result.replaceAll(storage.url(key), `ember-asset:${blob}`);
+      }
+    }
+    return result;
+  }
+
+  async function exportComments(cardId: string) {
+    const exported = [];
+    for (const comment of commentsByCard.get(cardId) ?? []) {
+      const by = (comment.author && users.get(comment.author)?.name) || comment.importedAuthor || "Deleted user";
+      exported.push({ by: by.slice(0, 200), at: comment.createdAt.toISOString(), text: await exportText(comment.text) });
+    }
+    return exported;
+  }
 
   async function exportFeatures(card: (typeof ordered)[number]): Promise<Record<string, unknown> | undefined> {
     const value: Record<string, unknown> = { ...features.get(String(card._id)) };
@@ -179,14 +211,7 @@ export async function exportBoard(boardId: string, { images = true }: { images?:
       });
     }
     if (typeof value.description === "string") {
-      let description = value.description;
-      for (const key of new Set(description.match(CARD_IMAGE_KEY) ?? [])) {
-        const blob = storedKeys.has(key) ? await addBlob(key) : null;
-        if (blob !== null) {
-          description = description.replaceAll(storage.url(key), `ember-asset:${blob}`);
-        }
-      }
-      value.description = description;
+      value.description = await exportText(value.description);
     }
     for (const [key, entry] of Object.entries(value)) {
       if (entry === undefined || (Array.isArray(entry) && entry.length === 0)) delete value[key];
@@ -201,7 +226,8 @@ export async function exportBoard(boardId: string, { images = true }: { images?:
       const exportedCards = [];
       for (const card of cardsByList.get(String(list._id)) ?? []) {
         const f = await exportFeatures(card);
-        exportedCards.push({ title: card.title, ...(card.done && { done: true }), ...(f && { f }) });
+        const comments = await exportComments(String(card._id));
+        exportedCards.push({ title: card.title, ...(card.done && { done: true }), ...(f && { f }), ...(comments.length && { comments }) });
       }
       exportedLists.push({ name: list.name, cards: exportedCards });
     }
@@ -325,6 +351,17 @@ export async function importBoard(file: Buffer, { userId, restoreMembers }: Impo
     }
   }
 
+  async function importText(text: string, cardId: string) {
+    const urls = new Map<string, string>();
+    for (const [, ref] of text.matchAll(ASSET_REF)) {
+      if (!urls.has(ref!)) {
+        const asset = await storeBlob(Number(ref), "card.image", cardId);
+        urls.set(ref!, asset ? assetUrl(asset)! : "");
+      }
+    }
+    return text.replace(ASSET_REF, (_, ref: string) => urls.get(ref) ?? "");
+  }
+
   async function importFeatures(card: ManifestCard, cardId: string): Promise<CardFeatures> {
     const value: Record<string, unknown> = { ...card.f };
     if (Array.isArray(value.assignees)) {
@@ -339,15 +376,7 @@ export async function importBoard(file: Buffer, { userId, restoreMembers }: Impo
       });
     }
     if (typeof value.description === "string") {
-      const urls = new Map<string, string>();
-      for (const [, ref] of value.description.matchAll(ASSET_REF)) {
-        const i = Number(ref);
-        if (!urls.has(ref!)) {
-          const asset = await storeBlob(i, "card.image", cardId);
-          urls.set(ref!, asset ? assetUrl(asset)! : "");
-        }
-      }
-      value.description = value.description.replace(ASSET_REF, (_, ref: string) => urls.get(ref) ?? "");
+      value.description = await importText(value.description, cardId);
     }
     // Same checks as saving a feature by hand; anything that doesn't pass is left out
     return readCardFeatures(value);
@@ -358,6 +387,19 @@ export async function importBoard(file: Buffer, { userId, restoreMembers }: Impo
     const cardFeatures: CardFeatures[] = [];
     for (const card of cards) {
       cardFeatures.push(await importFeatures(card, card.id.toString()));
+    }
+    const comments: { _id: ObjectId; board: ObjectId; card: ObjectId; importedAuthor: string; text: string; createdAt: Date }[] = [];
+    for (const card of cards) {
+      for (const { by, at, text } of card.comments ?? []) {
+        comments.push({
+          _id: new ObjectId(),
+          board: boardId,
+          card: card.id,
+          importedAuthor: by.trim() || "Someone",
+          text: await importText(text, card.id.toString()),
+          createdAt: new Date(Math.min(Date.parse(at), Date.now())),
+        });
+      }
     }
 
     const color = boardColor.catch(DEFAULT_BOARD_COLOR).parse(manifest.board.color);
@@ -398,6 +440,7 @@ export async function importBoard(file: Buffer, { userId, restoreMembers }: Impo
           features: cardFeatures[i],
         })),
       );
+      await CardCommentModel.insertMany(comments);
       await audit("board.created", {
         target: targets.board(board),
         meta: { color, imported: true, cards: cards.length, members: memberRoles.size },

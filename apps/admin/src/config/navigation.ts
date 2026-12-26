@@ -44,6 +44,10 @@ export function boardPath(id: string) {
   return `${boardsPath}/${id}`;
 }
 
+export function boardActivityPath(id: string) {
+  return `${boardPath(id)}/activity`;
+}
+
 export const mainNavigation: NavSection[] = [
   {
     label: "General",

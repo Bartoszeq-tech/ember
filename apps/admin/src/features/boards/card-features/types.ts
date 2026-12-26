@@ -13,6 +13,8 @@ export type CardFaceBasics = {
   id: string;
   // The card's one status, shared by all features
   done: boolean;
+  // How many comments it has, where that's known
+  comments?: number;
 };
 
 // What a feature's section in the card window knows about the card
