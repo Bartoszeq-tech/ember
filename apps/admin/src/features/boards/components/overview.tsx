@@ -23,7 +23,7 @@ import { cn } from "@/lib/utils";
 import { trpc } from "@/trpc/client";
 import type { RouterOutputs } from "@/trpc/types";
 import { boardColors } from "../board-styles";
-import { formatDay, localDay, relativeDay, statusStyles } from "../card-features/due-date";
+import { dueKey, formatDue, isOverdue, localDay, relativeDay, statusStyles, useMinute, type DueDate } from "../card-features/due-date";
 import { BoardTile } from "./boards-grid";
 import { CreateBoardDialog } from "./create-board-dialog";
 
@@ -87,11 +87,11 @@ const groups: Record<Group, { title: string; className?: string }> = {
   none: { title: "No due date" },
 };
 
-function groupOf(due: string | null): Group {
+function groupOf(due: DueDate | null): Group {
   if (!due) return "none";
-  if (due < localDay()) return "overdue";
-  if (due <= localDay(1)) return "soon";
-  if (due <= localDay(7)) return "week";
+  if (isOverdue(due)) return "overdue";
+  if (due.date <= localDay(1)) return "soon";
+  if (due.date <= localDay(7)) return "week";
   return "later";
 }
 
@@ -157,10 +157,10 @@ function AssignedRow({ card }: { card: AssignedCard }) {
         </span>
         {card.due && (
           <span
-            title={relativeDay(card.due)}
+            title={relativeDay(card.due.date)}
             className={cn("shrink-0 rounded-md px-1.5 py-0.5 text-xs font-medium tabular-nums", status?.className || "text-muted-foreground")}
           >
-            {formatDay(card.due)}
+            {formatDue(card.due)}
           </span>
         )}
       </Link>
@@ -169,16 +169,18 @@ function AssignedRow({ card }: { card: AssignedCard }) {
 }
 
 function AssignedCards({ cards, more }: { cards: AssignedCard[]; more: boolean }) {
+  const minute = useMinute();
   const grouped = useMemo(() => {
     const byGroup = new Map<Group, AssignedCard[]>();
     // Soonest first; cards without a date keep the server's order (most recently changed first)
-    const sorted = [...cards].sort((a, b) => (a.due ?? "9999").localeCompare(b.due ?? "9999"));
+    const sorted = [...cards].sort((a, b) => (a.due ? dueKey(a.due) : "9999").localeCompare(b.due ? dueKey(b.due) : "9999"));
     for (const card of sorted) {
       const group = groupOf(card.due);
       byGroup.set(group, [...(byGroup.get(group) ?? []), card]);
     }
     return (Object.keys(groups) as Group[]).flatMap((group) => (byGroup.has(group) ? [[group, byGroup.get(group)!] as const] : []));
-  }, [cards]);
+    // `minute` regroups cards as their due times pass
+  }, [cards, minute]);
 
   if (cards.length === 0) {
     return (
@@ -220,12 +222,13 @@ export function Overview({ firstName }: { firstName: string }) {
   const boards = trpc.boards.list.useQuery();
   const assigned = trpc.boards.assignedToMe.useQuery();
 
+  const minute = useMinute();
   const counts = useMemo(() => {
     const cards = assigned.data?.cards ?? [];
     const overdue = cards.filter((card) => groupOf(card.due) === "overdue").length;
     const thisWeek = cards.filter((card) => ["soon", "week"].includes(groupOf(card.due))).length;
     return { total: cards.length, overdue, thisWeek };
-  }, [assigned.data]);
+  }, [assigned.data, minute]);
 
   const loading = assigned.isPending ? <Skeleton className="h-6 w-8" /> : null;
 

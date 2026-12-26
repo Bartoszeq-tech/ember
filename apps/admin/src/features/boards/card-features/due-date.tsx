@@ -1,16 +1,17 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import type { CardFeatureValue } from "@ember/contracts";
-import { CalendarIcon, ChevronDownIcon, Trash2Icon } from "lucide-react";
+import { CalendarIcon, Trash2Icon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
+import { DueTimePicker, DueTriggerChevron, dueTriggerClass, formatTime } from "./due-time";
 import { FaceBadge } from "./face-badge";
 import { defineCardFeatureUI } from "./types";
 
-type DueDate = CardFeatureValue<"dueDate">;
+export type DueDate = CardFeatureValue<"dueDate">;
 export type DueStatus = "done" | "overdue" | "soon" | "upcoming";
 
 // A Date as the YYYY-MM-DD calendar day it falls on locally
@@ -53,10 +54,28 @@ function quickDays() {
   ];
 }
 
-// Dates are calendar days, so plain string comparison orders them. `done` is the card's status
-export function dueStatus({ date }: DueDate, done: boolean): DueStatus {
+// Orders due dates as plain strings; a day without a time is due by its end, so it sorts after that day's times
+export const dueKey = ({ date, time }: DueDate) => `${date}T${time ?? "24:00"}`;
+
+// Past its time, or past its whole day when it has no time
+export function isOverdue(due: DueDate) {
+  const now = new Date();
+  const time = [now.getHours(), now.getMinutes()].map((part) => String(part).padStart(2, "0")).join(":");
+  return dueKey(due) <= `${toDay(now)}T${time}`;
+}
+
+// Re-renders the component every minute, so a card turns overdue on screen when its time passes
+const subscribeMinute = (onChange: () => void) => {
+  const timer = setInterval(onChange, 5_000);
+  return () => clearInterval(timer);
+};
+export const useMinute = () => useSyncExternalStore(subscribeMinute, () => Math.floor(Date.now() / 60_000), () => 0);
+
+// `done` is the card's status
+export function dueStatus(due: DueDate, done: boolean): DueStatus {
+  const { date } = due;
   if (done) return "done";
-  if (date < localDay()) return "overdue";
+  if (isOverdue(due)) return "overdue";
   if (date <= localDay(1)) return "soon";
   return "upcoming";
 }
@@ -67,6 +86,9 @@ export function formatDay(date: string) {
   return day.toLocaleDateString("en", { month: "short", day: "numeric", year: sameYear ? undefined : "numeric" });
 }
 
+// "Jan 31", or "Jan 31, 5:30 PM" with a time
+export const formatDue = ({ date, time }: DueDate) => (time ? `${formatDay(date)}, ${formatTime(time)}` : formatDay(date));
+
 export const statusStyles: Record<DueStatus, { className: string; label: string }> = {
   done: { className: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300", label: "Done" },
   overdue: { className: "bg-red-500/15 text-red-700 dark:text-red-300", label: "Overdue" },
@@ -74,32 +96,41 @@ export const statusStyles: Record<DueStatus, { className: string; label: string 
   upcoming: { className: "", label: "Upcoming" },
 };
 
+// A due date coloured by its status, for table cells
+export function DueLabel({ due, done }: { due: DueDate; done: boolean }) {
+  useMinute();
+  return <span className={cn("rounded px-1.5 py-0.5 text-xs whitespace-nowrap", statusStyles[dueStatus(due, done)].className)}>{formatDue(due)}</span>;
+}
+
 export const dueDateUI = defineCardFeatureUI<"dueDate">({
   property: true,
   label: "Due date",
   icon: CalendarIcon,
   description: "When it's due; shows on the calendar",
   keywords: ["deadline", "date", "calendar", "schedule", "when"],
-  Face: ({ face, card }) => {
+  Face: function DueDateFace({ face, card }) {
+    useMinute();
     const status = statusStyles[dueStatus(face, card.done)];
     return (
-      <FaceBadge icon={CalendarIcon} label={`Due ${formatDay(face.date)} · ${status.label}`} className={status.className}>
-        {formatDay(face.date)}
+      <FaceBadge icon={CalendarIcon} label={`Due ${formatDue(face)} · ${status.label}`} className={status.className}>
+        {formatDue(face)}
       </FaceBadge>
     );
   },
   Section: function DueDateSection({ value, canEdit, save, remove, discard, card }) {
     // A date just added from the "Add" menu opens straight into the picker; closing it without a pick drops it
     const [open, setOpen] = useState(value === null && canEdit);
+    useMinute();
     const status = value ? dueStatus(value, card.done) : null;
     const selected = value ? fromDay(value.date) : undefined;
 
     function pick(day: string) {
-      save({ date: day });
+      // Moving the date keeps its time
+      save({ ...value, date: day });
       setOpen(false);
     }
 
-    return (
+    const picker = (
       <Popover
         open={open}
         onOpenChange={(next) => {
@@ -107,20 +138,12 @@ export const dueDateUI = defineCardFeatureUI<"dueDate">({
           if (!next && value === null) discard();
         }}
       >
-        {/* Looks like the custom field editors: borderless until hovered, the same height and left edge */}
-        <PopoverTrigger
-          disabled={!canEdit}
-          className={cn(
-            "group/due flex h-8 w-full max-w-64 items-center gap-2 rounded-lg border border-transparent px-2.5 text-left text-sm outline-none transition-colors",
-            "hover:border-input focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 data-popup-open:border-input dark:hover:bg-input/30",
-            "disabled:cursor-default disabled:hover:border-transparent dark:disabled:hover:bg-transparent",
-          )}
-        >
+        <PopoverTrigger disabled={!canEdit} className={cn(dueTriggerClass, "w-full")}>
           {value ? (
             <>
-              <span className="font-medium">{formatDay(value.date)}</span>
+              <span className="truncate font-medium">{canEdit ? formatDay(value.date) : formatDue(value)}</span>
               {status && status !== "upcoming" ? (
-                <span className={cn("rounded px-1.5 py-0.5 text-xs font-medium", statusStyles[status].className)}>{statusStyles[status].label}</span>
+                <span className={cn("shrink-0 rounded px-1.5 py-0.5 text-xs font-medium", statusStyles[status].className)}>{statusStyles[status].label}</span>
               ) : (
                 <span className="truncate text-xs text-muted-foreground">{relativeDay(value.date)}</span>
               )}
@@ -128,7 +151,7 @@ export const dueDateUI = defineCardFeatureUI<"dueDate">({
           ) : (
             <span className="text-muted-foreground">Pick a date</span>
           )}
-          {canEdit && <ChevronDownIcon className="ml-auto size-4 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover/due:opacity-100 group-data-popup-open/due:opacity-100" />}
+          {canEdit && <DueTriggerChevron />}
         </PopoverTrigger>
         <PopoverContent align="start" className="w-auto overflow-hidden p-0">
           <div className="flex flex-col sm:flex-row">
@@ -174,6 +197,13 @@ export const dueDateUI = defineCardFeatureUI<"dueDate">({
           </div>
         </PopoverContent>
       </Popover>
+    );
+
+    return (
+      <div className="flex flex-wrap items-center gap-1">
+        <div className="max-w-64 min-w-40 flex-1">{picker}</div>
+        {value && canEdit && <DueTimePicker time={value.time} onChange={(time) => save(time ? { date: value.date, time } : { date: value.date })} />}
+      </div>
     );
   },
 });

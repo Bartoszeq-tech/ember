@@ -149,7 +149,7 @@ export async function listAssignedCards(userId: string) {
           title: card.title,
           board: { id: String(board._id), name: board.name, color: board.color },
           list: listNames.get(String(card.list)) ?? "",
-          due: features.dueDate?.date ?? null,
+          due: features.dueDate ?? null,
           cover: features.cover?.color ?? null,
         },
       ];

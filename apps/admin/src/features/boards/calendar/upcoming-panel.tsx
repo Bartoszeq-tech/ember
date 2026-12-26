@@ -13,10 +13,11 @@ type Group = { label: string; cards: DueCard[]; showDate: boolean };
 function groupUpcoming(cards: DueCard[]): Group[] {
   const now = today();
   const keys = { today: toKey(now), tomorrow: toKey(addDays(now, 1)), week: toKey(addDays(now, 7)), horizon: toKey(addDays(now, HORIZON_DAYS)) };
-  const open = cards.filter((card) => !card.done && card.date <= keys.horizon).sort((a, b) => a.date.localeCompare(b.date));
+  const open = cards.filter((card) => !card.done && card.date <= keys.horizon);
+  const overdue = (card: DueCard) => card.status === "overdue";
   const groups: Group[] = [
-    { label: "Overdue", cards: open.filter((card) => card.date < keys.today), showDate: true },
-    { label: "Today", cards: open.filter((card) => card.date === keys.today), showDate: false },
+    { label: "Overdue", cards: open.filter(overdue), showDate: true },
+    { label: "Today", cards: open.filter((card) => card.date === keys.today && !overdue(card)), showDate: false },
     { label: "Tomorrow", cards: open.filter((card) => card.date === keys.tomorrow), showDate: false },
     { label: "Next 7 days", cards: open.filter((card) => card.date > keys.tomorrow && card.date <= keys.week), showDate: true },
     { label: "Later this month", cards: open.filter((card) => card.date > keys.week), showDate: true },

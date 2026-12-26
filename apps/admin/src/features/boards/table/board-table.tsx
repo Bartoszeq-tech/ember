@@ -17,7 +17,7 @@ import { trpc } from "@/trpc/client";
 import type { CardData } from "@/trpc/types";
 import { AvatarStack, useMemberLookup } from "../card-features/assignees";
 import { FieldValueChip, fieldText, useCustomFields } from "../card-features/custom-fields";
-import { dueStatus, formatDay, statusStyles } from "../card-features/due-date";
+import { DueLabel, dueKey } from "../card-features/due-date";
 import { LabelChip } from "../card-features/labels";
 import { useFeatureSettings } from "../content/use-board-data";
 import { isTemp, useBoardContent } from "../content/board-content-provider";
@@ -89,7 +89,7 @@ export function BoardTable() {
       {
         id: "due",
         header: "Due",
-        accessorFn: (row) => row.faces.dueDate?.date ?? "",
+        accessorFn: (row) => (row.faces.dueDate ? dueKey(row.faces.dueDate) : ""),
         sortUndefined: "last",
         sortingFn: (a, b, id) => {
           const x = a.getValue<string>(id), y = b.getValue<string>(id);
@@ -97,9 +97,7 @@ export function BoardTable() {
         },
         cell: ({ row }) => {
           const due = row.original.faces.dueDate;
-          if (!due) return null;
-          const status = statusStyles[dueStatus(due, row.original.done)];
-          return <span className={cn("rounded px-1.5 py-0.5 text-xs whitespace-nowrap", status.className)}>{formatDay(due.date)}</span>;
+          return due ? <DueLabel due={due} done={row.original.done} /> : null;
         },
       },
       {
